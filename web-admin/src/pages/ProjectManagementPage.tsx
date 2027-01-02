@@ -747,7 +747,7 @@ export const ProjectManagementPage: React.FC = () => {
       {quickPriorityMenuProjectId === project.id && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute left-1/2 -translate-x-1/2 top-full mt-1 z-30 w-52 bg-white rounded-none shadow-xl border border-slate-200 p-1.5 flex flex-col gap-1 text-left animate-in fade-in zoom-in-95 duration-100"
+          className="absolute left-1/2 -translate-x-1/2 top-full mt-1 z-30 w-52 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 flex flex-col gap-1 text-left animate-in fade-in zoom-in-95 duration-100"
         >
           <div className="px-2 py-1 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
             Đổi mức ưu tiên
@@ -757,7 +757,7 @@ export const ProjectManagementPage: React.FC = () => {
               key={opt.value}
               type="button"
               onClick={(e) => handleQuickChangePriority(project.id, opt.value, e)}
-              className={`flex items-center justify-between px-2.5 py-1.5 rounded-none text-xs font-semibold hover:bg-slate-50 transition-colors cursor-pointer ${
+              className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors cursor-pointer ${
                 (project.priority || 'normal') === opt.value ? 'bg-blue-50 text-blue-700 font-bold' : 'text-slate-700'
               }`}
             >
@@ -1584,7 +1584,7 @@ export const ProjectManagementPage: React.FC = () => {
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder="Tìm kiếm dự án..."
-            className="w-full h-8 pl-8 pr-7 border border-slate-200 rounded-none text-xs bg-white outline-none focus:border-[#002060]"
+            className="w-full h-8 pl-8 pr-7 border border-slate-200 rounded-lg text-xs bg-white outline-none focus:border-[#002060]"
           />
           {searchQuery && (
             <button
@@ -1601,7 +1601,7 @@ export const ProjectManagementPage: React.FC = () => {
         <button /* allow-badge-border */
           type="button"
           onClick={() => setIsMobileFilterSheetOpen(true)}
-          className={`h-8 px-2.5 rounded-none border text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer ${
+          className={`h-8 px-2.5 rounded-lg border text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer ${
             (categoryFilter !== 'all' || priorityFilter !== 'all' || filterDateFrom || filterDateTo)
               ? 'bg-blue-50 text-[#002060] border-blue-200 font-bold'
               : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -1635,7 +1635,7 @@ export const ProjectManagementPage: React.FC = () => {
               setPendingProjectTasks([]);
               setIsNewProjectModalOpen(true);
             }}
-            className="h-8 w-8 bg-[#002060] text-white font-bold rounded-none shadow-2xs flex items-center justify-center shrink-0 active:opacity-90 transition-opacity cursor-pointer"
+            className="h-8 w-8 bg-[#002060] text-white font-bold rounded-lg shadow-2xs flex items-center justify-center shrink-0 active:opacity-90 transition-opacity cursor-pointer"
             title={TEXT.createProject}
           >
             <span className="material-symbols-outlined text-[18px]">add</span>
@@ -1797,7 +1797,7 @@ export const ProjectManagementPage: React.FC = () => {
                 )}
 
                 {showFilterPopover && (
-                  <div className="absolute right-0 top-full mt-1.5 w-[310px] bg-white border border-slate-200 rounded-none p-3.5 z-[100] space-y-3">
+                  <div className="absolute right-0 top-full mt-1.5 w-[310px] bg-white border border-slate-200 rounded-lg p-3.5 z-[100] space-y-3">
                     <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                       <span className="text-xs font-extrabold text-slate-800">Bộ lọc dự án</span>
                       {activeCount > 0 && (
@@ -1942,13 +1942,13 @@ export const ProjectManagementPage: React.FC = () => {
         className={`flex-1 ${viewMode === 'table' || viewMode === 'table_detailed' ? 'p-0' : viewMode === 'kanban' ? 'p-1 sm:p-2 md:p-3' : 'p-2 sm:p-3 pb-6 md:p-4 md:pb-6'}`}
       >
         {(isFetchingProjects && projects.length === 0 && tasks.length === 0) ? (
-          <div className="text-center py-16 m-2 bg-white border border-dashed border-slate-300 rounded-none flex flex-col items-center justify-center">
+          <div className="text-center py-16 m-2 bg-white border border-dashed border-slate-300 rounded-lg flex flex-col items-center justify-center">
             <div /* allow-badge-border */ className="w-10 h-10 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
             <h3 className="mt-3 font-bold text-slate-700">Đang tải dữ liệu...</h3>
             <p className="text-slate-500 text-sm mt-1">Vui lòng chờ trong giây lát</p>
           </div>
         ) : enhancedProjects.length === 0 ? (
-          <div className="text-center py-16 m-2 bg-white border border-dashed border-slate-300 rounded-none">
+          <div className="text-center py-16 m-2 bg-white border border-dashed border-slate-300 rounded-lg">
             <span className="material-symbols-outlined text-5xl text-slate-300">folder_open</span>
             <h3 className="mt-3 font-bold text-slate-700">{searchQuery ? TEXT.noProjectFound : TEXT.noProject}</h3>
           </div>
@@ -2078,7 +2078,7 @@ export const ProjectManagementPage: React.FC = () => {
                       role="button"
                       tabIndex={0}
                       onKeyDown={(e) => { if (e.key === 'Enter') openProjectTasks(project); }}
-                      className={`group relative flex flex-col bg-white rounded-none border ${
+                      className={`group relative flex flex-col bg-white rounded-lg border ${
                         prioInfo.value === 'urgent'
                           ? 'border-red-300 ring-1 ring-red-400/80 shadow-xs shadow-red-100'
                           : prioInfo.value === 'high'
@@ -2092,10 +2092,10 @@ export const ProjectManagementPage: React.FC = () => {
                       <div className="flex flex-col gap-2.5 sm:gap-3 p-3.5 sm:p-4 flex-1">
                         {/* Header: số + tên */}
                         <div className="flex items-start gap-2.5 sm:gap-3">
-                          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-none bg-slate-100 flex items-center justify-center flex-shrink-0 text-slate-500 font-extrabold text-xs mt-0.5">
+                          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-100 flex items-center justify-center flex-shrink-0 text-slate-500 font-extrabold text-xs mt-0.5">
                             {String(globalIdx + 1).padStart(2, '0')}
                           </div>
-                          <div className="flex-1 bg-blue-50 rounded-none px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center justify-between gap-2 min-w-0 transition-[padding] pr-20 sm:pr-2 sm:group-hover:pr-24">
+                          <div className="flex-1 bg-blue-50 rounded-lg px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center justify-between gap-2 min-w-0 transition-[padding] pr-20 sm:pr-2 sm:group-hover:pr-24">
                             <p className="font-bold text-primary text-sm leading-snug line-clamp-2" title={project.name}>
                               {project.name}
                             </p>
@@ -2135,7 +2135,7 @@ export const ProjectManagementPage: React.FC = () => {
                             {quickPriorityMenuProjectId === project.id && (
                               <div
                                 onClick={(e) => e.stopPropagation()}
-                                className="absolute left-0 top-full mt-1 z-30 w-52 bg-white rounded-none shadow-xl border border-slate-200 p-1.5 flex flex-col gap-1 text-left animate-in fade-in zoom-in-95 duration-100"
+                                className="absolute left-0 top-full mt-1 z-30 w-52 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 flex flex-col gap-1 text-left animate-in fade-in zoom-in-95 duration-100"
                               >
                                 <div className="px-2 py-1 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                                   Đổi mức ưu tiên
@@ -2145,7 +2145,7 @@ export const ProjectManagementPage: React.FC = () => {
                                     key={opt.value}
                                     type="button"
                                     onClick={(e) => handleQuickChangePriority(project.id, opt.value, e)}
-                                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-none text-xs font-semibold hover:bg-slate-50 transition-colors cursor-pointer ${
+                                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors cursor-pointer ${
                                       (project.priority || 'normal') === opt.value ? 'bg-blue-50 text-blue-700 font-bold' : 'text-slate-700'
                                     }`}
                                   >
@@ -2246,7 +2246,7 @@ export const ProjectManagementPage: React.FC = () => {
 
                       {/* Nút sửa/xóa/thông báo — hiện khi hover trên desktop, luôn hiện trên mobile */}
                       <div
-                        className="absolute top-[18px] right-3 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity z-20 bg-white/95 px-1 py-0.5 rounded-none border border-slate-200 shadow-xs"
+                        className="absolute top-[18px] right-3 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity z-20 bg-white/95 px-1 py-0.5 rounded-lg border border-slate-200 shadow-xs"
                         onClick={(e) => e.stopPropagation()}
                         onMouseDown={(e) => e.stopPropagation()}
                       >
@@ -2331,7 +2331,7 @@ export const ProjectManagementPage: React.FC = () => {
                       role="button"
                       tabIndex={0}
                       onKeyDown={(e) => { if (e.key === 'Enter') openProjectTasks(project); }}
-                      className={`group relative flex flex-col bg-white rounded-none border ${
+                      className={`group relative flex flex-col bg-white rounded-lg border ${
                         prioInfo.value === 'urgent'
                           ? 'border-red-300 ring-1 ring-red-400/80 shadow-2xs shadow-red-50'
                           : prioInfo.value === 'high'
@@ -2408,7 +2408,7 @@ export const ProjectManagementPage: React.FC = () => {
 
                       {/* Thao tác nút nhỏ trên góc khi hover */}
                       <div
-                        className="absolute top-2 right-2 flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity bg-white/95 px-1 py-0.5 rounded-none border border-slate-200 shadow-xs z-10"
+                        className="absolute top-2 right-2 flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity bg-white/95 px-1 py-0.5 rounded-lg border border-slate-200 shadow-xs z-10"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <button
@@ -2801,7 +2801,7 @@ export const ProjectManagementPage: React.FC = () => {
                     const colProjects = enhancedProjects.filter(p => p.status === col.key);
 
                     return (
-                      <div key={col.key} className="flex flex-col bg-slate-100/70 border border-slate-200 rounded-none p-2.5 sm:p-3 min-h-[400px]">
+                      <div key={col.key} className="flex flex-col bg-slate-100/70 border border-slate-200 rounded-lg p-2.5 sm:p-3 min-h-[400px]">
                         {/* Header cột */}
                         <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-200">
                           <div className="flex items-center gap-2">
@@ -2818,7 +2818,7 @@ export const ProjectManagementPage: React.FC = () => {
                         {/* Danh sách thẻ trong cột */}
                         <div className="flex flex-col gap-2.5 overflow-y-auto max-h-[calc(100vh-270px)] custom-scrollbar pr-0.5">
                           {colProjects.length === 0 ? (
-                            <div className="py-8 text-center text-slate-500 text-xs italic border border-dashed border-slate-200 rounded-none bg-white/50">
+                            <div className="py-8 text-center text-slate-500 text-xs italic border border-dashed border-slate-200 rounded-lg bg-white/50">
                               Không có dự án nào
                             </div>
                           ) : (
@@ -2838,7 +2838,7 @@ export const ProjectManagementPage: React.FC = () => {
                                       : prioInfo.value === 'high'
                                         ? 'border-amber-300 ring-1 ring-amber-400/60'
                                         : 'border-slate-200'
-                                  } rounded-none p-3 shadow-2xs hover: hover:border-primary/50 transition-all cursor-pointer flex flex-col gap-2`}
+                                  } rounded-lg p-3 shadow-2xs hover: hover:border-primary/50 transition-all cursor-pointer flex flex-col gap-2`}
                                 >
                                   {/* Mã dự án + Ưu tiên + Thông báo */}
                                   <div className="flex items-center justify-between gap-1 text-[11px]">
@@ -2908,7 +2908,7 @@ export const ProjectManagementPage: React.FC = () => {
               }
 
               return (
-                <div className={`flex flex-col sm:flex-row items-center justify-between gap-3 bg-white border border-slate-200 px-3 sm:px-4 py-2 sm:py-2.5 ${isTableStyle ? 'rounded-none border-x-0 mx-0 mt-0' : 'rounded-none mt-2'} shadow-xs text-xs font-semibold text-slate-600`}>
+                <div className={`flex flex-col sm:flex-row items-center justify-between gap-3 bg-white border border-slate-200 px-3 sm:px-4 py-2 sm:py-2.5 ${isTableStyle ? 'rounded-lg border-x-0 mx-0 mt-0' : 'rounded-lg mt-2'} shadow-xs text-xs font-semibold text-slate-600`}>
                   <div className="flex items-center gap-2">
                     <span>
                       Hiển thị <strong className="text-slate-800">{enhancedProjects.length === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1} - {Math.min(safeCurrentPage * pageSize, enhancedProjects.length)}</strong> / <strong className="text-slate-800">{enhancedProjects.length}</strong> dự án
@@ -2920,7 +2920,7 @@ export const ProjectManagementPage: React.FC = () => {
                       type="button"
                       disabled={safeCurrentPage <= 1}
                       onClick={() => setCurrentPage(1)}
-                      className="rounded-none border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs cursor-pointer"
+                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs cursor-pointer"
                     >
                       Đầu
                     </button>
@@ -2928,7 +2928,7 @@ export const ProjectManagementPage: React.FC = () => {
                       type="button"
                       disabled={safeCurrentPage <= 1}
                       onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                      className="rounded-none border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs cursor-pointer"
+                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs cursor-pointer"
                     >
                       Trước
                     </button>
@@ -2939,7 +2939,7 @@ export const ProjectManagementPage: React.FC = () => {
                       type="button"
                       disabled={safeCurrentPage >= totalPages}
                       onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                      className="rounded-none border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs cursor-pointer"
+                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs cursor-pointer"
                     >
                       Sau
                     </button>
@@ -2947,7 +2947,7 @@ export const ProjectManagementPage: React.FC = () => {
                       type="button"
                       disabled={safeCurrentPage >= totalPages}
                       onClick={() => setCurrentPage(totalPages)}
-                      className="rounded-none border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs cursor-pointer"
+                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs cursor-pointer"
                     >
                       Cuối
                     </button>
@@ -2964,21 +2964,21 @@ export const ProjectManagementPage: React.FC = () => {
         <div className="space-y-4">
           <p>Bạn chắc chắn muốn xóa dự án <strong>{projectToDelete?.name}</strong>?</p>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setProjectToDelete(null)} className="px-4 py-2 border border-slate-200 rounded-none font-semibold text-slate-600 hover:bg-slate-100">{TEXT.cancel}</button>
-            <button type="button" onClick={handleDeleteProject} className="px-5 py-2 bg-red-600 text-white rounded-none font-bold hover:bg-red-700">{TEXT.deleteProject}</button>
+            <button type="button" onClick={() => setProjectToDelete(null)} className="px-4 py-2 border border-slate-200 rounded-lg font-semibold text-slate-600 hover:bg-slate-100">{TEXT.cancel}</button>
+            <button type="button" onClick={handleDeleteProject} className="px-5 py-2 bg-red-600 text-white rounded-lg font-bold hover:bg-red-700">{TEXT.deleteProject}</button>
           </div>
         </div>
       </Modal>
 
       <Modal isOpen={Boolean(projectToEdit)} onClose={() => { setProjectToEdit(null); setEditPendingProjectTasks([]); }} title="Cập nhật dự án" size="xl">
         <form onSubmit={async (e) => { e.preventDefault(); if (loading || isSubmittingRef.current) return; isSubmittingRef.current = true; setLoading(true); try { await handleEditProject(e); } finally { isSubmittingRef.current = false; setLoading(false); } }} className="space-y-4 text-xs">
-          <div className="rounded-none border border-dashed border-slate-300 bg-slate-50 p-3">
+          <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-3">
             <OcrUploadPanel onExtracted={applyImportedProjectToEdit} />
             <p className="mt-2 text-xs text-slate-500">
               Có thể nhập file phụ lục (Excel, PDF, DOCX, Ảnh) để cập nhật thông tin dự án và đồng bộ các đầu mục công việc, vật tư, mua sắm vào dự án.
             </p>
             {editPendingProjectTasks.length > 0 && (
-              <div /* allow-badge-border */ className="mt-2 rounded-none bg-blue-50 px-3 py-2 text-xs text-primary border border-blue-200 font-semibold space-y-2">
+              <div /* allow-badge-border */ className="mt-2 rounded-lg bg-blue-50 px-3 py-2 text-xs text-primary border border-blue-200 font-semibold space-y-2">
                 <div className="flex items-center justify-between">
                   <span>✓ Đã trích xuất {editPendingProjectTasks.length} đầu mục từ phụ lục. Nhấn "Lưu thay đổi" để đồng bộ ngay.</span>
                   <button
@@ -3017,7 +3017,7 @@ export const ProjectManagementPage: React.FC = () => {
                   value={editProjLocation}
                   onChange={(e) => setEditProjLocation(e.target.value)}
                   placeholder="Nhập địa chỉ, tỉnh/thành phố..."
-                  className="flex-1 px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none text-xs"
+                  className="flex-1 px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none text-xs"
                 />
                 <button
                   type="button"
@@ -3041,7 +3041,7 @@ export const ProjectManagementPage: React.FC = () => {
                       setIsGeocodingEdit(false);
                     }
                   }}
-                  className="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-none text-xs font-bold border border-slate-200 flex items-center gap-1 shrink-0 disabled:opacity-50 cursor-pointer"
+                  className="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold border border-slate-200 flex items-center gap-1 shrink-0 disabled:opacity-50 cursor-pointer"
                 >
                   <span className={`material-symbols-outlined text-[16px] ${isGeocodingEdit ? 'animate-spin' : ''}`}>
                     {isGeocodingEdit ? 'sync' : 'search'}
@@ -3053,7 +3053,7 @@ export const ProjectManagementPage: React.FC = () => {
           </div>
 
           {/* Tọa độ GPS & Bán kính chấm công (Hiển thị tự động theo địa chỉ, không cho sửa tay) */}
-          <div className="rounded-none border border-slate-200 bg-slate-50/80 p-3">
+          <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold text-slate-700 uppercase tracking-tight flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-base text-slate-500">pin_drop</span>
@@ -3140,7 +3140,7 @@ export const ProjectManagementPage: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block font-bold text-slate-700 mb-1">Chủ đầu tư</label>
-              <input value={editProjClient} onChange={(e) => setEditProjClient(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none" />
+              <input value={editProjClient} onChange={(e) => setEditProjClient(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none" />
             </div>
             <div>
               <label className="block font-bold text-slate-700 mb-1">Phân loại dự án</label>
@@ -3148,7 +3148,7 @@ export const ProjectManagementPage: React.FC = () => {
                 value={editProjCategory}
                 onChange={(e) => setEditProjCategory(e.target.value)}
                 placeholder="VD: Trạm biến áp 110kV, Đường dây, Nhà xưởng..."
-                className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none"
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none"
               />
             </div>
           </div>
@@ -3158,7 +3158,7 @@ export const ProjectManagementPage: React.FC = () => {
               value={editProjNotes}
               onChange={(e) => setEditProjNotes(e.target.value)}
               placeholder="Nhập hạng mục thực hiện..."
-              className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none"
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none"
             />
           </div>
           <div>
@@ -3172,7 +3172,7 @@ export const ProjectManagementPage: React.FC = () => {
                   key={opt.value}
                   type="button"
                   onClick={() => setEditProjPriority(opt.value)}
-                  className={`px-3 py-2 rounded-none border text-left transition-all flex flex-col gap-0.5 cursor-pointer ${
+                  className={`px-3 py-2 rounded-lg border text-left transition-all flex flex-col gap-0.5 cursor-pointer ${
                     editProjPriority === opt.value
                       ? `${opt.activeBg} ring-2 ${opt.ring} font-bold shadow-xs`
                       : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 font-medium'
@@ -3234,7 +3234,7 @@ export const ProjectManagementPage: React.FC = () => {
                 </label>
               )}
             </div>
-            <div className={`max-h-36 overflow-y-auto border rounded-none p-2 space-y-1.5 bg-slate-50 ${editSelectedEngineerIds.length === 0 ? 'border-red-200' : 'border-slate-200'}`}>
+            <div className={`max-h-36 overflow-y-auto border rounded-lg p-2 space-y-1.5 bg-slate-50 ${editSelectedEngineerIds.length === 0 ? 'border-red-200' : 'border-slate-200'}`}>
               {engineers.length === 0 && <p className="text-[11px] text-slate-500">Chưa có nhân sự nào.</p>}
               {engineers.filter(eng => !isTechnicalAdminUser(eng)).map((eng) => (
                 <label key={eng.id} className="flex items-center gap-2 text-xs cursor-pointer">
@@ -3246,15 +3246,15 @@ export const ProjectManagementPage: React.FC = () => {
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setProjectToEdit(null)} className="px-4 py-2 border border-slate-200 rounded-none font-semibold text-slate-600 hover:bg-slate-100">{TEXT.cancel}</button>
-            <button type="submit" disabled={!editProjName.trim()} className="px-5 py-2 bg-blue-600 text-white rounded-none font-bold hover:bg-blue-700 disabled:opacity-50">Lưu thay đổi</button>
+            <button type="button" onClick={() => setProjectToEdit(null)} className="px-4 py-2 border border-slate-200 rounded-lg font-semibold text-slate-600 hover:bg-slate-100">{TEXT.cancel}</button>
+            <button type="submit" disabled={!editProjName.trim()} className="px-5 py-2 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 disabled:opacity-50">Lưu thay đổi</button>
           </div>
         </form>
       </Modal>
 
       <Modal isOpen={isNewProjectModalOpen} onClose={() => setIsNewProjectModalOpen(false)} title={TEXT.importProjectTitle} size="xl">
         <form onSubmit={async (e) => { e.preventDefault(); if (loading || isSubmittingRef.current) return; isSubmittingRef.current = true; setLoading(true); try { await handleCreateProject(e); } finally { isSubmittingRef.current = false; setLoading(false); } }} className="space-y-4 text-xs">
-          <div className="rounded-none border border-dashed border-slate-300 bg-slate-50 p-3">
+          <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-3">
             <OcrUploadPanel onExtracted={applyImportedProject} />
             <p className="mt-2 text-xs text-slate-500">Có thể nhập file để tự điền thông tin dự án và đầu mục công việc, hoặc nhập thủ công bên dưới.</p>
           </div>
@@ -3282,7 +3282,7 @@ export const ProjectManagementPage: React.FC = () => {
                   value={newProjLocation}
                   onChange={(event) => setNewProjLocation(event.target.value)}
                   placeholder="Nhập địa chỉ, tỉnh/thành phố..."
-                  className="flex-1 px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none text-xs"
+                  className="flex-1 px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none text-xs"
                 />
                 <button
                   type="button"
@@ -3306,7 +3306,7 @@ export const ProjectManagementPage: React.FC = () => {
                       setIsGeocodingNew(false);
                     }
                   }}
-                  className="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-none text-xs font-bold border border-slate-200 flex items-center gap-1 shrink-0 disabled:opacity-50 cursor-pointer"
+                  className="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold border border-slate-200 flex items-center gap-1 shrink-0 disabled:opacity-50 cursor-pointer"
                 >
                   <span className={`material-symbols-outlined text-[16px] ${isGeocodingNew ? 'animate-spin' : ''}`}>
                     {isGeocodingNew ? 'sync' : 'search'}
@@ -3318,7 +3318,7 @@ export const ProjectManagementPage: React.FC = () => {
           </div>
 
           {/* Tọa độ GPS & Bán kính chấm công (Hiển thị tự động theo địa chỉ, không cho sửa tay) */}
-          <div className="rounded-none border border-slate-200 bg-slate-50/80 p-3">
+          <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold text-slate-700 uppercase tracking-tight flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-base text-slate-500">pin_drop</span>
@@ -3398,14 +3398,14 @@ export const ProjectManagementPage: React.FC = () => {
           </div>
           <ProjectStationsEditor stations={newProjStations} onChange={setNewProjStations} onToast={triggerToast} />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div><label className="block font-bold text-slate-700 mb-1">Chủ đầu tư</label><input value={newProjClient} onChange={(event) => setNewProjClient(event.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none" /></div>
+            <div><label className="block font-bold text-slate-700 mb-1">Chủ đầu tư</label><input value={newProjClient} onChange={(event) => setNewProjClient(event.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none" /></div>
             <div>
               <label className="block font-bold text-slate-700 mb-1">Phân loại dự án</label>
               <input
                 value={newProjCategory}
                 onChange={(event) => setNewProjCategory(event.target.value)}
                 placeholder="VD: Trạm biến áp 110kV, Đường dây, Nhà xưởng..."
-                className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none"
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none"
               />
             </div>
           </div>
@@ -3415,7 +3415,7 @@ export const ProjectManagementPage: React.FC = () => {
               value={newProjNotes}
               onChange={(event) => setNewProjNotes(event.target.value)}
               placeholder="Nhập hạng mục thực hiện..."
-              className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none"
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none"
             />
           </div>
           <div>
@@ -3429,7 +3429,7 @@ export const ProjectManagementPage: React.FC = () => {
                   key={opt.value}
                   type="button"
                   onClick={() => setNewProjPriority(opt.value)}
-                  className={`px-3 py-2 rounded-none border text-left transition-all flex flex-col gap-0.5 cursor-pointer ${
+                  className={`px-3 py-2 rounded-lg border text-left transition-all flex flex-col gap-0.5 cursor-pointer ${
                     newProjPriority === opt.value
                       ? `${opt.activeBg} ring-2 ${opt.ring} font-bold shadow-xs`
                       : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 font-medium'
@@ -3491,7 +3491,7 @@ export const ProjectManagementPage: React.FC = () => {
                 </label>
               )}
             </div>
-            <div className={`max-h-36 overflow-y-auto border rounded-none p-2 space-y-1.5 bg-slate-50 ${selectedEngineerIds.length === 0 ? 'border-red-200' : 'border-slate-200'}`}>
+            <div className={`max-h-36 overflow-y-auto border rounded-lg p-2 space-y-1.5 bg-slate-50 ${selectedEngineerIds.length === 0 ? 'border-red-200' : 'border-slate-200'}`}>
               {engineers.length === 0 && <p className="text-[11px] text-slate-500">Chưa có nhân sự nào.</p>}
               {engineers.filter(eng => !isTechnicalAdminUser(eng)).map((eng) => (
                 <label key={eng.id} className="flex items-center gap-2 text-xs cursor-pointer">
@@ -3502,7 +3502,7 @@ export const ProjectManagementPage: React.FC = () => {
               ))}
             </div>
           </div>
-          <div /* allow-badge-border */ className="flex items-center justify-between p-2.5 bg-blue-50/70 border border-blue-200 rounded-none text-xs text-slate-700">
+          <div /* allow-badge-border */ className="flex items-center justify-between p-2.5 bg-blue-50/70 border border-blue-200 rounded-lg text-xs text-slate-700">
             <span>Nên dùng <strong>Mẫu phụ lục chuẩn</strong> để hệ thống bóc tách đúng 100% đầu mục.</span>
             <button
               type="button"
@@ -3513,7 +3513,7 @@ export const ProjectManagementPage: React.FC = () => {
             </button>
           </div>
           {pendingProjectTasks.length > 0 && (
-            <div /* allow-badge-border */ className="flex items-center justify-between p-2.5 bg-emerald-50 border border-emerald-200 rounded-none text-xs text-emerald-800 font-semibold">
+            <div /* allow-badge-border */ className="flex items-center justify-between p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 font-semibold">
               <span>Hệ thống đã đọc {pendingProjectTasks.length} công việc từ file đính kèm.</span>
               <button
                 type="button"
@@ -3525,7 +3525,7 @@ export const ProjectManagementPage: React.FC = () => {
               </button>
             </div>
           )}
-          <div className="flex justify-end gap-2 pt-2"><button type="button" onClick={() => { setIsNewProjectModalOpen(false); setPendingProjectTasks([]); }} className="px-4 py-2 border border-slate-200 rounded-none font-semibold text-slate-600 hover:bg-slate-100">{TEXT.cancel}</button><button type="submit" disabled={loading}  className="px-5 py-2 bg-primary text-white rounded-none font-bold hover:opacity-90 disabled:opacity-50">{TEXT.create}</button></div>
+          <div className="flex justify-end gap-2 pt-2"><button type="button" onClick={() => { setIsNewProjectModalOpen(false); setPendingProjectTasks([]); }} className="px-4 py-2 border border-slate-200 rounded-lg font-semibold text-slate-600 hover:bg-slate-100">{TEXT.cancel}</button><button type="submit" disabled={loading}  className="px-5 py-2 bg-primary text-white rounded-lg font-bold hover:opacity-90 disabled:opacity-50">{TEXT.create}</button></div>
         </form>
       </Modal>
 

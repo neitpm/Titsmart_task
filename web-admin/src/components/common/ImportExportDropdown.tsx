@@ -91,7 +91,7 @@ export const ImportExportDropdown: React.FC<ImportExportDropdownProps> = ({
           e.stopPropagation();
           setIsOpen(!isOpen);
         }}
-        className={`ui-btn-toolbar border border-slate-200 bg-white text-slate-700 rounded-md font-bold hover:bg-slate-50 active:scale-95 transition-all shadow-xs cursor-pointer no-drag-region electron-no-drag ${
+        className={`h-8 px-3 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap hover:bg-slate-50 transition-colors cursor-pointer shrink-0 no-drag-region electron-no-drag ${
           disabled ? 'opacity-50 cursor-not-allowed' : ''
         } ${buttonClassName}`}
         title={resolvedLabel}
@@ -110,7 +110,7 @@ export const ImportExportDropdown: React.FC<ImportExportDropdownProps> = ({
             left: `${coords.left}px`,
             zIndex: 9999999,
           }}
-          className="w-48 bg-white rounded-xl shadow-2xl border border-slate-200 py-1.5 animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag"
+          className="w-48 bg-white rounded-xl shadow-md border border-slate-200 p-1 animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag"
         >
           {hasImport && (
             <>

@@ -88,12 +88,12 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
       <div className="md:hidden space-y-2.5 p-2 sm:p-3 bg-slate-50 flex-1 overflow-y-auto pb-16 custom-scrollbar">
 
         {/* Top Export Button Bar */}
-        <div className="flex items-center justify-between bg-white border border-slate-200 rounded-none p-2.5 shadow-2xs">
+        <div className="flex items-center justify-between bg-white border border-slate-200 rounded-lg p-2.5 shadow-2xs">
           <span className="text-xs font-bold text-slate-900 uppercase">Hiệu quả tài chính P&L</span>
           <button
             type="button"
             onClick={() => printCurrentView()}
-            className="flex items-center gap-1 px-3 py-1.5 bg-primary text-white rounded-none text-xs font-bold shadow-2xs active:scale-95 transition-all cursor-pointer"
+            className="flex items-center gap-1 px-3 py-1.5 bg-primary text-white rounded-lg text-xs font-bold shadow-2xs active:scale-95 transition-all cursor-pointer"
           >
             <span className="material-symbols-outlined text-sm">download</span>
             <span>Xuất báo cáo</span>
@@ -101,7 +101,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
         </div>
 
         {/* BLOCK 1: PROFIT MARGIN CARD */}
-        <div className="bg-white border border-slate-200 rounded-none p-3 shadow-2xs space-y-2">
+        <div className="bg-white border border-slate-200 rounded-lg p-3 shadow-2xs space-y-2">
           <div className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Lợi nhuận ước tính (P&L)</div>
           <div className="flex items-baseline justify-between">
             <div className="text-2xl font-black font-sans tabular-nums text-emerald-700">
@@ -121,7 +121,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
         </div>
 
         {/* BLOCK 2: REVENUE vs COST (Grouped Bar Chart) */}
-        <div className="bg-white border border-slate-200 rounded-none p-3 shadow-2xs space-y-2.5">
+        <div className="bg-white border border-slate-200 rounded-lg p-3 shadow-2xs space-y-2.5">
           <div className="text-xs font-extrabold text-slate-900 uppercase tracking-wider border-b border-slate-100 pb-2">
             Doanh thu HĐ vs Chi phí thực tế
           </div>
@@ -139,7 +139,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
         </div>
 
         {/* BLOCK 3: COST BREAKDOWN PIE CHART */}
-        <div className="bg-white border border-slate-200 rounded-none p-3 shadow-2xs space-y-2.5">
+        <div className="bg-white border border-slate-200 rounded-lg p-3 shadow-2xs space-y-2.5">
           <div className="text-xs font-extrabold text-slate-900 uppercase tracking-wider border-b border-slate-100 pb-2">
             Cơ cấu chi phí giá vốn
           </div>
@@ -166,12 +166,12 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
         </div>
 
         {/* BLOCK 4: COST TABLE (Mini Table) */}
-        <div className="bg-white border border-slate-200 rounded-none p-3.5 shadow-2xs space-y-2.5">
+        <div className="bg-white border border-slate-200 rounded-lg p-3.5 shadow-2xs space-y-2.5">
           <div className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
             Bảng tổng hợp chi tiết P&L
           </div>
 
-          <div className="overflow-x-auto custom-scrollbar border border-slate-200 rounded-none">
+          <div className="overflow-x-auto custom-scrollbar border border-slate-200 rounded-lg">
             <table className="w-full text-left border-collapse text-xs min-w-[360px]">
               <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 text-[11px] uppercase">
                 <tr>
@@ -392,7 +392,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
           <button
             type="button"
             onClick={() => setActiveViewMode('OVERVIEW')}
-            className={`px-3 py-1.5 text-xs font-bold rounded-none transition flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition flex items-center gap-1.5 cursor-pointer ${
               activeViewMode === 'OVERVIEW'
                 ? 'border-b-2 border-primary text-primary'
                 : 'border-b-2 border-transparent text-slate-500 hover:text-slate-800'
@@ -437,7 +437,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
         {activeViewMode === 'OVERVIEW' && (
           <div className="space-y-0 w-full">
             {/* Bảng so sánh 2 Lớp: Kế hoạch vs Thực tế */}
-            <div className="bg-white border-b border-slate-200 rounded-none overflow-hidden shadow-2xs w-full">
+            <div className="bg-white border-b border-slate-200 rounded-lg overflow-hidden shadow-2xs w-full">
               <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-primary text-[20px]">table_chart</span>
@@ -637,7 +637,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
 
         {activeViewMode === 'BREAKDOWN' && (
           <div className="space-y-0 w-full">
-            <div className="bg-white border-b border-slate-200 rounded-none p-3 shadow-none space-y-3 w-full">
+            <div className="bg-white border-b border-slate-200 rounded-lg p-3 shadow-none space-y-3 w-full">
               <h3 className="text-sm font-extrabold text-slate-800 uppercase tracking-wide flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary">account_tree</span>
                 Chi tiết các danh mục cấu thành giá vốn và phụ lục
@@ -650,7 +650,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
                 {/* allow-badge-border */}
-                <div /* allow-badge-border */ className="border border-blue-200 rounded-none p-3 bg-blue-50/30">
+                <div /* allow-badge-border */ className="border border-blue-200 rounded-lg p-3 bg-blue-50/30">
                   <h4 className="font-bold text-xs text-blue-900 mb-2 flex items-center gap-1.5">
                     <span className="material-symbols-outlined text-blue-600 text-[18px]">file_download</span>
                     CHIỀU ĐẦU RA (VỚI CHỦ ĐẦU TƯ / KHÁCH HÀNG)
@@ -689,7 +689,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
                   </ul>
                 </div>
 
-                <div className="border border-slate-200 rounded-none p-3 bg-white">
+                <div className="border border-slate-200 rounded-lg p-3 bg-white">
                   <h4 className="font-bold text-xs text-slate-800 mb-2 flex items-center gap-1.5">
                     <span className="material-symbols-outlined text-slate-500 text-[18px]">file_upload</span>
                     CHIỀU ĐẦU VÀO (VẬT TƯ, THẦU PHỤ, NHÂN CÔNG)
@@ -720,7 +720,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
 
         {activeViewMode === 'CASHFLOW' && (
           <div className="space-y-0 w-full">
-            <div className="bg-white border-b border-slate-200 rounded-none p-3 shadow-none space-y-3 w-full">
+            <div className="bg-white border-b border-slate-200 rounded-lg p-3 shadow-none space-y-3 w-full">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-extrabold text-slate-800 uppercase tracking-wide flex items-center gap-2">
                   <span className="material-symbols-outlined text-primary">account_balance</span>
@@ -731,12 +731,12 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
                 </span>
               </div>
 
-              <div className="p-2.5 bg-slate-50 rounded-none border border-slate-200 text-xs text-slate-700 leading-relaxed">
+              <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 text-xs text-slate-700 leading-relaxed">
                 <strong>Quy tắc hạch toán:</strong> Dòng tiền ghi nhận tiền thực tế chạy vào tài khoản công ty và tiền công ty thực chi trả. 
                 Một dự án có thể đã phát sinh lợi nhuận cao (nghiệm thu đạt 90%), nhưng dòng tiền vẫn có thể tạm thời âm nếu Chủ đầu tư chưa giải ngân thanh toán đợt.
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-0 divide-y md:divide-y-0 md:divide-x divide-slate-200 border border-slate-200 rounded-none overflow-hidden">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-0 divide-y md:divide-y-0 md:divide-x divide-slate-200 border border-slate-200 rounded-lg overflow-hidden">
                 <div className="p-3 bg-white">
                   <div className="text-[11px] font-bold text-slate-500 mb-1">DÒNG TIỀN VÀO (INFLOW)</div>
                   <div className="text-lg font-black text-emerald-700">{formatMoney(metrics.cashInflow)} đ</div>
@@ -762,7 +762,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
 
               {/* Bảng công nợ 2 đầu */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-                <div className="border border-slate-200 rounded-none p-3">
+                <div className="border border-slate-200 rounded-lg p-3">
                   <div className="font-bold text-xs text-slate-800 mb-2 flex items-center gap-1.5">
                     <span className="material-symbols-outlined text-blue-600 text-[18px]">call_received</span>
                     CÔNG NỢ PHẢI THU (CHỦ ĐẦU TƯ / KHÁCH HÀNG)
@@ -787,7 +787,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
                   </div>
                 </div>
 
-                <div className="border border-slate-200 rounded-none p-3">
+                <div className="border border-slate-200 rounded-lg p-3">
                   <div className="font-bold text-xs text-slate-800 mb-2 flex items-center gap-1.5">
                     <span className="material-symbols-outlined text-amber-600 text-[18px]">call_made</span>
                     CÔNG NỢ PHẢI TRẢ (NHÀ CUNG CẤP & THẦU PHỤ)

@@ -118,7 +118,7 @@ const UploadModal: React.FC<{
     <Modal isOpen={true} onClose={onClose} title={editLog ? (isAllowedToManage ? 'Sửa ảnh hiện trường' : 'Chi tiết ảnh hiện trường (Chỉ xem)') : 'Upload ảnh hiện trường'} icon="add_a_photo" size="md">
       <form onSubmit={handleSubmit} className="flex flex-col gap-4 py-2">
         {!isAllowedToManage && (
-          <div /* allow-badge-border */ className="p-2.5 rounded-none bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
+          <div /* allow-badge-border */ className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
             <span className="material-symbols-outlined text-base text-amber-600">lock</span>
             <span>Bạn đang xem ở chế độ chỉ đọc. Chỉ người tạo ({editLog?.createdByName || editLog?.updatedBy || 'Chính chủ'}) hoặc Quản trị viên mới có quyền chỉnh sửa/xóa nhật ký này.</span>
           </div>
@@ -128,7 +128,7 @@ const UploadModal: React.FC<{
           {/* Dự án */}
           <div>
             <label className="block font-bold text-slate-700 mb-1">Dự án</label>
-            <div className="w-full px-3 py-2 border border-slate-200 bg-slate-100 rounded-none text-slate-500 cursor-not-allowed">
+            <div className="w-full px-3 py-2 border border-slate-200 bg-slate-100 rounded-lg text-slate-500 cursor-not-allowed">
               {projects.find(p => p.code === projectCode)?.name || projectCode}
             </div>
           </div>
@@ -138,7 +138,7 @@ const UploadModal: React.FC<{
             <label className="block font-bold text-slate-700 mb-1">Ảnh hiện trường *</label>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
               {previews.map((url, i) => (
-                <div key={i} className="relative aspect-square overflow-hidden rounded-none border border-slate-200 bg-slate-50">
+                <div key={i} className="relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
                   <img src={url} alt="preview" className="h-full w-full object-cover" />
                   {isAllowedToManage && (
                     <button type="button" onClick={() => removeFile(i)}
@@ -151,7 +151,7 @@ const UploadModal: React.FC<{
               {isAllowedToManage && (
                 <div className="relative aspect-square">
                   <button type="button" onClick={() => setShowAttachMenu(!showAttachMenu)}
-                    className={`h-full w-full flex flex-col items-center justify-center rounded-none border-2 border-dashed transition cursor-pointer ${showAttachMenu ? 'border-primary bg-blue-50 text-primary' : 'border-slate-300 text-slate-500 hover:bg-slate-50 hover:text-primary'}`}>
+                    className={`h-full w-full flex flex-col items-center justify-center rounded-lg border-2 border-dashed transition cursor-pointer ${showAttachMenu ? 'border-primary bg-blue-50 text-primary' : 'border-slate-300 text-slate-500 hover:bg-slate-50 hover:text-primary'}`}>
                     <span className="material-symbols-outlined mb-0.5 text-xl">add_a_photo</span>
                     <span className="text-[11px] font-bold">Thêm ảnh</span>
                   </button>
@@ -160,14 +160,14 @@ const UploadModal: React.FC<{
                   {showAttachMenu && (
                     <>
                       <div className="fixed inset-0 z-40" onClick={() => setShowAttachMenu(false)} />
-                      <div className="absolute left-0 top-full mt-1.5 z-50 bg-white rounded-none shadow-2xl border border-slate-200 p-1.5 flex flex-col gap-1 min-w-[170px] animate-in fade-in zoom-in-95 duration-150">
+                      <div className="absolute left-0 top-full mt-1.5 z-50 bg-white rounded-xl shadow-md border border-slate-200 p-1.5 flex flex-col gap-1 min-w-[170px] animate-in fade-in zoom-in-95 duration-150">
                         <button
                           type="button"
                           onClick={() => {
                             setShowAttachMenu(false);
                             cameraInputRef.current?.click();
                           }}
-                          className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-none transition-colors text-left cursor-pointer"
+                          className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left cursor-pointer"
                         >
                           <span className="material-symbols-outlined text-emerald-600 text-[18px]">photo_camera</span>
                           <span>Chụp ảnh mới</span>
@@ -178,7 +178,7 @@ const UploadModal: React.FC<{
                             setShowAttachMenu(false);
                             fileInputRef.current?.click();
                           }}
-                          className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-none transition-colors text-left cursor-pointer"
+                          className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left cursor-pointer"
                         >
                           <span className="material-symbols-outlined text-blue-600 text-[18px]">image</span>
                           <span>Chọn từ thư viện / File</span>
@@ -206,7 +206,7 @@ const UploadModal: React.FC<{
               disabled={!isAllowedToManage}
               value={taskId}
               onChange={(e) => setTaskId(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white"
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white"
             >
               <option value="">-- Không liên kết --</option>
               {tasks.filter(t => t.projectCode === projectCode).map(t => (
@@ -222,7 +222,7 @@ const UploadModal: React.FC<{
               type="date"
               value={logDate}
               onChange={(e) => setLogDate(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white text-slate-800 font-semibold"
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white text-slate-800 font-semibold"
             />
             <p className="mt-1 text-[11px] text-slate-500">Tùy chọn ngày thực tế thi công (ví dụ: báo cáo bổ sung cho các ngày trước)</p>
           </div>
@@ -232,20 +232,20 @@ const UploadModal: React.FC<{
             <label className="block font-bold text-slate-700 mb-1">Ghi chú</label>
             <textarea rows={2} value={note} onChange={e => setNote(e.target.value)}
               placeholder="Mô tả nội dung hiện trường (tùy chọn)..."
-              className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none resize-none" />
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none resize-none" />
           </div>
         </fieldset>
 
-        {error && <p className="rounded-none bg-rose-50 px-3 py-2 text-[13px] font-bold text-rose-600">{error}</p>}
+        {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-[13px] font-bold text-rose-600">{error}</p>}
 
         <div className="flex justify-end gap-2 mt-4 pt-4 border-t border-slate-200">
           <button type="button" onClick={onClose}
-            className="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-none hover:bg-slate-200 transition-colors cursor-pointer">
+            className="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-lg hover:bg-slate-200 transition-colors cursor-pointer">
             {!isAllowedToManage ? 'Đóng' : 'Hủy'}
           </button>
           {isAllowedToManage && (
             <button type="submit" disabled={isUploading}
-              className="px-4 py-2 bg-primary text-white font-bold rounded-none hover:bg-blue-800 disabled:opacity-50 transition-colors flex items-center gap-2 cursor-pointer">
+              className="px-4 py-2 bg-primary text-white font-bold rounded-lg hover:bg-blue-800 disabled:opacity-50 transition-colors flex items-center gap-2 cursor-pointer">
               {isUploading ? (
                 <>
                   <span /* allow-badge-border */ className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
@@ -484,7 +484,7 @@ export const FieldLogsPage: React.FC = () => {
                         placeholder="Tìm nhật ký..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full bg-white border border-slate-200 rounded-none pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary transition-all h-8"
+                        className="w-full bg-white border border-slate-200 rounded-lg pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary transition-all h-8"
                       />
                     </div>
 
@@ -534,7 +534,7 @@ export const FieldLogsPage: React.FC = () => {
                   if (!latestLog) return null;
                   const previewImages = logs.flatMap(l => l.images).slice(0, 4);
                   return (
-                  <div key={projectCode} onClick={() => setSelectedProject(projectCode)} className="group cursor-pointer flex flex-col overflow-hidden rounded-none border border-slate-200 bg-white shadow-sm hover: hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-1">
+                  <div key={projectCode} onClick={() => setSelectedProject(projectCode)} className="group cursor-pointer flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm hover: hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-1">
                     <div className="flex flex-col p-5 border-b border-slate-100 bg-slate-50 group-hover:bg-primary/5 transition-colors">
                       <h3 className="font-bold text-slate-800 uppercase text-[14px] tracking-wide mb-1 truncate group-hover:text-primary transition-colors">
                         {projectName(projectCode)}
@@ -582,7 +582,7 @@ export const FieldLogsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setIsUploadOpen(true)}
-          className="w-14 h-14 rounded-none bg-primary text-white shadow-2xl flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+          className="w-14 h-14 rounded-xl bg-primary text-white shadow-md flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
           title="Chụp ảnh hiện trường mới"
         >
           <span className="material-symbols-outlined text-3xl">photo_camera</span>

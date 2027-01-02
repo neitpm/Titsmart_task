@@ -80,10 +80,10 @@ export const LoginPageVariant: React.FC<{ onSwitchStyle?: () => void }> = ({ onS
   return (
     <div className="h-screen w-full flex items-center justify-center relative overflow-hidden bg-[#F4F6F9]">
       <div className="relative w-full max-w-[420px] px-6 py-8 overflow-y-auto max-h-full">
-        <div className="bg-white rounded-none border border-slate-300 overflow-hidden">
+        <div className="bg-white rounded-lg border border-slate-300 overflow-hidden">
           <div className="h-1.5 w-full bg-[#002060]" />
           <div className="px-8 pt-7 pb-5 text-center border-b border-slate-200 bg-white">
-            <div className="mx-auto w-14 h-14 rounded-none bg-white border border-slate-200 flex items-center justify-center overflow-hidden p-2">
+            <div className="mx-auto w-14 h-14 rounded-lg bg-white border border-slate-200 flex items-center justify-center overflow-hidden p-2">
               <img src={companyLogo} alt={companyName} className="w-full h-full object-contain" />
             </div>
             <h1 className="mt-3 font-display text-lg font-extrabold text-[#002060] leading-tight">{companyName}</h1>

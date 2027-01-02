@@ -54,6 +54,8 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
   const { user } = useAuthStore();
   const projects = useRealtimeStore(s => s.projects);
   const engineers = useRealtimeStore(s => s.engineers);
+  const fetchProjects = useRealtimeStore(s => s.fetchProjects);
+  const fetchEngineers = useRealtimeStore(s => s.fetchEngineers);
   const documentTracks = useRealtimeStore(s => s.documentTracks);
   const expenses = useRealtimeStore(s => s.expenses);
 
@@ -219,6 +221,8 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
+      if (projects.length === 0) void fetchProjects();
+      if (engineers.length === 0) void fetchEngineers();
       setSavedPartners(loadSavedPartners(flow));
       setChecklistTemplates(loadChecklistTemplates(flow));
       if (documentData?.checklist && documentData.checklist.length > 0) {

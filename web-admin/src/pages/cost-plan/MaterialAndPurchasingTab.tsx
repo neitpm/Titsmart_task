@@ -319,7 +319,7 @@ const MultiDocSelect = ({ plan, onBadgeClick, onFileClick, disabled }: { plan: a
       </div>
       
       {isOpen && !disabled && (
-        <div className="absolute top-full right-0 mt-1 w-36 bg-white rounded-none shadow-xl border border-slate-200 py-1.5 z-50 text-left">
+        <div className="absolute top-full right-0 mt-1 w-36 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 text-left">
           <div className="px-2 py-1.5 border-b border-slate-100 mb-1">
             <input
               type="text"
@@ -2273,7 +2273,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
             <a
               href={previewFile.url}
               download
-              className="mr-2 flex items-center gap-1 rounded-none bg-[#002060] px-2.5 py-1 text-xs font-bold text-white shadow-2xs hover:bg-blue-900 transition"
+              className="mr-2 flex items-center gap-1 rounded-lg bg-[#002060] px-2.5 py-1 text-xs font-bold text-white shadow-2xs hover:bg-blue-900 transition"
             >
               <span className="material-symbols-outlined text-sm">download</span>
               Tải về
@@ -2283,7 +2283,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
           <div className="h-[75vh] bg-slate-100">
             {previewFile.url.match(/\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i) ? (
               <div className="flex items-center justify-center h-full p-4">
-                <img src={previewFile.url} alt={previewFile.title} className="max-w-full max-h-full object-contain rounded-none shadow" />
+                <img src={previewFile.url} alt={previewFile.title} className="max-w-full max-h-full object-contain rounded-lg shadow" />
               </div>
             ) : (
               <iframe
@@ -2482,7 +2482,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                           e.stopPropagation();
                           setShowFunctionMenu(v => !v);
                         }}
-                        className="flex items-center justify-center gap-1 bg-primary text-white px-2.5 sm:px-3 h-8 rounded-none text-xs font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag"
+                        className="flex items-center justify-center gap-1 bg-primary text-white px-2.5 sm:px-3 h-8 rounded-lg text-xs font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag"
                       >
                         <span>Chức năng</span>
                         <span className="material-symbols-outlined text-[14px]">expand_more</span>
@@ -2490,7 +2490,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                       {showFunctionMenu && (
                         <div
                           onMouseDown={(e) => e.stopPropagation()}
-                          className="absolute right-0 top-full mt-1.5 z-[99999] w-52 rounded-none border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag"
+                          className="absolute right-0 top-full mt-1.5 z-[99999] w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-md animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag"
                         >
                           <button
                             type="button"
@@ -2500,7 +2500,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                               setIsPurchasingMode(true);
                               setSelectedIds(new Set());
                             }}
-                            className="w-full flex items-center gap-2 rounded-none px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-primary cursor-pointer transition-colors"
+                            className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-primary cursor-pointer transition-colors"
                           >
                             <span className="material-symbols-outlined text-[18px] text-primary">add_shopping_cart</span>
                             <span>Tạo phiếu mua hàng</span>
@@ -2512,7 +2512,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                               setShowFunctionMenu(false);
                               setIsPurchaseRequestListModalOpen(true);
                             }}
-                            className="w-full flex items-center justify-between gap-2 rounded-none px-3 py-2 text-left text-xs font-bold text-blue-700 hover:bg-blue-50 cursor-pointer transition-colors"
+                            className="w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-blue-700 hover:bg-blue-50 cursor-pointer transition-colors"
                           >
                             <span className="flex items-center gap-2">
                               <span className="material-symbols-outlined text-[18px] text-blue-600">receipt_long</span>
@@ -2539,7 +2539,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                           }
                           setIsPurchaseRequestModalOpen(true);
                         }}
-                        className={`flex items-center gap-1.5 h-8 px-2.5 rounded-none border text-xs font-bold transition-all shadow-xs shrink-0 whitespace-nowrap cursor-pointer ${
+                        className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-bold transition-all shadow-xs shrink-0 whitespace-nowrap cursor-pointer ${
                           selectedIds.size > 0
                             ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700'
                             // allow-badge-border
@@ -2595,20 +2595,20 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 pb-16 custom-scrollbar">
         {/* If subTab === 'DOCS', render Top Alert Chips Row */}
         {subTab === 'DOCS' && (
-          <div className="grid grid-cols-3 gap-1.5 p-1 bg-white border border-slate-200 rounded-none shadow-2xs">
-            <div /* allow-badge-border */ className="p-2 rounded-none bg-rose-50 border border-rose-200 text-center">
+          <div className="grid grid-cols-3 gap-1.5 p-1 bg-white border border-slate-200 rounded-lg shadow-2xs">
+            <div /* allow-badge-border */ className="p-2 rounded-lg bg-rose-50 border border-rose-200 text-center">
               <span className="text-[11px] font-bold text-rose-700 block uppercase">Thiếu CO</span>
               <span className="text-sm font-black text-rose-700 font-sans tabular-nums">
                 {filteredData.filter(p => p.coStatus === 'Thiếu' || p.coStatus === 'Chưa có' || !p.coStatus).length}
               </span>
             </div>
-            <div /* allow-badge-border */ className="p-2 rounded-none bg-amber-50 border border-amber-200 text-center">
+            <div /* allow-badge-border */ className="p-2 rounded-lg bg-amber-50 border border-amber-200 text-center">
               <span className="text-[11px] font-bold text-amber-700 block uppercase">Thiếu CQ</span>
               <span className="text-sm font-black text-amber-700 font-sans tabular-nums">
                 {filteredData.filter(p => p.cqStatus === 'Thiếu' || p.cqStatus === 'Chưa có' || !p.cqStatus).length}
               </span>
             </div>
-            <div /* allow-badge-border */ className="p-2 rounded-none bg-blue-50 border border-blue-200 text-center">
+            <div /* allow-badge-border */ className="p-2 rounded-lg bg-blue-50 border border-blue-200 text-center">
               <span className="text-[11px] font-bold text-primary block uppercase">Thiếu PCCC</span>
               <span className="text-sm font-black text-primary font-sans tabular-nums">
                 {filteredData.filter(p => p.pcccStatus === 'Thiếu' || p.pcccStatus === 'Chưa có' || !p.pcccStatus).length}
@@ -2618,7 +2618,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         )}
 
         {filteredData.length === 0 ? (
-          <div className="py-12 text-center text-slate-500 bg-white rounded-none border border-slate-200 shadow-2xs">
+          <div className="py-12 text-center text-slate-500 bg-white rounded-lg border border-slate-200 shadow-2xs">
             <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
               description
             </span>
@@ -2633,7 +2633,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                 <div
                   key={p.id}
                   onClick={() => p._sectionKey && toggleSection(p._sectionKey)}
-                  className="h-9 px-3 bg-[#F1F5F9] border border-slate-200 rounded-none flex items-center justify-between font-bold text-xs text-primary cursor-pointer active:bg-slate-200 transition-colors select-none mt-2 first:mt-0"
+                  className="h-9 px-3 bg-[#F1F5F9] border border-slate-200 rounded-lg flex items-center justify-between font-bold text-xs text-primary cursor-pointer active:bg-slate-200 transition-colors select-none mt-2 first:mt-0"
                 >
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span className={`material-symbols-outlined text-base transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}>
@@ -2653,7 +2653,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                 <div
                   key={p.id}
                   onClick={() => onEditMaterial(p)}
-                  className="bg-white border border-slate-200 rounded-none p-3 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
+                  className="bg-white border border-slate-200 rounded-lg p-3 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
                 >
                   {/* Row 1: STT + Tên vật tư */}
                   <div className="flex items-start justify-between gap-2">
@@ -2668,7 +2668,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                   </div>
 
                   {/* Row 2: Model & Nhà cung cấp */}
-                  <div className="flex items-center gap-2 text-[11px] font-medium text-slate-600 bg-slate-50 p-1.5 rounded-none border border-slate-100 font-sans tabular-nums">
+                  <div className="flex items-center gap-2 text-[11px] font-medium text-slate-600 bg-slate-50 p-1.5 rounded-lg border border-slate-100 font-sans tabular-nums">
                     <span>Model: <b>{p.model || '—'}</b></span>
                     <span>•</span>
                     <span className="truncate">NCC: <b>{p.supplier || '—'}</b></span>
@@ -2698,7 +2698,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                     <button /* allow-badge-border */
                       type="button"
                       onClick={() => handleDocBadgeClick(p, 'CO')}
-                      className="flex-1 py-1.5 rounded-none bg-blue-50 border border-blue-200 text-primary font-bold text-[11px] hover:bg-blue-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                      className="flex-1 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-primary font-bold text-[11px] hover:bg-blue-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-sm">description</span>
                       <span>Hồ sơ CO</span>
@@ -2706,7 +2706,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                     <button /* allow-badge-border */
                       type="button"
                       onClick={() => handleDocBadgeClick(p, 'CQ')}
-                      className="flex-1 py-1.5 rounded-none bg-amber-50 border border-amber-200 text-amber-800 font-bold text-[11px] hover:bg-amber-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                      className="flex-1 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold text-[11px] hover:bg-amber-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-sm">verified</span>
                       <span>Hồ sơ CQ</span>
@@ -2726,7 +2726,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                 <div
                   key={p.id}
                   onClick={() => onEditPurchasing(pRecord || ({ materialPlanId: p.id, stt: p.stt, projectCode: p.projectCode } as any), 'FINANCE')}
-                  className="bg-white border border-slate-200 rounded-none p-3 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
+                  className="bg-white border border-slate-200 rounded-lg p-3 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
                 >
                   {/* Row 1: Đợt & Tên HĐ/Vật tư */}
                   <div className="flex items-start justify-between gap-2">
@@ -2745,7 +2745,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                   </div>
 
                   {/* Row 2: Giá trị & Đã thanh toán */}
-                  <div className="flex items-center justify-between text-xs bg-slate-50 p-2 rounded-none border border-slate-100 font-sans tabular-nums">
+                  <div className="flex items-center justify-between text-xs bg-slate-50 p-2 rounded-lg border border-slate-100 font-sans tabular-nums">
                     <div className="flex items-center gap-1 text-slate-700">
                       <span className="material-symbols-outlined text-sm text-primary">payments</span>
                       <span>Tổng: <b>{formatCurrency(totalAmt)}</b></span>
@@ -2799,7 +2799,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                     onEditMaterial(p);
                   }
                 }}
-                className={`rounded-none p-3 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative ${
+                className={`rounded-lg p-3 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative ${
                   isItemSelected
                     ? 'bg-blue-50/80 border-2 border-primary ring-2 ring-primary/20'
                     : 'bg-white border border-slate-200 hover:border-slate-300'
@@ -2842,7 +2842,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                 </div>
 
                 {/* Row 2: ĐVT & Khối lượng KH */}
-                <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600 font-sans tabular-nums bg-slate-50 p-1.5 rounded-none border border-slate-100">
+                <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600 font-sans tabular-nums bg-slate-50 p-1.5 rounded-lg border border-slate-100">
                   <span>ĐVT: <b>{p.unit || '-'}</b></span>
                   <span>•</span>
                   <span>KH: <b>{p.contractVolume ? p.contractVolume.toLocaleString('vi-VN') : '-'}</b></span>
@@ -2903,7 +2903,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
             ].map(col => {
               const colItems = data.filter((p: any) => !p.isSectionHeader && col.match(p));
               return (
-                <div key={col.key} className="bg-white rounded-none border border-slate-200 flex flex-col max-h-[70vh]">
+                <div key={col.key} className="bg-white rounded-lg border border-slate-200 flex flex-col max-h-[70vh]">
                   <div className="px-3 py-2 border-b border-slate-100 flex items-center justify-between bg-slate-50 rounded-t-lg">
                     <span className="text-xs font-bold text-slate-700">{col.title}</span>
                     <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">{colItems.length}</span>
@@ -2927,7 +2927,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         ) : (appViewMode === 'grid' || appViewMode === 'compact_grid') ? (
           <div className={`p-3 grid gap-3 ${appViewMode === 'compact_grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
             {data.filter((p: any) => !p.isSectionHeader).map((p: any) => (
-              <div key={p.id} className="p-3 rounded-none border border-slate-200 bg-white">
+              <div key={p.id} className="p-3 rounded-lg border border-slate-200 bg-white">
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <span className="text-[11px] font-bold text-slate-500 font-sans tabular-nums">{p.stt || '—'}</span>
                   <span className="text-[11px] font-bold text-primary">{p.contractVolume || 0} {p.unit || ''}</span>
@@ -3927,7 +3927,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                 type="button"
                 disabled={tablePage <= 1}
                 onClick={() => setTablePage(1)}
-                className="rounded-none border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
               >
                 Đầu
               </button>
@@ -3935,7 +3935,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                 type="button"
                 disabled={tablePage <= 1}
                 onClick={() => setTablePage(p => Math.max(1, p - 1))}
-                className="rounded-none border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
               >
                 Trước
               </button>
@@ -3946,7 +3946,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                 type="button"
                 disabled={tablePage >= totalPages}
                 onClick={() => setTablePage(p => Math.min(totalPages, p + 1))}
-                className="rounded-none border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
               >
                 Sau
               </button>
@@ -3954,7 +3954,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                 type="button"
                 disabled={tablePage >= totalPages}
                 onClick={() => setTablePage(totalPages)}
-                className="rounded-none border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
               >
                 Cuối
               </button>

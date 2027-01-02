@@ -110,7 +110,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
         <button
           type="button"
           onClick={() => setIsFilterSheetOpen(true)}
-          className="ui-btn-toolbar rounded-none border border-slate-300 bg-white text-slate-800 cursor-pointer transition-colors ml-auto"
+          className="h-8 px-3 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap hover:bg-slate-50 transition-colors cursor-pointer ml-auto"
         >
           <span className="material-symbols-outlined text-sm">tune</span>
           <span>Lọc</span>
@@ -139,7 +139,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowDesktopFilterPopover((prev) => !prev)}
-                    className={`ui-btn-toolbar rounded-md font-bold cursor-pointer transition-colors ${
+                    className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
                       activeFilterCount > 0 || showDesktopFilterPopover
                         ? 'bg-blue-50 text-[#002060]'
                         : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -245,7 +245,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
               placeholder={searchPlaceholder}
               value={searchQuery || ''}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="w-full h-8 pl-8 pr-6 bg-slate-100 border border-transparent rounded-md text-xs focus:ring-1 focus:ring-primary/30 focus:border-slate-300 focus:bg-white transition-all outline-none"
+              className="w-full h-8 pl-8 pr-6 bg-slate-50/70 border border-slate-200 rounded-lg text-xs focus:ring-1 focus:ring-primary/20 focus:border-primary focus:bg-white transition-all outline-none"
             />
             {searchQuery && (
               <button

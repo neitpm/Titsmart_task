@@ -34,6 +34,8 @@ export const DocumentTrackingPage: React.FC = () => {
   const updateDocumentTrack = useRealtimeStore(s => s.updateDocumentTrack);
   const deleteDocumentTrack = useRealtimeStore(s => s.deleteDocumentTrack);
   const fetchDocumentTracks = useRealtimeStore(s => s.fetchDocumentTracks);
+  const fetchProjects = useRealtimeStore(s => s.fetchProjects);
+  const fetchEngineers = useRealtimeStore(s => s.fetchEngineers);
   const fetchAccounting = useRealtimeStore(s => s.fetchAccounting);
   const logActivity = useRealtimeStore(s => s.logActivity);
 
@@ -74,7 +76,9 @@ export const DocumentTrackingPage: React.FC = () => {
   // Luôn tải danh sách hồ sơ mới nhất từ DB khi mở/F5 trang (tránh kẹt cache localStorage cũ)
   useEffect(() => {
     void fetchDocumentTracks();
-  }, [fetchDocumentTracks, resolvedProjectCode]);
+    if (useRealtimeStore.getState().projects.length === 0) void fetchProjects();
+    if (useRealtimeStore.getState().engineers.length === 0) void fetchEngineers();
+  }, [fetchDocumentTracks, fetchProjects, fetchEngineers, resolvedProjectCode]);
   const [showAddDocMenu, setShowAddDocMenu] = useState(false);
   const [showMobileAddDocMenu, setShowMobileAddDocMenu] = useState(false);
   const addDocMenuRef = useRef<HTMLDivElement>(null);
@@ -552,7 +556,7 @@ export const DocumentTrackingPage: React.FC = () => {
                 e.stopPropagation();
                 setShowAddDocMenu(v => !v);
               }}
-              className="flex items-center justify-center gap-1 bg-primary text-white px-2.5 sm:px-3 h-8 rounded-none text-xs font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag"
+              className="h-8 px-3 rounded-lg bg-primary text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap hover:opacity-95 transition-opacity cursor-pointer shrink-0 no-drag-region electron-no-drag"
             >
               <span className="material-symbols-outlined text-[16px]">add</span>
               <span>Thêm hồ sơ mới</span>
@@ -561,7 +565,7 @@ export const DocumentTrackingPage: React.FC = () => {
             {showAddDocMenu && (
               <div
                 onMouseDown={(e) => e.stopPropagation()}
-                className={`absolute ${menuRightClass} top-full mt-1.5 z-[99999] w-56 rounded-none border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag`}
+                className={`absolute ${menuRightClass} top-full mt-1.5 z-[99999] w-56 rounded-xl border border-slate-200 bg-white p-1 shadow-md animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag`}
               >
                 <button
                   type="button"
@@ -570,7 +574,7 @@ export const DocumentTrackingPage: React.FC = () => {
                     setShowAddDocMenu(false);
                     handleOpenNew('input' as DocumentFlow);
                   }}
-                  className="w-full flex items-center gap-2 rounded-none px-3 py-2 text-left text-xs font-bold text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
+                  className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
                 >
                   <span className="material-symbols-outlined text-[18px] text-amber-600">file_download</span>
                   <span>Hồ sơ đầu vào (Phải trả)</span>
@@ -582,7 +586,7 @@ export const DocumentTrackingPage: React.FC = () => {
                     setShowAddDocMenu(false);
                     handleOpenNew('output' as DocumentFlow);
                   }}
-                  className="w-full flex items-center gap-2 rounded-none px-3 py-2 text-left text-xs font-bold text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors"
+                  className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors"
                 >
                   <span className="material-symbols-outlined text-[18px] text-emerald-600">file_upload</span>
                   <span>Hồ sơ đầu ra (Phải thu)</span>
@@ -594,7 +598,7 @@ export const DocumentTrackingPage: React.FC = () => {
                     setShowAddDocMenu(false);
                     handleOpenNew('unclassified' as DocumentFlow);
                   }}
-                  className="w-full flex items-center gap-2 rounded-none px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
+                  className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
                 >
                   <span className="material-symbols-outlined text-[18px] text-slate-500">help_outline</span>
                   <span>Hồ sơ không xác định</span>
@@ -791,7 +795,7 @@ export const DocumentTrackingPage: React.FC = () => {
                   e.stopPropagation();
                   setShowMobileAddDocMenu(v => !v);
                 }}
-                className="h-9 px-2 rounded-md bg-[#002060] text-white font-bold flex items-center justify-center gap-0.5 shrink-0 active:opacity-90 transition-all shadow-2xs cursor-pointer"
+                className="h-8 px-2.5 rounded-lg bg-primary text-white text-xs font-semibold inline-flex items-center justify-center gap-0.5 shrink-0 hover:opacity-95 transition-opacity cursor-pointer"
                 title="Thêm hồ sơ mới"
               >
                 <span className="material-symbols-outlined text-[18px]">add</span>
@@ -801,7 +805,7 @@ export const DocumentTrackingPage: React.FC = () => {
               {showMobileAddDocMenu && (
                 <div
                   onMouseDown={(e) => e.stopPropagation()}
-                  className="absolute right-0 top-full mt-1.5 z-[99999] w-60 rounded-none border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100"
+                  className="absolute right-0 top-full mt-1.5 z-[99999] w-60 rounded-xl border border-slate-200 bg-white p-1 shadow-md animate-in fade-in zoom-in duration-100"
                 >
                   <button
                     type="button"
@@ -955,7 +959,7 @@ export const DocumentTrackingPage: React.FC = () => {
                 e.stopPropagation();
                 setShowAddDocMenu(v => !v);
               }}
-              className="flex items-center justify-center gap-1 bg-primary text-white px-2.5 sm:px-3 h-8 rounded-none text-xs font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag"
+              className="h-8 px-3 rounded-lg bg-primary text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap hover:opacity-95 transition-opacity cursor-pointer shrink-0 no-drag-region electron-no-drag"
             >
               <span className="material-symbols-outlined text-[16px]">add</span>
               <span>Thêm hồ sơ mới</span>
@@ -964,7 +968,7 @@ export const DocumentTrackingPage: React.FC = () => {
             {showAddDocMenu && (
               <div
                 onMouseDown={(e) => e.stopPropagation()}
-                className={`absolute ${menuRightClass} top-full mt-1.5 z-[99999] w-56 rounded-none border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag`}
+                className={`absolute ${menuRightClass} top-full mt-1.5 z-[99999] w-56 rounded-xl border border-slate-200 bg-white p-1 shadow-md animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag`}
               >
                 <button
                   type="button"
@@ -973,7 +977,7 @@ export const DocumentTrackingPage: React.FC = () => {
                     setShowAddDocMenu(false);
                     handleOpenNew('input' as DocumentFlow);
                   }}
-                  className="w-full flex items-center gap-2 rounded-none px-3 py-2 text-left text-xs font-bold text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
+                  className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
                 >
                   <span className="material-symbols-outlined text-[18px] text-amber-600">file_download</span>
                   <span>Hồ sơ đầu vào (Phải trả)</span>
@@ -985,7 +989,7 @@ export const DocumentTrackingPage: React.FC = () => {
                     setShowAddDocMenu(false);
                     handleOpenNew('output' as DocumentFlow);
                   }}
-                  className="w-full flex items-center gap-2 rounded-none px-3 py-2 text-left text-xs font-bold text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors"
+                  className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors"
                 >
                   <span className="material-symbols-outlined text-[18px] text-emerald-600">file_upload</span>
                   <span>Hồ sơ đầu ra (Phải thu)</span>
@@ -997,7 +1001,7 @@ export const DocumentTrackingPage: React.FC = () => {
                     setShowAddDocMenu(false);
                     handleOpenNew('unclassified' as DocumentFlow);
                   }}
-                  className="w-full flex items-center gap-2 rounded-none px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
+                  className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
                 >
                   <span className="material-symbols-outlined text-[18px] text-slate-500">help_outline</span>
                   <span>Hồ sơ không xác định</span>

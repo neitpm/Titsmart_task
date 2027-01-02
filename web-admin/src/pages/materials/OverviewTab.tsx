@@ -37,9 +37,9 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ materials, onEdit, onD
   return (
     <div className="p-[2px]">
       <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-100 bg-white">
-        <input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Tìm vật tư..." className="px-3 py-1.5 border border-slate-200 rounded-none text-xs focus:ring-2 focus:ring-primary focus:outline-none bg-white" />
+        <input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Tìm vật tư..." className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-primary focus:outline-none bg-white" />
         {(searchTerm || Object.values(columnFilters).some(v => v)) && (
-          <button type="button" onClick={() => { setSearchTerm(''); clearColumnFilters(); }} className="px-2 py-1.5 border border-slate-200 rounded-none text-[11px] font-bold text-slate-500 hover:bg-slate-50">Xóa lọc</button>
+          <button type="button" onClick={() => { setSearchTerm(''); clearColumnFilters(); }} className="px-2 py-1.5 border border-slate-200 rounded-lg text-[11px] font-bold text-slate-500 hover:bg-slate-50">Xóa lọc</button>
         )}
       </div>
       <div onScroll={pagination.handleScroll} className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-240px)] table-scrollbar custom-scrollbar">

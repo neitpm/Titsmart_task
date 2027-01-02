@@ -342,7 +342,7 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
         <div className="grid grid-cols-2 gap-[2px]">
           <div
             onClick={() => onNavigateTab('EXPENSE')}
-            className="bg-white border border-slate-200 rounded-none px-3 py-2.5 shadow-2xs flex flex-col justify-between min-h-[92px] cursor-pointer active:scale-98 transition-all"
+            className="bg-white border border-slate-200 rounded-lg px-3 py-2.5 shadow-2xs flex flex-col justify-between min-h-[92px] cursor-pointer active:scale-98 transition-all"
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase text-slate-600">Thực tế</span>
@@ -358,7 +358,7 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
 
           <div
             onClick={() => onNavigateTab('TECH')}
-            className="bg-white border border-slate-200 rounded-none px-3 py-2.5 shadow-2xs flex flex-col justify-between min-h-[92px] cursor-pointer active:scale-98 transition-all"
+            className="bg-white border border-slate-200 rounded-lg px-3 py-2.5 shadow-2xs flex flex-col justify-between min-h-[92px] cursor-pointer active:scale-98 transition-all"
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase text-[#002060]">Vật tư</span>
@@ -374,7 +374,7 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
 
           <div
             onClick={() => onNavigateTab('EXPENSE')}
-            className="bg-white border border-slate-200 rounded-none px-3 py-2.5 shadow-2xs flex flex-col justify-between min-h-[92px] cursor-pointer active:scale-98 transition-all"
+            className="bg-white border border-slate-200 rounded-lg px-3 py-2.5 shadow-2xs flex flex-col justify-between min-h-[92px] cursor-pointer active:scale-98 transition-all"
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase text-amber-700">Sổ CP</span>
@@ -390,7 +390,7 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
 
           <div
             onClick={() => onNavigateTab('TECH')}
-            className="bg-white border border-slate-200 rounded-none px-3 py-2.5 shadow-2xs flex flex-col justify-between min-h-[92px] cursor-pointer active:scale-98 transition-all"
+            className="bg-white border border-slate-200 rounded-lg px-3 py-2.5 shadow-2xs flex flex-col justify-between min-h-[92px] cursor-pointer active:scale-98 transition-all"
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase text-emerald-700">Tiến độ</span>
@@ -405,7 +405,7 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-none p-2.5 sm:p-3 shadow-2xs space-y-2.5">
+        <div className="bg-white border border-slate-200 rounded-lg p-2.5 sm:p-3 shadow-2xs space-y-2.5">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2">
             <h3 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Cơ cấu chi phí dự án</h3>
             <span className="text-[11px] font-sans tabular-nums font-bold text-primary">{formatCurrency(classicActualCost)}</span>
@@ -442,7 +442,7 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-none p-3.5 shadow-2xs space-y-2.5">
+        <div className="bg-white border border-slate-200 rounded-lg p-3.5 shadow-2xs space-y-2.5">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Chứng từ kỹ thuật &amp; CO/CQ</h3>
             <button onClick={() => onNavigateTab('DOCS')} className="text-xs font-bold text-primary hover:underline cursor-pointer">
@@ -451,28 +451,28 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
           </div>
           <div className="grid grid-cols-3 gap-2">
             {/* allow-badge-border */}
-            <div /* allow-badge-border */ onClick={() => onNavigateTab('DOCS')} className="p-2.5 rounded-none bg-rose-50 border border-rose-200 text-center cursor-pointer active:scale-95 transition-all">
+            <div /* allow-badge-border */ onClick={() => onNavigateTab('DOCS')} className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-center cursor-pointer active:scale-95 transition-all">
               <span className="text-[11px] font-bold text-rose-700 block uppercase">Thiếu CO</span>
               <span className="text-lg font-black text-rose-700 font-sans tabular-nums">{missingCO}</span>
             </div>
             {/* allow-badge-border */}
-            <div /* allow-badge-border */ onClick={() => onNavigateTab('DOCS')} className="p-2.5 rounded-none bg-amber-50 border border-amber-200 text-center cursor-pointer active:scale-95 transition-all">
+            <div /* allow-badge-border */ onClick={() => onNavigateTab('DOCS')} className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-center cursor-pointer active:scale-95 transition-all">
               <span className="text-[11px] font-bold text-amber-700 block uppercase">Thiếu CQ</span>
               <span className="text-lg font-black text-amber-700 font-sans tabular-nums">{missingCQ}</span>
             </div>
             {/* allow-badge-border */}
-            <div /* allow-badge-border */ onClick={() => onNavigateTab('DOCS')} className="p-2.5 rounded-none bg-blue-50 border border-blue-200 text-center cursor-pointer active:scale-95 transition-all">
+            <div /* allow-badge-border */ onClick={() => onNavigateTab('DOCS')} className="p-2.5 rounded-lg bg-blue-50 border border-blue-200 text-center cursor-pointer active:scale-95 transition-all">
               <span className="text-[11px] font-bold text-primary block uppercase">Thiếu PCCC</span>
               <span className="text-lg font-black text-primary font-sans tabular-nums">{missingPCCC}</span>
             </div>
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-none p-3.5 shadow-2xs space-y-2.5">
+        <div className="bg-white border border-slate-200 rounded-lg p-3.5 shadow-2xs space-y-2.5">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Bảng tổng hợp chi phí</h3>
           </div>
-          <div className="overflow-x-auto custom-scrollbar border border-slate-200 rounded-none">
+          <div className="overflow-x-auto custom-scrollbar border border-slate-200 rounded-lg">
             <table className="w-full text-left border-collapse text-xs min-w-[340px]">
               <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 text-[11px] uppercase">
                 <tr>

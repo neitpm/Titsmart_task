@@ -1237,7 +1237,7 @@ export const SettingsPage: React.FC = () => {
             {/* Cá nhân */}
             <div>
               <nav className="space-y-0.5">
-                <button type="button" onClick={() => { const wasOverview = activeTab === 'account' && personalTab === 'overview'; setActiveTab('account'); setPersonalTab('overview'); setIsPersonalMenuOpen(open => wasOverview ? !open : true); }} className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-none text-xs font-bold transition-colors text-left cursor-pointer ${activeTab === 'account' && personalTab === 'overview' ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
+                <button type="button" onClick={() => { const wasOverview = activeTab === 'account' && personalTab === 'overview'; setActiveTab('account'); setPersonalTab('overview'); setIsPersonalMenuOpen(open => wasOverview ? !open : true); }} className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-bold transition-colors text-left cursor-pointer ${activeTab === 'account' && personalTab === 'overview' ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
                   <span className="flex items-center gap-2 whitespace-nowrap"><span className="material-symbols-outlined text-[18px]">person</span><span>Cá nhân</span></span>
                 </button>
                 {isPersonalMenuOpen && <div className="ml-2 border-l border-slate-200 pl-1 space-y-0.5">
@@ -1252,7 +1252,7 @@ export const SettingsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => { setActiveTab('account'); setPersonalTab(key); setIsPersonalMenuOpen(true); }}
-                        className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-none text-xs text-left border-l-[3px] transition-colors cursor-pointer ${
+                        className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-left border-l-[3px] transition-colors cursor-pointer ${
                           activeTab === 'account' && personalTab === key
                             ? appThemeMode === 'ops_erp'
                               ? 'border-l-[#932616] bg-[#F3F4F6] text-[#932616] font-semibold'
@@ -1271,7 +1271,7 @@ export const SettingsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsAppSettingsMenuOpen(open => !open)}
-                  className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-none text-xs font-bold transition-colors text-left cursor-pointer ${
+                  className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-bold transition-colors text-left cursor-pointer ${
                     activeTab !== 'account'
                       ? 'bg-slate-100 text-slate-900'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -1311,7 +1311,7 @@ export const SettingsPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setActiveTab(item.key)}
-                              className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-none text-xs text-left border-l-[3px] transition-colors cursor-pointer ${
+                              className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-left border-l-[3px] transition-colors cursor-pointer ${
                                 isActive
                                   ? 'border-l-[#002060] bg-blue-50/70 text-[#002060] font-semibold'
                                   : 'border-l-transparent bg-transparent text-slate-600 hover:bg-slate-100/70 hover:text-slate-900 font-medium'
@@ -1856,21 +1856,21 @@ export const SettingsPage: React.FC = () => {
           <div className="p-4 space-y-3">
             <div>
               <span className="text-xs font-bold text-slate-500 uppercase block mb-1">Hành động:</span>
-              <div className="text-sm font-semibold text-slate-800 bg-slate-50 p-3 rounded-none border border-slate-200">
+              <div className="text-sm font-semibold text-slate-800 bg-slate-50 p-3 rounded-lg border border-slate-200">
                 {selectedDetailLog.action}
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-3 bg-slate-50 rounded-none border border-slate-200">
+              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
                 <span className="text-slate-500 font-bold block mb-0.5">Nhân sự:</span>
                 <span className="font-bold text-slate-800">{selectedDetailLog.user || 'Hệ thống'}</span>
               </div>
-              <div className="p-3 bg-slate-50 rounded-none border border-slate-200">
+              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
                 <span className="text-slate-500 font-bold block mb-0.5">Dự án:</span>
                 <span className="font-bold text-primary">{selectedDetailLog.project || 'Toàn hệ thống'}</span>
               </div>
             </div>
-            <div className="p-3 bg-slate-50 rounded-none border border-slate-200 text-xs">
+            <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs">
               <span className="text-slate-500 font-bold block mb-0.5">Thời gian:</span>
               <span className="font-sans tabular-nums text-slate-700">{selectedDetailLog.timestamp}</span>
             </div>
@@ -1878,7 +1878,7 @@ export const SettingsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedDetailLog(null)}
-                className="px-4 py-2 rounded-none text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
               >
                 Đóng
               </button>
@@ -1916,14 +1916,14 @@ export const SettingsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsConfirmLogoutOpen(false)}
-              className="px-4 py-2 rounded-none text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
             >
               Hủy bỏ
             </button>
             <button
               type="button"
               onClick={handleLogout}
-              className="px-4 py-2 rounded-none text-xs font-bold bg-red-600 hover:bg-red-700 text-white transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+              className="px-4 py-2 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-700 text-white transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
             >
               <span className="material-symbols-outlined text-sm">logout</span>
               <span>Đăng xuất</span>
@@ -1949,7 +1949,7 @@ export const SettingsPage: React.FC = () => {
               <div
                 key={item.code}
                 onClick={() => handleSelectLanguage(item.code as any)}
-                className={`p-3 rounded-none border flex items-center justify-between cursor-pointer transition-all ${
+                className={`p-3 rounded-lg border flex items-center justify-between cursor-pointer transition-all ${
                   language === item.code
                     ? 'bg-blue-50/80 border-primary text-primary font-bold shadow-2xs'
                     : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold'
@@ -1986,7 +1986,7 @@ export const SettingsPage: React.FC = () => {
               <div
                 key={item.key}
                 onClick={() => handleSelectFontSize(item.key as any)}
-                className={`p-3 rounded-none border flex items-center justify-between cursor-pointer transition-all ${
+                className={`p-3 rounded-lg border flex items-center justify-between cursor-pointer transition-all ${
                   fontSize === item.key
                     ? appThemeMode === 'ops_erp'
                       ? 'bg-[#F3F4F6] border-[#932616] text-[#932616] font-bold shadow-2xs'

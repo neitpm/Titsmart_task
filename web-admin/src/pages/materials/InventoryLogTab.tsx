@@ -33,9 +33,9 @@ export const InventoryLogTab: React.FC<InventoryLogTabProps> = ({ rows, kind }) 
   return (
     <div>
       <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-100 bg-white">
-        <input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Tìm giao dịch..." className="px-3 py-1.5 border border-slate-200 rounded-none text-xs focus:ring-2 focus:ring-primary focus:outline-none bg-white" />
+        <input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Tìm giao dịch..." className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-primary focus:outline-none bg-white" />
         {(searchTerm || Object.values(columnFilters).some(v => v)) && (
-          <button type="button" onClick={() => { setSearchTerm(''); clearColumnFilters(); }} className="px-2 py-1.5 border border-slate-200 rounded-none text-[11px] font-bold text-slate-500 hover:bg-slate-50">Xóa lọc</button>
+          <button type="button" onClick={() => { setSearchTerm(''); clearColumnFilters(); }} className="px-2 py-1.5 border border-slate-200 rounded-lg text-[11px] font-bold text-slate-500 hover:bg-slate-50">Xóa lọc</button>
         )}
       </div>
       <div className="overflow-x-auto table-scrollbar custom-scrollbar">

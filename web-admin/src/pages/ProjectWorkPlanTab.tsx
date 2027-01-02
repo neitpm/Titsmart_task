@@ -681,7 +681,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
                   <button /* allow-badge-border */
                     type="button"
                     onClick={() => setShowFilterPopover((prev) => !prev)}
-                    className={`h-[32px] px-2.5 rounded-none text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors border ${
+                    className={`h-[32px] px-2.5 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors border ${
                       activeCount > 0 || showFilterPopover
                         ? 'bg-blue-50 text-[#002060] border-blue-200'
                         : 'bg-slate-50 border-slate-200 text-slate-700'
@@ -701,7 +701,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
                   )}
 
                   {showFilterPopover && (
-                    <div className="absolute left-0 top-full mt-1.5 w-[290px] bg-white border border-slate-200 rounded-none shadow-xl p-3.5 z-[100] space-y-3">
+                    <div className="absolute left-0 top-full mt-1.5 w-[290px] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
                       <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                         <span className="text-xs font-extrabold text-slate-800">Bộ lọc kế hoạch</span>
                         {activeCount > 0 && (
@@ -769,7 +769,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
               placeholder="Tìm theo tên việc, nhân sự..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-none pl-7 pr-2 py-1 text-xs focus:outline-none focus:border-[#002060] focus:bg-white transition-all h-[32px] font-medium"
+              className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-7 pr-2 py-1 text-xs focus:outline-none focus:border-[#002060] focus:bg-white transition-all h-[32px] font-medium"
             />
           </div>
 
@@ -777,7 +777,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
           <button
             type="button"
             onClick={() => openAddModal()}
-            className="h-[32px] px-2.5 bg-primary text-white text-xs font-bold rounded-none flex items-center gap-0.5 shrink-0 active:opacity-90 shadow-2xs cursor-pointer"
+            className="h-[32px] px-2.5 bg-primary text-white text-xs font-bold rounded-lg flex items-center gap-0.5 shrink-0 active:opacity-90 shadow-2xs cursor-pointer"
           >
             <span className="material-symbols-outlined text-[15px]">add</span>
             <span>Tạo</span>
@@ -895,7 +895,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowFilterPopover((prev) => !prev)}
-                    className={`h-[30px] px-2.5 rounded-none text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    className={`h-[30px] px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
                       activeCount > 0 || showFilterPopover
                         ? 'bg-blue-50 text-[#002060]'
                         : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -915,7 +915,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
                   )}
 
                   {showFilterPopover && (
-                    <div className="absolute left-0 top-full mt-1.5 w-[290px] bg-white border border-slate-200 rounded-none shadow-xl p-3.5 z-[100] space-y-3">
+                    <div className="absolute left-0 top-full mt-1.5 w-[290px] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
                       <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                         <span className="text-xs font-extrabold text-slate-800">Bộ lọc kế hoạch</span>
                         {activeCount > 0 && (
@@ -1107,7 +1107,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
           </div>
 
           {/* Mini Calendar Grid (Month or Week) */}
-          <div className="bg-white rounded-none border border-slate-200 p-1.5 shadow-2xs">
+          <div className="bg-white rounded-lg border border-slate-200 p-1.5 shadow-2xs">
             <div className="grid grid-cols-7 text-center font-bold text-[11px] py-1 border-b border-slate-100 text-slate-500">
               <div>T2</div>
               <div>T3</div>

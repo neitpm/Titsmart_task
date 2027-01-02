@@ -121,7 +121,7 @@ export const DirectFundTransferTab: React.FC<DirectFundTransferTabProps> = ({
   };
 
   return (
-    <div className="bg-white border border-slate-200 rounded-none overflow-hidden flex flex-col">
+    <div className="bg-white border border-slate-200 rounded-lg overflow-hidden flex flex-col">
       {/* Header */}
       <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -220,7 +220,7 @@ export const DirectFundTransferTab: React.FC<DirectFundTransferTabProps> = ({
               <CustomSelect
                 value={recipientId}
                 onChange={(e) => setRecipientId(e.target.value)}
-                className="w-full px-2.5 py-2 border border-slate-300 rounded-none text-xs font-semibold text-slate-800 bg-white"
+                className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white"
               >
                 <option value="">-- Chọn nhân sự --</option>
                 {engineers.map((eng: any) => (
@@ -240,7 +240,7 @@ export const DirectFundTransferTab: React.FC<DirectFundTransferTabProps> = ({
                 value={amountInput}
                 onChange={(e) => setAmountInput(e.target.value)}
                 placeholder="VD: 10.000.000"
-                className="w-full px-2.5 py-2 border border-slate-300 rounded-none text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
+                className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
               />
             </div>
             <div>
@@ -252,7 +252,7 @@ export const DirectFundTransferTab: React.FC<DirectFundTransferTabProps> = ({
                 required
                 value={dateInput}
                 onChange={(e) => setDateInput(e.target.value)}
-                className="w-full px-2.5 py-2 border border-slate-300 rounded-none text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
+                className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
               />
             </div>
             <div>
@@ -263,7 +263,7 @@ export const DirectFundTransferTab: React.FC<DirectFundTransferTabProps> = ({
                 value={noteInput}
                 onChange={(e) => setNoteInput(e.target.value)}
                 placeholder="Nhập nội dung cấp quỹ..."
-                className="w-full px-2.5 py-2 border border-slate-300 rounded-none text-xs text-slate-800 min-h-16 focus:outline-none focus:border-[#002060]"
+                className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs text-slate-800 min-h-16 focus:outline-none focus:border-[#002060]"
               />
             </div>
             <div className="pt-2 space-y-2">
@@ -284,14 +284,14 @@ export const DirectFundTransferTab: React.FC<DirectFundTransferTabProps> = ({
                       <button
                         type="button"
                         onClick={() => setIsModalOpen(false)}
-                        className="px-3 py-1.5 rounded-none border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                       >
                         Hủy
                       </button>
                       <button
                         type="submit"
                         disabled={!validation.canSubmit || submitting}
-                        className="px-4 py-1.5 rounded-none bg-[#002060] hover:bg-blue-900 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="px-4 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {submitting ? 'Đang xử lý...' : 'Xác nhận cấp quỹ'}
                       </button>

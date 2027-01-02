@@ -3537,7 +3537,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                   {showExpenseActionMenu && (
                     <div
                       onMouseDown={(e) => e.stopPropagation()}
-                      className="absolute right-0 top-full mt-1.5 z-[99999] w-52 rounded-none border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag"
+                      className="absolute right-0 top-full mt-1.5 z-[99999] w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-md animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag"
                     >
                       <button
                         type="button"
@@ -3546,7 +3546,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                           setShowExpenseActionMenu(false);
                           setIsNewExpenseOpen(true);
                         }}
-                        className="w-full flex items-center gap-2 rounded-none px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-primary cursor-pointer transition-colors"
+                        className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-primary cursor-pointer transition-colors"
                       >
                         <span className="material-symbols-outlined text-[18px] text-primary">receipt_long</span>
                         <span>Thêm phiếu chi</span>
@@ -3558,7 +3558,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                           setShowExpenseActionMenu(false);
                           setFundRequestOpen(true);
                         }}
-                        className="w-full flex items-center gap-2 rounded-none px-3 py-2 text-left text-xs font-bold text-blue-700 hover:bg-blue-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
+                        className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-blue-700 hover:bg-blue-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
                       >
                         <span className="material-symbols-outlined text-[18px] text-blue-600">account_balance_wallet</span>
                         <span>Tạo yêu cầu cấp quỹ</span>
@@ -3586,7 +3586,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                                 window.dispatchEvent(new CustomEvent('titsmart-open-direct-fund'));
                               }, 60);
                             }}
-                            className="w-full flex items-center gap-2 rounded-none px-3 py-2 text-left text-xs font-bold text-[#002060] hover:bg-blue-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
+                            className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-[#002060] hover:bg-blue-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
                           >
                             <span className="material-symbols-outlined text-[18px] text-[#002060]">account_balance_wallet</span>
                             <span>Cấp quỹ trực tiếp</span>
@@ -3623,7 +3623,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                   placeholder="Tìm khoản chi, diễn giải..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-none pl-8 pr-2 h-8 text-[11px] font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 h-8 text-[11px] font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
                 />
               </div>
 
@@ -3631,7 +3631,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsExpenseFilterSheetOpen(true)}
-                className="h-8 px-2.5 rounded-none border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-2xs relative"
+                className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-2xs relative"
                 title="Bộ lọc chi phí"
               >
                 <span className="material-symbols-outlined text-sm">tune</span>
@@ -3649,7 +3649,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                     e.stopPropagation();
                     setShowExpenseActionMenu(v => !v);
                   }}
-                  className="h-8 px-2.5 bg-[#002060] text-white rounded-none text-xs font-bold flex items-center gap-1 shadow-2xs shrink-0 active:scale-95 transition-all cursor-pointer"
+                  className="h-8 px-2.5 bg-[#002060] text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow-2xs shrink-0 active:scale-95 transition-all cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-sm">add</span>
                   <span>Thêm</span>
@@ -3658,7 +3658,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 {showExpenseActionMenu && (
                   <div
                     onMouseDown={(e) => e.stopPropagation()}
-                    className="absolute right-0 top-full mt-1 z-[99999] w-52 rounded-none border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100"
+                    className="absolute right-0 top-full mt-1 z-[99999] w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-md animate-in fade-in zoom-in duration-100"
                   >
                     <button
                       type="button"
@@ -3667,7 +3667,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                         setShowExpenseActionMenu(false);
                         setIsNewExpenseOpen(true);
                       }}
-                      className="w-full flex items-center gap-2 rounded-none px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-primary cursor-pointer transition-colors"
+                      className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-primary cursor-pointer transition-colors"
                     >
                       <span className="material-symbols-outlined text-base text-primary">receipt_long</span>
                       <span>Thêm phiếu chi</span>
@@ -3679,7 +3679,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                         setShowExpenseActionMenu(false);
                         setFundRequestOpen(true);
                       }}
-                      className="w-full flex items-center gap-2 rounded-none px-3 py-2 text-left text-xs font-bold text-blue-700 hover:bg-blue-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
+                      className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-blue-700 hover:bg-blue-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
                     >
                       <span className="material-symbols-outlined text-base text-blue-600">account_balance_wallet</span>
                       <span>Tạo yêu cầu cấp quỹ</span>
@@ -3714,7 +3714,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               {expenseViewMode === 'grid' && (
               <div className="p-2 space-y-2.5">
               {paginatedCashFlow.length === 0 ? (
-                <div className="py-12 text-center text-slate-500 bg-white rounded-none border border-slate-200 shadow-2xs">
+                <div className="py-12 text-center text-slate-500 bg-white rounded-lg border border-slate-200 shadow-2xs">
                   <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
                     receipt_long
                   </span>
@@ -3738,7 +3738,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                         if (isLabor) setEditingLabor({ ...exp, date: exp.date || new Date().toISOString().split('T')[0] });
                         else setEditingExpense(exp);
                       }}
-                      className={`bg-white border border-slate-200 rounded-none p-3 shadow-2xs space-y-2 transition-all relative ${
+                      className={`bg-white border border-slate-200 rounded-lg p-3 shadow-2xs space-y-2 transition-all relative ${
                         allowEdit ? 'active:scale-98 cursor-pointer' : ''
                       }`}
                     >
@@ -3756,7 +3756,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                       </div>
 
                       {/* Row 2: Ngày chi & Người chi */}
-                      <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-1.5 rounded-none border border-slate-100 font-sans tabular-nums">
+                      <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-1.5 rounded-lg border border-slate-100 font-sans tabular-nums">
                         <span>📅 {exp.date ? exp.date.substring(0, 10).split('-').reverse().join('/') : '—'}</span>
                         <span className="truncate max-w-[140px]">👤 {exp.spenderName || exp.createdByName || '—'}</span>
                       </div>
@@ -4136,7 +4136,7 @@ export const ProjectCostPlanPage: React.FC = () => {
           icon="receipt_long"
           zIndexClass="z-[10050]"
         >
-          <div className="flex flex-col flex-1 h-full min-h-0 bg-slate-50 p-2 sm:p-3 rounded-none border border-slate-200 gap-2">
+          <div className="flex flex-col flex-1 h-full min-h-0 bg-slate-50 p-2 sm:p-3 rounded-lg border border-slate-200 gap-2">
             {(() => {
               const activeUrl = previewFiles.length > 0 ? previewFiles[previewFileIndex] : previewImage;
               if (!activeUrl) return null;
@@ -4145,7 +4145,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 <>
                   {/* Carousel Bar if multiple files */}
                   {previewFiles.length > 1 && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-white rounded-none border border-slate-200 shadow-2xs shrink-0 select-none">
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-white rounded-lg border border-slate-200 shadow-2xs shrink-0 select-none">
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-bold text-slate-700">
                           Danh sách tệp ({previewFiles.length}):
@@ -4226,7 +4226,7 @@ export const ProjectCostPlanPage: React.FC = () => {
         <div className="py-4">
           <p className="mb-4 text-sm font-medium text-slate-700">Bạn chắc chắn muốn xóa {deleteConfirm?.itemName}?</p>
           {deleteConfirm?.warningMessage && (
-            <div /* allow-badge-border */ className="mb-4 p-3 rounded-none border border-amber-200 bg-amber-50 text-xs text-amber-900 leading-relaxed">
+            <div /* allow-badge-border */ className="mb-4 p-3 rounded-lg border border-amber-200 bg-amber-50 text-xs text-amber-900 leading-relaxed">
               {deleteConfirm.warningMessage}
             </div>
           )}
@@ -4424,12 +4424,12 @@ export const ProjectCostPlanPage: React.FC = () => {
 
           {/* Banner chế độ hiện tại */}
           {isCreatingSectionHeader ? (
-            <div /* allow-badge-border */ className="flex items-center gap-2 rounded-none bg-blue-50 border border-blue-200 px-3 py-2">
+            <div /* allow-badge-border */ className="flex items-center gap-2 rounded-lg bg-blue-50 border border-blue-200 px-3 py-2">
               <span className="material-symbols-outlined text-base text-primary">folder_open</span>
               <span className="font-bold text-primary">Chế độ: Thêm Đầu mục lớn (nhóm cha)</span>
             </div>
           ) : parentPlanIdForNew ? (
-            <div /* allow-badge-border */ className="flex items-center gap-2 rounded-none bg-emerald-50 border border-emerald-200 px-3 py-2">
+            <div /* allow-badge-border */ className="flex items-center gap-2 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2">
               <span className="material-symbols-outlined text-base text-emerald-600">subdirectory_arrow_right</span>
               <span className="font-bold text-emerald-700">
                 Đang thêm mục con của:{' '}
@@ -4455,7 +4455,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                       setParentPlanIdForNew(null);
                     }}
                     required={!isCreatingSectionHeader}
-                    className="flex-1 min-w-0 px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-blue-50/70 font-bold text-primary truncate"
+                    className="flex-1 min-w-0 px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-blue-50/70 font-bold text-primary truncate"
                   >
                     <option value="" disabled>-- Chọn Đầu mục cha --</option>
                     {currentProjMaterialPlans.filter(p => isSectionMarker(p.stt, p.notes)).map(sec => (
@@ -4481,7 +4481,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 <CustomSelect
                   value={parentPlanIdForNew || ''}
                   onChange={(e) => setParentPlanIdForNew(e.target.value || null)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-bold truncate"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white font-bold truncate"
                   disabled={!sectionPlanIdForNew}
                 >
                   <option value="">-- Không có --</option>
@@ -4508,7 +4508,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 placeholder="Nhập STT"
                 value={newPlanData.stt || ''}
                 onChange={(e) => setNewPlanData({...newPlanData, stt: e.target.value})}
-                className="w-full border border-slate-200 rounded-none px-3 py-2 bg-white focus:ring-2 focus:ring-primary focus:outline-none font-sans tabular-nums"
+                className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white focus:ring-2 focus:ring-primary focus:outline-none font-sans tabular-nums"
               />
             </div>
             <div className="col-span-3">
@@ -4521,24 +4521,24 @@ export const ProjectCostPlanPage: React.FC = () => {
                 placeholder={isCreatingSectionHeader ? 'VD: HỆ THỐNG ĐIỆN CHIẾU SÁNG' : 'VD: Máy bơm điện Q=54m3/h; H=30mH2O'}
                 value={newPlanData.jobContent}
                 onChange={(e) => setNewPlanData({...newPlanData, jobContent: e.target.value})}
-                className="w-full border border-slate-200 rounded-none px-3 py-2 font-bold bg-white focus:ring-2 focus:ring-primary focus:outline-none"
+                className="w-full border border-slate-200 rounded-lg px-3 py-2 font-bold bg-white focus:ring-2 focus:ring-primary focus:outline-none"
               />
             </div>
           </div>
           {!isCreatingSectionHeader && (
             <>
               <div className="grid grid-cols-2 gap-3">
-                <div><label className="block font-bold mb-1">Đơn vị tính</label><input type="text" value={newPlanData.unit} onChange={(e) => setNewPlanData({...newPlanData, unit: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
-                <div><label className="block font-bold mb-1">Khối lượng HĐ</label><input type="number" step="any" value={newPlanData.contractVolume} onChange={(e) => setNewPlanData({...newPlanData, contractVolume: (e.target.value as any)})} className="w-full border rounded-none p-2 bg-white" /></div>
+                <div><label className="block font-bold mb-1">Đơn vị tính</label><input type="text" value={newPlanData.unit} onChange={(e) => setNewPlanData({...newPlanData, unit: e.target.value})} className="w-full border rounded-lg p-2 bg-white" /></div>
+                <div><label className="block font-bold mb-1">Khối lượng HĐ</label><input type="number" step="any" value={newPlanData.contractVolume} onChange={(e) => setNewPlanData({...newPlanData, contractVolume: (e.target.value as any)})} className="w-full border rounded-lg p-2 bg-white" /></div>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <div><label className="block font-bold mb-1">Mã hiệu / Quy cách</label><input type="text" value={newPlanData.techSpecModel} onChange={(e) => setNewPlanData({...newPlanData, techSpecModel: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
-                <div><label className="block font-bold mb-1">Nguồn sản xuất / Xuất xứ</label><input type="text" value={newPlanData.techSpecOrigin} onChange={(e) => setNewPlanData({...newPlanData, techSpecOrigin: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
+                <div><label className="block font-bold mb-1">Mã hiệu / Quy cách</label><input type="text" value={newPlanData.techSpecModel} onChange={(e) => setNewPlanData({...newPlanData, techSpecModel: e.target.value})} className="w-full border rounded-lg p-2 bg-white" /></div>
+                <div><label className="block font-bold mb-1">Nguồn sản xuất / Xuất xứ</label><input type="text" value={newPlanData.techSpecOrigin} onChange={(e) => setNewPlanData({...newPlanData, techSpecOrigin: e.target.value})} className="w-full border rounded-lg p-2 bg-white" /></div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold mb-1">Tiến độ thi công</label>
-                  <CustomSelect value={newPlanData.progressStatus} onChange={(e) => setNewPlanData({...newPlanData, progressStatus: e.target.value})} className="w-full border rounded-none p-2 bg-white">
+                  <CustomSelect value={newPlanData.progressStatus} onChange={(e) => setNewPlanData({...newPlanData, progressStatus: e.target.value})} className="w-full border rounded-lg p-2 bg-white">
                     <option value="Chưa thi công">Chưa thi công</option>
                     <option value="Đang thi công">Đang thi công</option>
                     <option value="Đã hoàn thành">Đã hoàn thành</option>
@@ -4546,7 +4546,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="block font-bold mb-1">Trạng thái đặt hàng</label>
-                  <CustomSelect value={newPlanData.orderedStatus} onChange={(e) => setNewPlanData({...newPlanData, orderedStatus: e.target.value})} className="w-full border rounded-none p-2 bg-white">
+                  <CustomSelect value={newPlanData.orderedStatus} onChange={(e) => setNewPlanData({...newPlanData, orderedStatus: e.target.value})} className="w-full border rounded-lg p-2 bg-white">
                     <option value="Chưa đặt hàng">Chưa đặt hàng</option>
                     <option value="Đã đặt hàng">Đã đặt hàng</option>
                     <option value="Đã nhận đủ">Đã nhận đủ</option>
@@ -4555,9 +4555,9 @@ export const ProjectCostPlanPage: React.FC = () => {
               </div>
               <div>
                 <label className="block font-bold mb-1">Ngày cấp hàng dự kiến</label>
-                <input type="date" value={newPlanData.expectedDate || ''} onChange={(e) => setNewPlanData({...newPlanData, expectedDate: e.target.value})} className="w-full border rounded-none p-2 bg-white" />
+                <input type="date" value={newPlanData.expectedDate || ''} onChange={(e) => setNewPlanData({...newPlanData, expectedDate: e.target.value})} className="w-full border rounded-lg p-2 bg-white" />
               </div>
-              <div className="grid grid-cols-4 gap-3 bg-slate-50 p-2 rounded-none border">
+              <div className="grid grid-cols-4 gap-3 bg-slate-50 p-2 rounded-lg border">
                 <div className="flex items-center gap-2.5"><input type="checkbox" checked={newPlanData.docCo} onChange={(e) => setNewPlanData({...newPlanData, docCo: e.target.checked})} /> <span className="font-bold">Chứng từ CO</span></div>
                 <div className="flex items-center gap-2.5"><input type="checkbox" checked={newPlanData.docStamp} onChange={(e) => setNewPlanData({...newPlanData, docStamp: e.target.checked})} /> <span className="font-bold">Tem KĐ</span></div>
                 <div className="flex items-center gap-2.5"><input type="checkbox" checked={newPlanData.docCq} onChange={(e) => setNewPlanData({...newPlanData, docCq: e.target.checked})} /> <span className="font-bold">Chứng từ CQ</span></div>
@@ -4566,8 +4566,8 @@ export const ProjectCostPlanPage: React.FC = () => {
             </>
           )}
 
-          <div><label className="block font-bold mb-1">Ghi chú</label><input type="text" value={newPlanData.notes} onChange={(e) => setNewPlanData({...newPlanData, notes: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
-          <div className="pt-3 border-t flex justify-end gap-2"><button type="button" onClick={() => { setIsNewPlanOpen(false); setParentPlanIdForNew(null); setIsCreatingSectionHeader(false); setNewPlanData({stt: '', jobContent: '', unit: 'bộ', contractVolume: 1, techSpecModel: '', techSpecOrigin: '', progressStatus: 'Chưa thi công', orderedVolume: 0, orderedStatus: 'Chưa đặt hàng', expectedDate: '', issueContent: '', docCo: false, docCq: false, docFireInspection: false, dispatchToSite: false, notes: '', isContractor: true}); }} className="px-4 py-1.5 border rounded-none font-semibold hover:bg-slate-100">Hủy</button><button type="submit" disabled={loading}  className="px-5 py-1.5 bg-primary text-white rounded-none font-bold disabled:opacity-50">{isCreatingSectionHeader ? 'Lưu Đầu Mục' : 'Thêm Hạng Mục'}</button></div>
+          <div><label className="block font-bold mb-1">Ghi chú</label><input type="text" value={newPlanData.notes} onChange={(e) => setNewPlanData({...newPlanData, notes: e.target.value})} className="w-full border rounded-lg p-2 bg-white" /></div>
+          <div className="pt-3 border-t flex justify-end gap-2"><button type="button" onClick={() => { setIsNewPlanOpen(false); setParentPlanIdForNew(null); setIsCreatingSectionHeader(false); setNewPlanData({stt: '', jobContent: '', unit: 'bộ', contractVolume: 1, techSpecModel: '', techSpecOrigin: '', progressStatus: 'Chưa thi công', orderedVolume: 0, orderedStatus: 'Chưa đặt hàng', expectedDate: '', issueContent: '', docCo: false, docCq: false, docFireInspection: false, dispatchToSite: false, notes: '', isContractor: true}); }} className="px-4 py-1.5 border rounded-lg font-semibold hover:bg-slate-100">Hủy</button><button type="submit" disabled={loading}  className="px-5 py-1.5 bg-primary text-white rounded-lg font-bold disabled:opacity-50">{isCreatingSectionHeader ? 'Lưu Đầu Mục' : 'Thêm Hạng Mục'}</button></div>
         </form>
       </Modal>
 
@@ -4662,17 +4662,17 @@ export const ProjectCostPlanPage: React.FC = () => {
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div><label className="block font-bold mb-1">ĐVT</label><input type="text" value={editingPlan.unit} onChange={(e) => setEditingPlan({...editingPlan, unit: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
-                  <div><label className="block font-bold mb-1">Khối lượng HĐ</label><input type="number" step="any" value={editingPlan.contractVolume} onChange={(e) => setEditingPlan({...editingPlan, contractVolume: (e.target.value as any)})} className="w-full border rounded-none p-2 bg-white" /></div>
+                  <div><label className="block font-bold mb-1">ĐVT</label><input type="text" value={editingPlan.unit} onChange={(e) => setEditingPlan({...editingPlan, unit: e.target.value})} className="w-full border rounded-lg p-2 bg-white" /></div>
+                  <div><label className="block font-bold mb-1">Khối lượng HĐ</label><input type="number" step="any" value={editingPlan.contractVolume} onChange={(e) => setEditingPlan({...editingPlan, contractVolume: (e.target.value as any)})} className="w-full border rounded-lg p-2 bg-white" /></div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div><label className="block font-bold mb-1">Mã hiệu / Quy cách</label><input type="text" value={editingPlan.techSpecModel} onChange={(e) => setEditingPlan({...editingPlan, techSpecModel: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
-                  <div><label className="block font-bold mb-1">Nguồn gốc</label><input type="text" value={editingPlan.techSpecOrigin} onChange={(e) => setEditingPlan({...editingPlan, techSpecOrigin: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
+                  <div><label className="block font-bold mb-1">Mã hiệu / Quy cách</label><input type="text" value={editingPlan.techSpecModel} onChange={(e) => setEditingPlan({...editingPlan, techSpecModel: e.target.value})} className="w-full border rounded-lg p-2 bg-white" /></div>
+                  <div><label className="block font-bold mb-1">Nguồn gốc</label><input type="text" value={editingPlan.techSpecOrigin} onChange={(e) => setEditingPlan({...editingPlan, techSpecOrigin: e.target.value})} className="w-full border rounded-lg p-2 bg-white" /></div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block font-bold mb-1">Tiến độ</label>
-                    <CustomSelect value={editingPlan.progressStatus} onChange={(e) => setEditingPlan({...editingPlan, progressStatus: e.target.value})} className="w-full border rounded-none p-2 bg-white">
+                    <CustomSelect value={editingPlan.progressStatus} onChange={(e) => setEditingPlan({...editingPlan, progressStatus: e.target.value})} className="w-full border rounded-lg p-2 bg-white">
                       <option value="Chưa thi công">Chưa thi công</option>
                       <option value="Đang thi công">Đang thi công</option>
                       <option value="Đã hoàn thành">Đã hoàn thành</option>
@@ -4680,7 +4680,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                   </div>
                   <div>
                     <label className="block font-bold mb-1">Trạng thái đặt</label>
-                    <CustomSelect value={editingPlan.orderedStatus} onChange={(e) => setEditingPlan({...editingPlan, orderedStatus: e.target.value})} className="w-full border rounded-none p-2 bg-white">
+                    <CustomSelect value={editingPlan.orderedStatus} onChange={(e) => setEditingPlan({...editingPlan, orderedStatus: e.target.value})} className="w-full border rounded-lg p-2 bg-white">
                       <option value="Chưa đặt hàng">Chưa đặt hàng</option>
                       <option value="Đã đặt hàng">Đã đặt hàng</option>
                       <option value="Đã nhận đủ">Đã nhận đủ</option>
@@ -4689,18 +4689,18 @@ export const ProjectCostPlanPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="block font-bold mb-1">Ngày cấp hàng dự kiến</label>
-                  <input type="date" value={editingPlan.expectedDate || ''} onChange={(e) => setEditingPlan({...editingPlan, expectedDate: e.target.value})} className="w-full border rounded-none p-2 bg-white" />
+                  <input type="date" value={editingPlan.expectedDate || ''} onChange={(e) => setEditingPlan({...editingPlan, expectedDate: e.target.value})} className="w-full border rounded-lg p-2 bg-white" />
                 </div>
-                <div className="grid grid-cols-4 gap-3 bg-slate-50 p-2 rounded-none border">
+                <div className="grid grid-cols-4 gap-3 bg-slate-50 p-2 rounded-lg border">
                   <div className="flex items-center gap-2.5"><input type="checkbox" checked={editingPlan.docCo} onChange={(e) => setEditingPlan({...editingPlan, docCo: e.target.checked})} /> <span className="font-bold">CO</span></div>
                   <div className="flex items-center gap-2.5"><input type="checkbox" checked={editingPlan.docStamp} onChange={(e) => setEditingPlan({...editingPlan, docStamp: e.target.checked})} /> <span className="font-bold">Tem KĐ</span></div>
                   <div className="flex items-center gap-2.5"><input type="checkbox" checked={editingPlan.docCq} onChange={(e) => setEditingPlan({...editingPlan, docCq: e.target.checked})} /> <span className="font-bold">CQ</span></div>
                   <div className="flex items-center gap-2.5"><input type="checkbox" checked={editingPlan.dispatchToSite} onChange={(e) => setEditingPlan({...editingPlan, dispatchToSite: e.target.checked})} /> <span className="font-bold">Đã gửi CT</span></div>
                 </div>
-                <div><label className="block font-bold mb-1">Ghi chú</label><input type="text" value={editingPlan.notes} onChange={(e) => setEditingPlan({...editingPlan, notes: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
+                <div><label className="block font-bold mb-1">Ghi chú</label><input type="text" value={editingPlan.notes} onChange={(e) => setEditingPlan({...editingPlan, notes: e.target.value})} className="w-full border rounded-lg p-2 bg-white" /></div>
               </>
             )}
-            <div className="pt-3 border-t flex justify-end gap-2"><button type="button" onClick={() => { setEditingPlan(null); setIsCreatingSectionHeader(false); }} className="px-4 py-1.5 border rounded-none font-semibold hover:bg-slate-100">Hủy</button><button type="submit" disabled={loading}  className="px-5 py-1.5 bg-primary text-white rounded-none font-bold disabled:opacity-50">Cập nhật</button></div>
+            <div className="pt-3 border-t flex justify-end gap-2"><button type="button" onClick={() => { setEditingPlan(null); setIsCreatingSectionHeader(false); }} className="px-4 py-1.5 border rounded-lg font-semibold hover:bg-slate-100">Hủy</button><button type="submit" disabled={loading}  className="px-5 py-1.5 bg-primary text-white rounded-lg font-bold disabled:opacity-50">Cập nhật</button></div>
           </form>
         )}
       </Modal>
@@ -4889,12 +4889,12 @@ export const ProjectCostPlanPage: React.FC = () => {
 
           {/* Banner chế độ hiện tại */}
           {isCreatingSectionHeader ? (
-            <div /* allow-badge-border */ className="flex items-center gap-2 rounded-none bg-blue-50 border border-blue-200 px-3 py-2">
+            <div /* allow-badge-border */ className="flex items-center gap-2 rounded-lg bg-blue-50 border border-blue-200 px-3 py-2">
               <span className="material-symbols-outlined text-base text-primary">folder_open</span>
               <span className="font-bold text-primary">Chế độ: Thêm Đầu mục lớn (nhóm cha)</span>
             </div>
           ) : parentPurchasingIdForNew ? (
-            <div /* allow-badge-border */ className="flex items-center gap-2 rounded-none bg-emerald-50 border border-emerald-200 px-3 py-2">
+            <div /* allow-badge-border */ className="flex items-center gap-2 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2">
               <span className="material-symbols-outlined text-base text-emerald-600">subdirectory_arrow_right</span>
               <span className="font-bold text-emerald-700">
                 Đang thêm mục con của:{' '}
@@ -4920,7 +4920,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                       setParentPurchasingIdForNew(null);
                     }}
                     required={!isCreatingSectionHeader}
-                    className="flex-1 min-w-0 px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-blue-50/70 font-bold text-primary truncate"
+                    className="flex-1 min-w-0 px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-blue-50/70 font-bold text-primary truncate"
                   >
                     <option value="" disabled>-- Chọn Đầu mục cha --</option>
                     {currentProjPurchasing.filter(p => isSectionMarker(p.stt, p.notes)).map(sec => (
@@ -4946,7 +4946,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 <CustomSelect
                   value={parentPurchasingIdForNew || ''}
                   onChange={(e) => setParentPurchasingIdForNew(e.target.value || null)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-bold truncate"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white font-bold truncate"
                   disabled={!sectionPurchasingIdForNew}
                 >
                   <option value="">-- Không có --</option>
@@ -4973,7 +4973,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 placeholder="Nhập STT"
                 value={newPurchasingData.stt || ''}
                 onChange={(e) => setNewPurchasingData({...newPurchasingData, stt: e.target.value})}
-                className="w-full border border-slate-200 rounded-none px-3 py-2 bg-white focus:ring-2 focus:ring-primary focus:outline-none font-sans tabular-nums"
+                className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white focus:ring-2 focus:ring-primary focus:outline-none font-sans tabular-nums"
               />
             </div>
             <div className="col-span-3">
@@ -4986,25 +4986,25 @@ export const ProjectCostPlanPage: React.FC = () => {
                 placeholder={isCreatingSectionHeader ? 'VD: HỆ THỐNG ĐIỆN CHIẾU SÁNG' : 'VD: Cáp điện 3x185mm2, hãng LS'}
                 value={newPurchasingData.content}
                 onChange={(e) => setNewPurchasingData({...newPurchasingData, content: e.target.value})}
-                className="w-full border border-slate-200 rounded-none px-3 py-2 font-bold bg-white focus:ring-2 focus:ring-primary focus:outline-none"
+                className="w-full border border-slate-200 rounded-lg px-3 py-2 font-bold bg-white focus:ring-2 focus:ring-primary focus:outline-none"
               />
             </div>
           </div>
           {!isCreatingSectionHeader && (
             <>
               <div className="grid grid-cols-4 gap-3">
-                <div><label className="block font-bold mb-1">ĐVT</label><input type="text" value={newPurchasingData.unit} onChange={(e) => setNewPurchasingData({...newPurchasingData, unit: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
-                <div><label className="block font-bold mb-1">KL Hợp đồng</label><input type="number" step="any" value={newPurchasingData.volumeContract} onChange={(e) => setNewPurchasingData({...newPurchasingData, volumeContract: (e.target.value as any)})} className="w-full border rounded-none p-2 bg-white" /></div>
-                <div><label className="block font-bold mb-1">KL Đơn đặt</label><input type="number" step="any" value={newPurchasingData.volumeOrder} onChange={(e) => setNewPurchasingData({...newPurchasingData, volumeOrder: (e.target.value as any)})} className="w-full border rounded-none p-2 bg-white" /></div>
-                <div><label className="block font-bold mb-1">Đơn giá (đ)</label><input type="number" step="any" value={newPurchasingData.unitPrice} onChange={(e) => setNewPurchasingData({...newPurchasingData, unitPrice: (e.target.value as any)})} className="w-full border rounded-none p-2 font-bold bg-white" /></div>
+                <div><label className="block font-bold mb-1">ĐVT</label><input type="text" value={newPurchasingData.unit} onChange={(e) => setNewPurchasingData({...newPurchasingData, unit: e.target.value})} className="w-full border rounded-lg p-2 bg-white" /></div>
+                <div><label className="block font-bold mb-1">KL Hợp đồng</label><input type="number" step="any" value={newPurchasingData.volumeContract} onChange={(e) => setNewPurchasingData({...newPurchasingData, volumeContract: (e.target.value as any)})} className="w-full border rounded-lg p-2 bg-white" /></div>
+                <div><label className="block font-bold mb-1">KL Đơn đặt</label><input type="number" step="any" value={newPurchasingData.volumeOrder} onChange={(e) => setNewPurchasingData({...newPurchasingData, volumeOrder: (e.target.value as any)})} className="w-full border rounded-lg p-2 bg-white" /></div>
+                <div><label className="block font-bold mb-1">Đơn giá (đ)</label><input type="number" step="any" value={newPurchasingData.unitPrice} onChange={(e) => setNewPurchasingData({...newPurchasingData, unitPrice: (e.target.value as any)})} className="w-full border rounded-lg p-2 font-bold bg-white" /></div>
               </div>
-              <div className="grid grid-cols-2 gap-3 bg-slate-50 p-2 rounded-none border">
-                <div><label className="block font-bold mb-1">Thuế suất VAT (%)</label><input type="number" step="any" value={newPurchasingData.vatRate} onChange={(e) => setNewPurchasingData({...newPurchasingData, vatRate: (e.target.value as any)})} className="w-full border rounded-none p-2 bg-white" /></div>
-                <div><label className="block font-bold mb-1">Tỷ lệ Tạm ứng (%)</label><input type="number" step="any" min="0" max="100" value={newPurchasingData.prepayPercent ? Math.round(newPurchasingData.prepayPercent * 100) : ''} onChange={(e) => setNewPurchasingData({...newPurchasingData, prepayPercent: (e.target.value as any) / 100})} className="w-full border rounded-none p-2 bg-white" /></div>
+              <div className="grid grid-cols-2 gap-3 bg-slate-50 p-2 rounded-lg border">
+                <div><label className="block font-bold mb-1">Thuế suất VAT (%)</label><input type="number" step="any" value={newPurchasingData.vatRate} onChange={(e) => setNewPurchasingData({...newPurchasingData, vatRate: (e.target.value as any)})} className="w-full border rounded-lg p-2 bg-white" /></div>
+                <div><label className="block font-bold mb-1">Tỷ lệ Tạm ứng (%)</label><input type="number" step="any" min="0" max="100" value={newPurchasingData.prepayPercent ? Math.round(newPurchasingData.prepayPercent * 100) : ''} onChange={(e) => setNewPurchasingData({...newPurchasingData, prepayPercent: (e.target.value as any) / 100})} className="w-full border rounded-lg p-2 bg-white" /></div>
               </div>
               <div>
                 <label className="block font-bold mb-1">Ngày dự kiến có hàng</label>
-                <input type="date" value={newPurchasingData.paymentDate || ''} onChange={(e) => setNewPurchasingData({...newPurchasingData, paymentDate: e.target.value})} className="w-full border rounded-none p-2 bg-white" />
+                <input type="date" value={newPurchasingData.paymentDate || ''} onChange={(e) => setNewPurchasingData({...newPurchasingData, paymentDate: e.target.value})} className="w-full border rounded-lg p-2 bg-white" />
               </div>
               {(() => {
                 const liveContractVol = Number(newPurchasingData.volumeContract || 0);
@@ -5021,7 +5021,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 const liveRemainingAmount = liveTotalAmount - livePrepayAmount;
 
                 return (
-                  <div className="bg-slate-50 p-3 rounded-none border border-slate-200 space-y-1.5 text-[11px] font-sans tabular-nums text-slate-600 mt-2">
+                  <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1.5 text-[11px] font-sans tabular-nums text-slate-600 mt-2">
                     <div className="flex justify-between">
                       <span>Thành tiền (chưa VAT):</span>
                       <span className="font-bold text-slate-800">{liveRawTotal.toLocaleString('vi-VN')} đ</span>
@@ -5048,7 +5048,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block font-bold mb-1">TT Đặt hàng</label>
-                  <CustomSelect value={newPurchasingData.orderStatus} onChange={(e) => setNewPurchasingData({...newPurchasingData, orderStatus: e.target.value})} className="w-full border rounded-none p-2 bg-white">
+                  <CustomSelect value={newPurchasingData.orderStatus} onChange={(e) => setNewPurchasingData({...newPurchasingData, orderStatus: e.target.value})} className="w-full border rounded-lg p-2 bg-white">
                     <option value="Chưa đặt hàng">Chưa đặt hàng</option>
                     <option value="Đã đặt hàng">Đã đặt hàng</option>
                     <option value="Đang giao hàng">Đang giao hàng</option>
@@ -5057,7 +5057,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="block font-bold mb-1">Hợp đồng</label>
-                  <CustomSelect value={newPurchasingData.contractStatus} onChange={(e) => setNewPurchasingData({...newPurchasingData, contractStatus: e.target.value})} className="w-full border rounded-none p-2 bg-white">
+                  <CustomSelect value={newPurchasingData.contractStatus} onChange={(e) => setNewPurchasingData({...newPurchasingData, contractStatus: e.target.value})} className="w-full border rounded-lg p-2 bg-white">
                     <option value="Chưa ký">Chưa ký</option>
                     <option value="Đang trình duyệt">Đang trình duyệt</option>
                     <option value="Đã ký">Đã ký</option>
@@ -5065,7 +5065,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="block font-bold mb-1">Hóa đơn</label>
-                  <CustomSelect value={newPurchasingData.invoiceStatus} onChange={(e) => setNewPurchasingData({...newPurchasingData, invoiceStatus: e.target.value})} className="w-full border rounded-none p-2 bg-white">
+                  <CustomSelect value={newPurchasingData.invoiceStatus} onChange={(e) => setNewPurchasingData({...newPurchasingData, invoiceStatus: e.target.value})} className="w-full border rounded-lg p-2 bg-white">
                     <option value="Chưa xuất">Chưa xuất</option>
                     <option value="Đang kiểm tra">Đang kiểm tra</option>
                     <option value="Đã xuất">Đã xuất</option>
@@ -5076,9 +5076,9 @@ export const ProjectCostPlanPage: React.FC = () => {
           )}
           <div>
             <label className="block font-bold mb-1">Ghi chú</label>
-            <input type="text" placeholder="Nhập ghi chú (nếu có)" value={newPurchasingData.notes} onChange={(e) => setNewPurchasingData({...newPurchasingData, notes: e.target.value})} className="w-full border rounded-none p-2 bg-white text-xs" />
+            <input type="text" placeholder="Nhập ghi chú (nếu có)" value={newPurchasingData.notes} onChange={(e) => setNewPurchasingData({...newPurchasingData, notes: e.target.value})} className="w-full border rounded-lg p-2 bg-white text-xs" />
           </div>
-          <div className="pt-3 border-t flex justify-end gap-2"><button type="button" onClick={() => { setIsNewPurchasingOpen(false); setParentPurchasingIdForNew(null); setIsCreatingSectionHeader(false); setNewPurchasingData({stt: '', content: '', unit: 'bộ', volumeContract: 0, volumeOrder: 0, unitPrice: 0, vatRate: 10, prepayPercent: 0, orderStatus: 'Chưa đặt hàng', contractStatus: 'Chưa ký', paymentDate: '', invoiceStatus: 'Chưa xuất', notes: ''}); }} className="px-4 py-1.5 border rounded-none font-semibold hover:bg-slate-100">Hủy</button><button type="submit" disabled={loading}  className="px-5 py-1.5 bg-primary text-white rounded-none font-bold disabled:opacity-50">{isCreatingSectionHeader ? 'Lưu Đầu Mục' : 'Thêm Hạng Mục'}</button></div>
+          <div className="pt-3 border-t flex justify-end gap-2"><button type="button" onClick={() => { setIsNewPurchasingOpen(false); setParentPurchasingIdForNew(null); setIsCreatingSectionHeader(false); setNewPurchasingData({stt: '', content: '', unit: 'bộ', volumeContract: 0, volumeOrder: 0, unitPrice: 0, vatRate: 10, prepayPercent: 0, orderStatus: 'Chưa đặt hàng', contractStatus: 'Chưa ký', paymentDate: '', invoiceStatus: 'Chưa xuất', notes: ''}); }} className="px-4 py-1.5 border rounded-lg font-semibold hover:bg-slate-100">Hủy</button><button type="submit" disabled={loading}  className="px-5 py-1.5 bg-primary text-white rounded-lg font-bold disabled:opacity-50">{isCreatingSectionHeader ? 'Lưu Đầu Mục' : 'Thêm Hạng Mục'}</button></div>
         </form>
       </Modal>
 
@@ -5131,18 +5131,18 @@ export const ProjectCostPlanPage: React.FC = () => {
               </div>
             </div>
             <div className="grid grid-cols-4 gap-3">
-              <div><label className="block font-bold mb-1">ĐVT</label><input type="text" value={editingPurchasing.unit} onChange={(e) => setEditingPurchasing({...editingPurchasing, unit: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
-              <div><label className="block font-bold mb-1">KL Hợp đồng</label><input type="number" step="any" value={editingPurchasing.volumeContract} onChange={(e) => setEditingPurchasing({...editingPurchasing, volumeContract: (e.target.value as any)})} className="w-full border rounded-none p-2 bg-white" /></div>
-              <div><label className="block font-bold mb-1">KL Đơn đặt</label><input type="number" step="any" value={editingPurchasing.volumeOrder} onChange={(e) => setEditingPurchasing({...editingPurchasing, volumeOrder: (e.target.value as any)})} className="w-full border rounded-none p-2 bg-white" /></div>
-              <div><label className="block font-bold mb-1">Đơn giá (đ)</label><input type="number" step="any" value={editingPurchasing.unitPrice} onChange={(e) => setEditingPurchasing({...editingPurchasing, unitPrice: (e.target.value as any)})} className="w-full border rounded-none p-2 font-bold bg-white" /></div>
+              <div><label className="block font-bold mb-1">ĐVT</label><input type="text" value={editingPurchasing.unit} onChange={(e) => setEditingPurchasing({...editingPurchasing, unit: e.target.value})} className="w-full border rounded-lg p-2 bg-white" /></div>
+              <div><label className="block font-bold mb-1">KL Hợp đồng</label><input type="number" step="any" value={editingPurchasing.volumeContract} onChange={(e) => setEditingPurchasing({...editingPurchasing, volumeContract: (e.target.value as any)})} className="w-full border rounded-lg p-2 bg-white" /></div>
+              <div><label className="block font-bold mb-1">KL Đơn đặt</label><input type="number" step="any" value={editingPurchasing.volumeOrder} onChange={(e) => setEditingPurchasing({...editingPurchasing, volumeOrder: (e.target.value as any)})} className="w-full border rounded-lg p-2 bg-white" /></div>
+              <div><label className="block font-bold mb-1">Đơn giá (đ)</label><input type="number" step="any" value={editingPurchasing.unitPrice} onChange={(e) => setEditingPurchasing({...editingPurchasing, unitPrice: (e.target.value as any)})} className="w-full border rounded-lg p-2 font-bold bg-white" /></div>
             </div>
-            <div className="grid grid-cols-2 gap-3 bg-slate-50 p-2 rounded-none border">
-              <div><label className="block font-bold mb-1">Thuế suất VAT (%)</label><input type="number" step="any" value={editingPurchasing.vatRate} onChange={(e) => setEditingPurchasing({...editingPurchasing, vatRate: (e.target.value as any)})} className="w-full border rounded-none p-2 bg-white" /></div>
-              <div><label className="block font-bold mb-1">Tỷ lệ Tạm ứng (%)</label><input type="number" step="any" min="0" max="100" value={editingPurchasing.prepayPercent ? Math.round(editingPurchasing.prepayPercent * 100) : ''} onChange={(e) => setEditingPurchasing({...editingPurchasing, prepayPercent: (e.target.value as any) / 100})} className="w-full border rounded-none p-2 bg-white" /></div>
+            <div className="grid grid-cols-2 gap-3 bg-slate-50 p-2 rounded-lg border">
+              <div><label className="block font-bold mb-1">Thuế suất VAT (%)</label><input type="number" step="any" value={editingPurchasing.vatRate} onChange={(e) => setEditingPurchasing({...editingPurchasing, vatRate: (e.target.value as any)})} className="w-full border rounded-lg p-2 bg-white" /></div>
+              <div><label className="block font-bold mb-1">Tỷ lệ Tạm ứng (%)</label><input type="number" step="any" min="0" max="100" value={editingPurchasing.prepayPercent ? Math.round(editingPurchasing.prepayPercent * 100) : ''} onChange={(e) => setEditingPurchasing({...editingPurchasing, prepayPercent: (e.target.value as any) / 100})} className="w-full border rounded-lg p-2 bg-white" /></div>
             </div>
             <div>
               <label className="block font-bold mb-1">Ngày dự kiến có hàng</label>
-              <input type="date" value={editingPurchasing.paymentDate || ''} onChange={(e) => setEditingPurchasing({...editingPurchasing, paymentDate: e.target.value})} className="w-full border rounded-none p-2 bg-white" />
+              <input type="date" value={editingPurchasing.paymentDate || ''} onChange={(e) => setEditingPurchasing({...editingPurchasing, paymentDate: e.target.value})} className="w-full border rounded-lg p-2 bg-white" />
             </div>
             {(() => {
               const editContractVol = Number(editingPurchasing.volumeContract || 0);
@@ -5159,7 +5159,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               const editRemainingAmount = editTotalAmount - editPrepayAmount;
 
               return (
-                <div className="bg-slate-50 p-3 rounded-none border border-slate-200 space-y-1.5 text-[11px] font-sans tabular-nums text-slate-600 mt-2">
+                <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1.5 text-[11px] font-sans tabular-nums text-slate-600 mt-2">
                   <div className="flex justify-between">
                     <span>Thành tiền (chưa VAT):</span>
                     <span className="font-bold text-slate-800">{editRawTotal.toLocaleString('vi-VN')} đ</span>
@@ -5186,7 +5186,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className="block font-bold mb-1">TT Đặt hàng</label>
-                <CustomSelect value={editingPurchasing.orderStatus} onChange={(e) => setEditingPurchasing({...editingPurchasing, orderStatus: e.target.value})} className="w-full border rounded-none p-2 bg-white">
+                <CustomSelect value={editingPurchasing.orderStatus} onChange={(e) => setEditingPurchasing({...editingPurchasing, orderStatus: e.target.value})} className="w-full border rounded-lg p-2 bg-white">
                   <option value="Chưa đặt hàng">Chưa đặt hàng</option>
                   <option value="Đã đặt hàng">Đã đặt hàng</option>
                   <option value="Đang giao hàng">Đang giao hàng</option>
@@ -5195,7 +5195,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               </div>
               <div>
                 <label className="block font-bold mb-1">Hợp đồng</label>
-                <CustomSelect value={editingPurchasing.contractStatus} onChange={(e) => setEditingPurchasing({...editingPurchasing, contractStatus: e.target.value})} className="w-full border rounded-none p-2 bg-white">
+                <CustomSelect value={editingPurchasing.contractStatus} onChange={(e) => setEditingPurchasing({...editingPurchasing, contractStatus: e.target.value})} className="w-full border rounded-lg p-2 bg-white">
                   <option value="Chưa ký">Chưa ký</option>
                   <option value="Đang trình duyệt">Đang trình duyệt</option>
                   <option value="Đã ký">Đã ký</option>
@@ -5203,7 +5203,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               </div>
               <div>
                 <label className="block font-bold mb-1">Hóa đơn</label>
-                <CustomSelect value={editingPurchasing.invoiceStatus} onChange={(e) => setEditingPurchasing({...editingPurchasing, invoiceStatus: e.target.value})} className="w-full border rounded-none p-2 bg-white">
+                <CustomSelect value={editingPurchasing.invoiceStatus} onChange={(e) => setEditingPurchasing({...editingPurchasing, invoiceStatus: e.target.value})} className="w-full border rounded-lg p-2 bg-white">
                   <option value="Chưa xuất">Chưa xuất</option>
                   <option value="Đang kiểm tra">Đang kiểm tra</option>
                   <option value="Đã xuất">Đã xuất</option>
@@ -5212,9 +5212,9 @@ export const ProjectCostPlanPage: React.FC = () => {
             </div>
             <div>
               <label className="block font-bold mb-1">Ghi chú</label>
-              <input type="text" placeholder="Nhập ghi chú (nếu có)" value={editingPurchasing.notes} onChange={(e) => setEditingPurchasing({...editingPurchasing, notes: e.target.value})} className="w-full border rounded-none p-2 bg-white text-xs" />
+              <input type="text" placeholder="Nhập ghi chú (nếu có)" value={editingPurchasing.notes} onChange={(e) => setEditingPurchasing({...editingPurchasing, notes: e.target.value})} className="w-full border rounded-lg p-2 bg-white text-xs" />
             </div>
-            <div className="pt-3 border-t flex justify-end gap-2"><button type="button" onClick={() => setEditingPurchasing(null)} className="px-4 py-1.5 border rounded-none font-semibold hover:bg-slate-100">Hủy</button><button type="submit" disabled={loading}  className="px-5 py-1.5 bg-primary text-white rounded-none font-bold disabled:opacity-50">Cập nhật</button></div>
+            <div className="pt-3 border-t flex justify-end gap-2"><button type="button" onClick={() => setEditingPurchasing(null)} className="px-4 py-1.5 border rounded-lg font-semibold hover:bg-slate-100">Hủy</button><button type="submit" disabled={loading}  className="px-5 py-1.5 bg-primary text-white rounded-lg font-bold disabled:opacity-50">Cập nhật</button></div>
           </form>
         )}
       </Modal>
@@ -5270,7 +5270,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             }}
             className="space-y-4 text-xs text-slate-700"
           >
-            <div /* allow-badge-border */ className="p-3 bg-blue-50 border border-blue-200 rounded-none flex items-center justify-between">
+            <div /* allow-badge-border */ className="p-3 bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-between">
               <div>
                 <div className="text-[11px] text-blue-700 font-medium">Người nhận / Quỹ:</div>
                 <div className="text-sm font-extrabold text-blue-900">{allocateModal.name}</div>
@@ -5296,7 +5296,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                   const formatted = raw ? Number(raw).toLocaleString('vi-VN') : '';
                   setAllocateModal({ ...allocateModal, amountInput: formatted });
                 }}
-                className="w-full px-3 py-2 border border-slate-300 rounded-none text-sm font-bold text-slate-900 focus:ring-2 focus:ring-primary focus:outline-none bg-white"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-bold text-slate-900 focus:ring-2 focus:ring-primary focus:outline-none bg-white"
               />
             </div>
 
@@ -5306,7 +5306,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 type="text"
                 value={allocateModal.notesInput}
                 onChange={(e) => setAllocateModal({ ...allocateModal, notesInput: e.target.value })}
-                className="w-full px-3 py-2 border border-slate-300 rounded-none text-xs bg-white focus:ring-2 focus:ring-primary focus:outline-none"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-primary focus:outline-none"
               />
             </div>
 
@@ -5325,14 +5325,14 @@ export const ProjectCostPlanPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setAllocateModal(null)}
-                    className="px-4 py-1.5 rounded-none border border-slate-300 font-semibold hover:bg-slate-100 text-slate-600"
+                    className="px-4 py-1.5 rounded-lg border border-slate-300 font-semibold hover:bg-slate-100 text-slate-600"
                   >
                     Hủy
                   </button>
                   <button
                     type="submit"
                     disabled={!allocValidation.canSubmit || isSubmitting}
-                    className="px-5 py-1.5 rounded-none bg-emerald-600 text-white font-bold hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-xs"
+                    className="px-5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-xs"
                   >
                     {isSubmitting ? 'Đang xử lý...' : 'Xác nhận nạp quỹ'}
                   </button>
@@ -5353,7 +5353,7 @@ export const ProjectCostPlanPage: React.FC = () => {
       >
         {refundPrompt && (
           <div className="space-y-4 text-xs text-slate-700">
-            <div /* allow-badge-border */ className="p-3 bg-amber-50 border border-amber-200 rounded-none text-amber-900 flex items-start gap-2.5">
+            <div /* allow-badge-border */ className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 flex items-start gap-2.5">
               <span className="material-symbols-outlined text-amber-600 text-[20px] shrink-0 mt-0.5">warning</span>
               <div>
                 <div className="font-bold text-sm">Quỹ tại dự án này không đủ (Số dư sẽ bị ÂM)</div>
@@ -5364,7 +5364,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             </div>
 
             {refundPrompt.candidateProjects.length > 0 ? (
-              <div className="space-y-2 border border-slate-200 rounded-none p-3 bg-slate-50/60">
+              <div className="space-y-2 border border-slate-200 rounded-lg p-3 bg-slate-50/60">
                 <div className="font-bold text-slate-800">
                   Dự án khác của {refundPrompt.spenderName} đang còn số dư có thể trích hoàn lại:
                 </div>
@@ -5372,7 +5372,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                   {refundPrompt.candidateProjects.map((cp) => (
                     <label
                       key={cp.projectCode}
-                      className="flex items-center justify-between p-2 rounded-none bg-white border border-slate-200 cursor-pointer hover:border-blue-300"
+                      className="flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200 cursor-pointer hover:border-blue-300"
                     >
                       <div className="flex items-center gap-2">
                         <input
@@ -5396,13 +5396,13 @@ export const ProjectCostPlanPage: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <div className="text-slate-500 italic p-2 bg-slate-50 rounded-none">
+              <div className="text-slate-500 italic p-2 bg-slate-50 rounded-lg">
                 Không tìm thấy dự án nào khác của nhân sự này còn số dư.
               </div>
             )}
 
             {/* BẮT BUỘC LIÊN HỆ XÁC NHẬN TRƯỚC VỚI NGƯỜI ĐÓ */}
-            <div /* allow-badge-border */ className="p-3 bg-blue-50 border border-blue-200 rounded-none space-y-2">
+            <div /* allow-badge-border */ className="p-3 bg-blue-50 border border-blue-200 rounded-lg space-y-2">
               <div className="font-bold text-blue-900 flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-blue-600 text-[16px]">support_agent</span>
                 <span>Yêu cầu xác nhận từ người phụ trách:</span>
@@ -5454,7 +5454,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                           setIsSubmitting(false);
                         }
                       }}
-                      className="px-3 py-1.5 rounded-none border border-slate-300 font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="px-3 py-1.5 rounded-lg border border-slate-300 font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       Chỉ ghi chi (chấp nhận số dư âm)
                     </button>
@@ -5506,7 +5506,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                           setIsSubmitting(false);
                         }
                       }}
-                      className="px-4 py-1.5 rounded-none bg-emerald-600 text-white font-bold hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-xs"
+                      className="px-4 py-1.5 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-xs"
                     >
                       {isSubmitting ? 'Đang xử lý...' : 'Rút quỹ hoàn trả & Lưu'}
                     </button>
@@ -5650,10 +5650,10 @@ export const ProjectCostPlanPage: React.FC = () => {
           }
         }} className="space-y-3 text-xs">
           <div className="grid grid-cols-2 gap-3">
-            <div><label className="block font-bold mb-1">Ngày chi *</label><input type="date" required value={newExpenseData.date} onChange={(e) => setNewExpenseData({...newExpenseData, date: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
+            <div><label className="block font-bold mb-1">Ngày chi *</label><input type="date" required value={newExpenseData.date} onChange={(e) => setNewExpenseData({...newExpenseData, date: e.target.value})} className="w-full border rounded-lg p-2 bg-white" /></div>
             <div>
               <label className="block font-bold mb-1">Người phụ trách / Nguồn quỹ</label>
-              <CustomSelect value={newExpenseData.spenderName || ''} onChange={(e) => setNewExpenseData({...newExpenseData, spenderName: e.target.value})} searchable={true} allowCustomInput={true} className="w-full border rounded-none p-2 bg-white text-xs">
+              <CustomSelect value={newExpenseData.spenderName || ''} onChange={(e) => setNewExpenseData({...newExpenseData, spenderName: e.target.value})} searchable={true} allowCustomInput={true} className="w-full border rounded-lg p-2 bg-white text-xs">
   {expenseSpenderNames.map((name, i) => (
     <option key={i} value={name}>{name}</option>
   ))}
@@ -5663,18 +5663,18 @@ export const ProjectCostPlanPage: React.FC = () => {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block font-bold mb-1">Loại nội dung</label>
-              <CustomSelect value={newExpenseData.content} onChange={(e) => setNewExpenseData({...newExpenseData, content: e.target.value})} searchable={true} allowCustomInput={true} className="w-full border rounded-none p-2 bg-white text-xs">
+              <CustomSelect value={newExpenseData.content} onChange={(e) => setNewExpenseData({...newExpenseData, content: e.target.value})} searchable={true} allowCustomInput={true} className="w-full border rounded-lg p-2 bg-white text-xs">
   {expenseContentTypes.map((type, i) => (
     <option key={i} value={type}>{type}</option>
   ))}
 </CustomSelect>
             </div>
-            <div><label className="block font-bold mb-1">Diễn giải/ Chi tiết *</label><input type="text" required placeholder="VD: Mua keo non, tắc kê đan..." value={newExpenseData.description} onChange={(e) => setNewExpenseData({...newExpenseData, description: e.target.value})} className="w-full border rounded-none p-2 font-bold bg-white" /></div>
+            <div><label className="block font-bold mb-1">Diễn giải/ Chi tiết *</label><input type="text" required placeholder="VD: Mua keo non, tắc kê đan..." value={newExpenseData.description} onChange={(e) => setNewExpenseData({...newExpenseData, description: e.target.value})} className="w-full border rounded-lg p-2 font-bold bg-white" /></div>
           </div>
           <div className="grid grid-cols-3 gap-3">
-            <div><label className="block font-bold mb-1">ĐVT</label><input type="text" value={newExpenseData.unit} onChange={(e) => setNewExpenseData({...newExpenseData, unit: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
-            <div><label className="block font-bold mb-1">Số lượng</label><input type="number" step="any" value={newExpenseData.quantity === 0 || (newExpenseData.quantity as any) === '0' ? '' : newExpenseData.quantity} onChange={(e) => setNewExpenseData({...newExpenseData, quantity: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any})} className="w-full border rounded-none p-2 bg-white" placeholder="0" /></div>
-            <div><label className="block font-bold mb-1">Đơn giá (đ)</label><input type="number" step="any" value={newExpenseData.unitPrice === 0 || (newExpenseData.unitPrice as any) === '0' ? '' : newExpenseData.unitPrice} onChange={(e) => setNewExpenseData({...newExpenseData, unitPrice: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any})} className="w-full border rounded-none p-2 font-bold bg-white" placeholder="0" /></div>
+            <div><label className="block font-bold mb-1">ĐVT</label><input type="text" value={newExpenseData.unit} onChange={(e) => setNewExpenseData({...newExpenseData, unit: e.target.value})} className="w-full border rounded-lg p-2 bg-white" /></div>
+            <div><label className="block font-bold mb-1">Số lượng</label><input type="number" step="any" value={newExpenseData.quantity === 0 || (newExpenseData.quantity as any) === '0' ? '' : newExpenseData.quantity} onChange={(e) => setNewExpenseData({...newExpenseData, quantity: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any})} className="w-full border rounded-lg p-2 bg-white" placeholder="0" /></div>
+            <div><label className="block font-bold mb-1">Đơn giá (đ)</label><input type="number" step="any" value={newExpenseData.unitPrice === 0 || (newExpenseData.unitPrice as any) === '0' ? '' : newExpenseData.unitPrice} onChange={(e) => setNewExpenseData({...newExpenseData, unitPrice: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any})} className="w-full border rounded-lg p-2 font-bold bg-white" placeholder="0" /></div>
           </div>
 
           {additionalItems.map((item, index) => (
@@ -5683,24 +5683,24 @@ export const ProjectCostPlanPage: React.FC = () => {
                 <span className="material-symbols-outlined text-sm">delete</span>
               </button>
               <div className="grid grid-cols-2 gap-3 pr-8">
-                <div><label className="block font-bold mb-1 text-slate-500">Diễn giải/ Chi tiết *</label><input type="text" required value={item.description} onChange={(e) => { const newItems = [...additionalItems]; newItems[index].description = e.target.value; setAdditionalItems(newItems); }} className="w-full border rounded-none p-2 font-bold bg-white" /></div>
+                <div><label className="block font-bold mb-1 text-slate-500">Diễn giải/ Chi tiết *</label><input type="text" required value={item.description} onChange={(e) => { const newItems = [...additionalItems]; newItems[index].description = e.target.value; setAdditionalItems(newItems); }} className="w-full border rounded-lg p-2 font-bold bg-white" /></div>
                 <div className="grid grid-cols-3 gap-3">
-                  <div><label className="block font-bold mb-1 text-slate-500">ĐVT</label><input type="text" value={item.unit} onChange={(e) => { const newItems = [...additionalItems]; newItems[index].unit = e.target.value; setAdditionalItems(newItems); }} className="w-full border rounded-none p-2 bg-white" /></div>
-                  <div><label className="block font-bold mb-1 text-slate-500">Số lượng</label><input type="number" step="any" value={item.quantity === 0 || (item.quantity as any) === '0' ? '' : item.quantity} onChange={(e) => { const newItems = [...additionalItems]; newItems[index].quantity = e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any; setAdditionalItems(newItems); }} className="w-full border rounded-none p-2 bg-white" placeholder="0" /></div>
-                  <div><label className="block font-bold mb-1 text-slate-500">Đơn giá</label><input type="number" step="any" value={item.unitPrice === 0 || (item.unitPrice as any) === '0' ? '' : item.unitPrice} onChange={(e) => { const newItems = [...additionalItems]; newItems[index].unitPrice = e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any; setAdditionalItems(newItems); }} className="w-full border rounded-none p-2 font-bold bg-white" placeholder="0" /></div>
+                  <div><label className="block font-bold mb-1 text-slate-500">ĐVT</label><input type="text" value={item.unit} onChange={(e) => { const newItems = [...additionalItems]; newItems[index].unit = e.target.value; setAdditionalItems(newItems); }} className="w-full border rounded-lg p-2 bg-white" /></div>
+                  <div><label className="block font-bold mb-1 text-slate-500">Số lượng</label><input type="number" step="any" value={item.quantity === 0 || (item.quantity as any) === '0' ? '' : item.quantity} onChange={(e) => { const newItems = [...additionalItems]; newItems[index].quantity = e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any; setAdditionalItems(newItems); }} className="w-full border rounded-lg p-2 bg-white" placeholder="0" /></div>
+                  <div><label className="block font-bold mb-1 text-slate-500">Đơn giá</label><input type="number" step="any" value={item.unitPrice === 0 || (item.unitPrice as any) === '0' ? '' : item.unitPrice} onChange={(e) => { const newItems = [...additionalItems]; newItems[index].unitPrice = e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any; setAdditionalItems(newItems); }} className="w-full border rounded-lg p-2 font-bold bg-white" placeholder="0" /></div>
                 </div>
               </div>
             </div>
           ))}
           <div className="pt-2">
-            <button type="button" onClick={() => setAdditionalItems([...additionalItems, { description: '', unit: '', quantity: 1, unitPrice: 0, taxAmount: 0, incomeAmount: 0 }])} className="flex items-center gap-1 text-primary hover:text-blue-700 font-bold text-xs bg-blue-50 px-3 py-1.5 rounded-none w-fit">
+            <button type="button" onClick={() => setAdditionalItems([...additionalItems, { description: '', unit: '', quantity: 1, unitPrice: 0, taxAmount: 0, incomeAmount: 0 }])} className="flex items-center gap-1 text-primary hover:text-blue-700 font-bold text-xs bg-blue-50 px-3 py-1.5 rounded-lg w-fit">
               <span className="material-symbols-outlined text-[16px]">add</span> Thêm thiết bị khác
             </button>
           </div>
 
           <div className="grid grid-cols-3 gap-3">
-            <div><label className="block font-bold mb-1">VAT (%)</label><input type="number" step="any" value={(newExpenseData as any).vatAmount === 0 || (newExpenseData as any).vatAmount === '0' ? '' : (newExpenseData as any).vatAmount} onChange={(e) => setNewExpenseData({...newExpenseData, vatAmount: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any} as any)} className="w-full border rounded-none p-2 bg-white" placeholder="0" /></div>
-            <div><label className="block font-bold mb-1">Thực thu (đ)</label><input type="number" step="any" value={(newExpenseData as any).incomeAmount === 0 || (newExpenseData as any).incomeAmount === '0' ? '' : (newExpenseData as any).incomeAmount} onChange={(e) => setNewExpenseData({...newExpenseData, incomeAmount: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any} as any)} className="w-full border rounded-none p-2 bg-white" placeholder="0" /></div>
+            <div><label className="block font-bold mb-1">VAT (%)</label><input type="number" step="any" value={(newExpenseData as any).vatAmount === 0 || (newExpenseData as any).vatAmount === '0' ? '' : (newExpenseData as any).vatAmount} onChange={(e) => setNewExpenseData({...newExpenseData, vatAmount: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any} as any)} className="w-full border rounded-lg p-2 bg-white" placeholder="0" /></div>
+            <div><label className="block font-bold mb-1">Thực thu (đ)</label><input type="number" step="any" value={(newExpenseData as any).incomeAmount === 0 || (newExpenseData as any).incomeAmount === '0' ? '' : (newExpenseData as any).incomeAmount} onChange={(e) => setNewExpenseData({...newExpenseData, incomeAmount: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any} as any)} className="w-full border rounded-lg p-2 bg-white" placeholder="0" /></div>
 
           </div>
           {(() => {
@@ -5711,7 +5711,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             const liveVatAmt = liveVat > 0 ? (liveVat <= 100 ? (liveRaw * liveVat / 100) : liveVat) : 0;
             const liveTotal = Math.round(liveRaw + liveVatAmt);
             return (
-              <div className="bg-slate-50 p-3 rounded-none border border-slate-200 flex justify-between text-[13px] font-bold">
+              <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 flex justify-between text-[13px] font-bold">
                 <span className="text-slate-600">Thành tiền tự động:</span>
                 <span className="text-rose-600">{liveTotal.toLocaleString('vi-VN')} đ</span>
               </div>
@@ -5728,7 +5728,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               }}
             />
           </div>
-          <div><label className="block font-bold mb-1">Ghi chú</label><input type="text" value={newExpenseData.notes} onChange={(e) => setNewExpenseData({...newExpenseData, notes: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
+          <div><label className="block font-bold mb-1">Ghi chú</label><input type="text" value={newExpenseData.notes} onChange={(e) => setNewExpenseData({...newExpenseData, notes: e.target.value})} className="w-full border rounded-lg p-2 bg-white" /></div>
           {(() => {
             const liveQty = Number(newExpenseData.quantity || 0);
             const livePrice = Number(newExpenseData.unitPrice || 0);
@@ -5750,8 +5750,8 @@ export const ProjectCostPlanPage: React.FC = () => {
                 {!newExpVal.canSubmit && (
                   <span className="text-[11px] text-[#DC2626] mr-auto">{newExpVal.summaryText}</span>
                 )}
-                <button type="button" onClick={() => { setIsNewExpenseOpen(false); setAdditionalItems([]); }} className="px-4 py-1.5 border rounded-none font-semibold hover:bg-slate-100">Hủy</button>
-                <button type="submit" disabled={!newExpVal.canSubmit || loading || isSubmitting} className="px-5 py-1.5 bg-primary text-white rounded-none font-bold disabled:opacity-50 disabled:cursor-not-allowed">{isSubmitting ? 'Đang xử lý...' : 'Lưu phiếu chi'}</button>
+                <button type="button" onClick={() => { setIsNewExpenseOpen(false); setAdditionalItems([]); }} className="px-4 py-1.5 border rounded-lg font-semibold hover:bg-slate-100">Hủy</button>
+                <button type="submit" disabled={!newExpVal.canSubmit || loading || isSubmitting} className="px-5 py-1.5 bg-primary text-white rounded-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed">{isSubmitting ? 'Đang xử lý...' : 'Lưu phiếu chi'}</button>
               </div>
             );
           })()}
@@ -5837,10 +5837,10 @@ export const ProjectCostPlanPage: React.FC = () => {
             }
           }} className="space-y-3 text-xs">
             <div className="grid grid-cols-2 gap-3">
-              <div><label className="block font-bold mb-1">Ngày chi *</label><input type="date" required value={formatDateForInput(editingExpense.date)} onChange={(e) => setEditingExpense({...editingExpense, date: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
+              <div><label className="block font-bold mb-1">Ngày chi *</label><input type="date" required value={formatDateForInput(editingExpense.date)} onChange={(e) => setEditingExpense({...editingExpense, date: e.target.value})} className="w-full border rounded-lg p-2 bg-white" /></div>
               <div>
                 <label className="block font-bold mb-1">Người phụ trách / Nguồn quỹ</label>
-                <CustomSelect value={editingExpense.spenderName || ''} onChange={(e) => setEditingExpense({...editingExpense, spenderName: e.target.value})} searchable={true} allowCustomInput={true} className="w-full border rounded-none p-2 bg-white text-xs">
+                <CustomSelect value={editingExpense.spenderName || ''} onChange={(e) => setEditingExpense({...editingExpense, spenderName: e.target.value})} searchable={true} allowCustomInput={true} className="w-full border rounded-lg p-2 bg-white text-xs">
   {expenseSpenderNames.map((name, i) => (
     <option key={i} value={name}>{name}</option>
   ))}
@@ -5850,13 +5850,13 @@ export const ProjectCostPlanPage: React.FC = () => {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block font-bold mb-1">Loại nội dung</label>
-                <CustomSelect value={editingExpense.content} onChange={(e) => setEditingExpense({...editingExpense, content: e.target.value})} searchable={true} allowCustomInput={true} className="w-full border rounded-none p-2 bg-white text-xs">
+                <CustomSelect value={editingExpense.content} onChange={(e) => setEditingExpense({...editingExpense, content: e.target.value})} searchable={true} allowCustomInput={true} className="w-full border rounded-lg p-2 bg-white text-xs">
   {expenseContentTypes.map((type, i) => (
     <option key={i} value={type}>{type}</option>
   ))}
 </CustomSelect>
               </div>
-              <div><label className="block font-bold mb-1">Diễn giải/ Chi tiết *</label><input type="text" required value={editingExpense.description} onChange={(e) => setEditingExpense({...editingExpense, description: e.target.value})} className="w-full border rounded-none p-2 font-bold bg-white" /></div>
+              <div><label className="block font-bold mb-1">Diễn giải/ Chi tiết *</label><input type="text" required value={editingExpense.description} onChange={(e) => setEditingExpense({...editingExpense, description: e.target.value})} className="w-full border rounded-lg p-2 font-bold bg-white" /></div>
             </div>
             {(() => {
               const isExpenseAmountLocked = Boolean(
@@ -5867,14 +5867,14 @@ export const ProjectCostPlanPage: React.FC = () => {
               return (
                 <>
                   {isExpenseAmountLocked && (
-                    <div /* allow-badge-border */ className="px-3 py-2 rounded-none bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">
+                    <div /* allow-badge-border */ className="px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">
                       Khoản chi đã liên kết phiếu Quỹ / YCTT / YCMH hoặc đã có chứng từ UNC/hóa đơn — khóa chỉnh sửa số lượng, đơn giá và số tiền.
                     </div>
                   )}
                   <div className="grid grid-cols-3 gap-3">
-                    <div><label className="block font-bold mb-1">ĐVT</label><input type="text" value={editingExpense.unit} onChange={(e) => setEditingExpense({...editingExpense, unit: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
-                    <div><label className="block font-bold mb-1">Số lượng</label><input type="number" step="any" disabled={isExpenseAmountLocked} readOnly={isExpenseAmountLocked} value={editingExpense.quantity === 0 || (editingExpense.quantity as any) === '0' ? '' : editingExpense.quantity} onChange={(e) => { if (!isExpenseAmountLocked) setEditingExpense({...editingExpense, quantity: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any}); }} className={`w-full border rounded-none p-2 ${isExpenseAmountLocked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white'}`} placeholder="0" /></div>
-                    <div><label className="block font-bold mb-1">Đơn giá</label><input type="number" step="any" disabled={isExpenseAmountLocked} readOnly={isExpenseAmountLocked} value={editingExpense.unitPrice === 0 || (editingExpense.unitPrice as any) === '0' ? '' : editingExpense.unitPrice} onChange={(e) => { if (!isExpenseAmountLocked) setEditingExpense({...editingExpense, unitPrice: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any}); }} className={`w-full border rounded-none p-2 font-bold ${isExpenseAmountLocked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white'}`} placeholder="0" /></div>
+                    <div><label className="block font-bold mb-1">ĐVT</label><input type="text" value={editingExpense.unit} onChange={(e) => setEditingExpense({...editingExpense, unit: e.target.value})} className="w-full border rounded-lg p-2 bg-white" /></div>
+                    <div><label className="block font-bold mb-1">Số lượng</label><input type="number" step="any" disabled={isExpenseAmountLocked} readOnly={isExpenseAmountLocked} value={editingExpense.quantity === 0 || (editingExpense.quantity as any) === '0' ? '' : editingExpense.quantity} onChange={(e) => { if (!isExpenseAmountLocked) setEditingExpense({...editingExpense, quantity: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any}); }} className={`w-full border rounded-lg p-2 ${isExpenseAmountLocked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white'}`} placeholder="0" /></div>
+                    <div><label className="block font-bold mb-1">Đơn giá</label><input type="number" step="any" disabled={isExpenseAmountLocked} readOnly={isExpenseAmountLocked} value={editingExpense.unitPrice === 0 || (editingExpense.unitPrice as any) === '0' ? '' : editingExpense.unitPrice} onChange={(e) => { if (!isExpenseAmountLocked) setEditingExpense({...editingExpense, unitPrice: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any}); }} className={`w-full border rounded-lg p-2 font-bold ${isExpenseAmountLocked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white'}`} placeholder="0" /></div>
                   </div>
                 </>
               );
@@ -5886,17 +5886,17 @@ export const ProjectCostPlanPage: React.FC = () => {
                 <span className="material-symbols-outlined text-sm">delete</span>
               </button>
               <div className="grid grid-cols-2 gap-3 pr-8">
-                <div><label className="block font-bold mb-1 text-slate-500">Diễn giải/ Chi tiết *</label><input type="text" required value={item.description} onChange={(e) => { const newItems = [...additionalItems]; newItems[index].description = e.target.value; setAdditionalItems(newItems); }} className="w-full border rounded-none p-2 font-bold bg-white" /></div>
+                <div><label className="block font-bold mb-1 text-slate-500">Diễn giải/ Chi tiết *</label><input type="text" required value={item.description} onChange={(e) => { const newItems = [...additionalItems]; newItems[index].description = e.target.value; setAdditionalItems(newItems); }} className="w-full border rounded-lg p-2 font-bold bg-white" /></div>
                 <div className="grid grid-cols-3 gap-3">
-                  <div><label className="block font-bold mb-1 text-slate-500">ĐVT</label><input type="text" value={item.unit} onChange={(e) => { const newItems = [...additionalItems]; newItems[index].unit = e.target.value; setAdditionalItems(newItems); }} className="w-full border rounded-none p-2 bg-white" /></div>
-                  <div><label className="block font-bold mb-1 text-slate-500">Số lượng</label><input type="number" step="any" value={item.quantity === 0 || (item.quantity as any) === '0' ? '' : item.quantity} onChange={(e) => { const newItems = [...additionalItems]; newItems[index].quantity = e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any; setAdditionalItems(newItems); }} className="w-full border rounded-none p-2 bg-white" placeholder="0" /></div>
-                  <div><label className="block font-bold mb-1 text-slate-500">Đơn giá</label><input type="number" step="any" value={item.unitPrice === 0 || (item.unitPrice as any) === '0' ? '' : item.unitPrice} onChange={(e) => { const newItems = [...additionalItems]; newItems[index].unitPrice = e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any; setAdditionalItems(newItems); }} className="w-full border rounded-none p-2 font-bold bg-white" placeholder="0" /></div>
+                  <div><label className="block font-bold mb-1 text-slate-500">ĐVT</label><input type="text" value={item.unit} onChange={(e) => { const newItems = [...additionalItems]; newItems[index].unit = e.target.value; setAdditionalItems(newItems); }} className="w-full border rounded-lg p-2 bg-white" /></div>
+                  <div><label className="block font-bold mb-1 text-slate-500">Số lượng</label><input type="number" step="any" value={item.quantity === 0 || (item.quantity as any) === '0' ? '' : item.quantity} onChange={(e) => { const newItems = [...additionalItems]; newItems[index].quantity = e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any; setAdditionalItems(newItems); }} className="w-full border rounded-lg p-2 bg-white" placeholder="0" /></div>
+                  <div><label className="block font-bold mb-1 text-slate-500">Đơn giá</label><input type="number" step="any" value={item.unitPrice === 0 || (item.unitPrice as any) === '0' ? '' : item.unitPrice} onChange={(e) => { const newItems = [...additionalItems]; newItems[index].unitPrice = e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any; setAdditionalItems(newItems); }} className="w-full border rounded-lg p-2 font-bold bg-white" placeholder="0" /></div>
                 </div>
               </div>
             </div>
           ))}
           <div className="pt-2">
-            <button type="button" onClick={() => setAdditionalItems([...additionalItems, { description: '', unit: '', quantity: 1, unitPrice: 0, taxAmount: 0, incomeAmount: 0 }])} className="flex items-center gap-1 text-primary hover:text-blue-700 font-bold text-xs bg-blue-50 px-3 py-1.5 rounded-none w-fit">
+            <button type="button" onClick={() => setAdditionalItems([...additionalItems, { description: '', unit: '', quantity: 1, unitPrice: 0, taxAmount: 0, incomeAmount: 0 }])} className="flex items-center gap-1 text-primary hover:text-blue-700 font-bold text-xs bg-blue-50 px-3 py-1.5 rounded-lg w-fit">
               <span className="material-symbols-outlined text-[16px]">add</span> Thêm thiết bị khác
             </button>
           </div>
@@ -5909,8 +5909,8 @@ export const ProjectCostPlanPage: React.FC = () => {
               );
               return (
                 <div className="grid grid-cols-3 gap-3">
-                  <div><label className="block font-bold mb-1">VAT (%)</label><input type="number" step="any" disabled={isExpenseAmountLocked} readOnly={isExpenseAmountLocked} value={editingExpense.taxAmount === 0 || (editingExpense.taxAmount as any) === '0' ? '' : editingExpense.taxAmount} onChange={(e) => { if (!isExpenseAmountLocked) setEditingExpense({...editingExpense, taxAmount: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any}); }} className={`w-full border rounded-none p-2 ${isExpenseAmountLocked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white'}`} placeholder="0" /></div>
-                  <div><label className="block font-bold mb-1">Thực thu (đ)</label><input type="number" step="any" disabled={isExpenseAmountLocked} readOnly={isExpenseAmountLocked} value={editingExpense.incomeAmount === 0 || (editingExpense.incomeAmount as any) === '0' ? '' : editingExpense.incomeAmount} onChange={(e) => { if (!isExpenseAmountLocked) setEditingExpense({...editingExpense, incomeAmount: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any}); }} className={`w-full border rounded-none p-2 ${isExpenseAmountLocked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white'}`} placeholder="0" /></div>
+                  <div><label className="block font-bold mb-1">VAT (%)</label><input type="number" step="any" disabled={isExpenseAmountLocked} readOnly={isExpenseAmountLocked} value={editingExpense.taxAmount === 0 || (editingExpense.taxAmount as any) === '0' ? '' : editingExpense.taxAmount} onChange={(e) => { if (!isExpenseAmountLocked) setEditingExpense({...editingExpense, taxAmount: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any}); }} className={`w-full border rounded-lg p-2 ${isExpenseAmountLocked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white'}`} placeholder="0" /></div>
+                  <div><label className="block font-bold mb-1">Thực thu (đ)</label><input type="number" step="any" disabled={isExpenseAmountLocked} readOnly={isExpenseAmountLocked} value={editingExpense.incomeAmount === 0 || (editingExpense.incomeAmount as any) === '0' ? '' : editingExpense.incomeAmount} onChange={(e) => { if (!isExpenseAmountLocked) setEditingExpense({...editingExpense, incomeAmount: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any}); }} className={`w-full border rounded-lg p-2 ${isExpenseAmountLocked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white'}`} placeholder="0" /></div>
                 </div>
               );
             })()}
@@ -5922,7 +5922,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               const editVatAmt = editVat > 0 ? (editVat <= 100 ? (editRaw * editVat / 100) : editVat) : 0;
               const editTotal = Math.round(editRaw + editVatAmt);
               return (
-                <div className="bg-slate-50 p-3 rounded-none border border-slate-200 flex justify-between text-[13px] font-bold">
+                <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 flex justify-between text-[13px] font-bold">
                   <span className="text-slate-600">Thành tiền tự động:</span>
                   <span className="text-rose-600">{editTotal.toLocaleString('vi-VN')} đ</span>
                 </div>
@@ -5939,7 +5939,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 }}
               />
             </div>
-            <div><label className="block font-bold mb-1">Ghi chú</label><input type="text" value={editingExpense.notes} onChange={(e) => setEditingExpense({...editingExpense, notes: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
+            <div><label className="block font-bold mb-1">Ghi chú</label><input type="text" value={editingExpense.notes} onChange={(e) => setEditingExpense({...editingExpense, notes: e.target.value})} className="w-full border rounded-lg p-2 bg-white" /></div>
             {(() => {
               const eQty = Number(editingExpense.quantity || 0);
               const ePrice = Number(editingExpense.unitPrice || 0);
@@ -5961,8 +5961,8 @@ export const ProjectCostPlanPage: React.FC = () => {
                   {!editExpVal.canSubmit && (
                     <span className="text-[11px] text-[#DC2626] mr-auto">{editExpVal.summaryText}</span>
                   )}
-                  <button type="button" onClick={() => { setEditingExpense(null); setAdditionalItems([]); }} className="px-4 py-1.5 border rounded-none font-semibold hover:bg-slate-100">Hủy</button>
-                  <button type="submit" disabled={!editExpVal.canSubmit || loading || isSubmitting} className="px-5 py-1.5 bg-primary text-white rounded-none font-bold disabled:opacity-50 disabled:cursor-not-allowed">{isSubmitting ? 'Đang xử lý...' : 'Lưu thay đổi'}</button>
+                  <button type="button" onClick={() => { setEditingExpense(null); setAdditionalItems([]); }} className="px-4 py-1.5 border rounded-lg font-semibold hover:bg-slate-100">Hủy</button>
+                  <button type="submit" disabled={!editExpVal.canSubmit || loading || isSubmitting} className="px-5 py-1.5 bg-primary text-white rounded-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed">{isSubmitting ? 'Đang xử lý...' : 'Lưu thay đổi'}</button>
                 </div>
               );
             })()}
@@ -6006,27 +6006,27 @@ export const ProjectCostPlanPage: React.FC = () => {
           }
         }} className="space-y-3 text-xs">
           <div className="grid grid-cols-2 gap-3">
-            <div><label className="block font-bold mb-1">Ngày chấm công *</label><input type="date" required value={newLaborData.date || new Date().toISOString().split('T')[0]} onChange={(e) => setNewLaborData({...newLaborData, date: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
-            <div><label className="block font-bold mb-1">Loại thanh toán</label><CustomSelect value={newLaborData.content} onChange={(e) => setNewLaborData({...newLaborData, content: e.target.value})} searchable={true} allowCustomInput={true} placeholder="" className="w-full border rounded-none p-2 bg-white text-xs">
+            <div><label className="block font-bold mb-1">Ngày chấm công *</label><input type="date" required value={newLaborData.date || new Date().toISOString().split('T')[0]} onChange={(e) => setNewLaborData({...newLaborData, date: e.target.value})} className="w-full border rounded-lg p-2 bg-white" /></div>
+            <div><label className="block font-bold mb-1">Loại thanh toán</label><CustomSelect value={newLaborData.content} onChange={(e) => setNewLaborData({...newLaborData, content: e.target.value})} searchable={true} allowCustomInput={true} placeholder="" className="w-full border rounded-lg p-2 bg-white text-xs">
     {laborContents.map((opt, i) => (<option key={i} value={opt}>{opt}</option>))}
   </CustomSelect></div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div><label className="block font-bold mb-1">Họ tên *</label><CustomSelect value={(newLaborData as any).workerName || ''} onChange={(e) => setNewLaborData({...newLaborData, workerName: e.target.value} as any)} searchable={true} allowCustomInput={true} placeholder="VD: Nguyễn Văn A" className="w-full border rounded-none p-2 bg-white font-bold text-xs">{laborWorkerNames.map((opt, i) => (<option key={i} value={opt}>{opt}</option>))}</CustomSelect></div>
-            <div><label className="block font-bold mb-1">Diễn giải / Chức danh *</label><CustomSelect value={newLaborData.description} onChange={(e) => setNewLaborData({...newLaborData, description: e.target.value})} searchable={true} allowCustomInput={true} placeholder="VD: Lương thợ điện, Lương phụ hồ..." className="w-full border rounded-none p-2 bg-white text-xs">{laborDescriptions.map((opt, i) => (<option key={i} value={opt}>{opt}</option>))}</CustomSelect></div>
+            <div><label className="block font-bold mb-1">Họ tên *</label><CustomSelect value={(newLaborData as any).workerName || ''} onChange={(e) => setNewLaborData({...newLaborData, workerName: e.target.value} as any)} searchable={true} allowCustomInput={true} placeholder="VD: Nguyễn Văn A" className="w-full border rounded-lg p-2 bg-white font-bold text-xs">{laborWorkerNames.map((opt, i) => (<option key={i} value={opt}>{opt}</option>))}</CustomSelect></div>
+            <div><label className="block font-bold mb-1">Diễn giải / Chức danh *</label><CustomSelect value={newLaborData.description} onChange={(e) => setNewLaborData({...newLaborData, description: e.target.value})} searchable={true} allowCustomInput={true} placeholder="VD: Lương thợ điện, Lương phụ hồ..." className="w-full border rounded-lg p-2 bg-white text-xs">{laborDescriptions.map((opt, i) => (<option key={i} value={opt}>{opt}</option>))}</CustomSelect></div>
           </div>
           <div className="grid grid-cols-3 gap-3">
-            <div><label className="block font-bold mb-1">ĐVT</label><CustomSelect value={newLaborData.unit} onChange={(e) => setNewLaborData({...newLaborData, unit: e.target.value})} searchable={true} allowCustomInput={true} placeholder="" className="w-full border rounded-none p-2 bg-white text-xs">
+            <div><label className="block font-bold mb-1">ĐVT</label><CustomSelect value={newLaborData.unit} onChange={(e) => setNewLaborData({...newLaborData, unit: e.target.value})} searchable={true} allowCustomInput={true} placeholder="" className="w-full border rounded-lg p-2 bg-white text-xs">
     {laborUnits.map((opt, i) => (<option key={i} value={opt}>{opt}</option>))}
   </CustomSelect></div>
-            <div><label className="block font-bold mb-1">Số công/Số lượng</label><input type="number" step="0.5" value={newLaborData.quantity} onChange={(e) => setNewLaborData({...newLaborData, quantity: (e.target.value as any)})} className="w-full border rounded-none p-2 bg-white" /></div>
-            <div><label className="block font-bold mb-1">Đơn giá công nhật (đ)</label><input type="text" value={newLaborData.unitPrice?.toLocaleString('vi-VN') || ''} onChange={(e) => setNewLaborData({...newLaborData, unitPrice: Number(e.target.value.replace(/[^0-9]/g, ''))})} className="w-full border rounded-none p-2 font-bold bg-white text-right text-primary" /></div>
+            <div><label className="block font-bold mb-1">Số công/Số lượng</label><input type="number" step="0.5" value={newLaborData.quantity} onChange={(e) => setNewLaborData({...newLaborData, quantity: (e.target.value as any)})} className="w-full border rounded-lg p-2 bg-white" /></div>
+            <div><label className="block font-bold mb-1">Đơn giá công nhật (đ)</label><input type="text" value={newLaborData.unitPrice?.toLocaleString('vi-VN') || ''} onChange={(e) => setNewLaborData({...newLaborData, unitPrice: Number(e.target.value.replace(/[^0-9]/g, ''))})} className="w-full border rounded-lg p-2 font-bold bg-white text-right text-primary" /></div>
           </div>
-          <div className="grid grid-cols-2 gap-3 bg-slate-50 p-2 rounded-none border">
-            <div><label className="block font-bold mb-1">Số tài khoản ngân hàng</label><CustomSelect value={newLaborData.bankAccount} onChange={(e) => setNewLaborData({...newLaborData, bankAccount: e.target.value})} searchable={true} allowCustomInput={true} placeholder="0919996466 - BIDV" className="w-full border rounded-none p-2 bg-white text-xs">
+          <div className="grid grid-cols-2 gap-3 bg-slate-50 p-2 rounded-lg border">
+            <div><label className="block font-bold mb-1">Số tài khoản ngân hàng</label><CustomSelect value={newLaborData.bankAccount} onChange={(e) => setNewLaborData({...newLaborData, bankAccount: e.target.value})} searchable={true} allowCustomInput={true} placeholder="0919996466 - BIDV" className="w-full border rounded-lg p-2 bg-white text-xs">
     {laborBankAccounts.map((opt, i) => (<option key={i} value={opt}>{opt}</option>))}
   </CustomSelect></div>
-            <div><label className="block font-bold mb-1">Tên chủ tài khoản *</label><CustomSelect value={newLaborData.bankInfo} onChange={(e) => setNewLaborData({...newLaborData, bankInfo: e.target.value})} searchable={true} allowCustomInput={true} placeholder="VD: Nguyễn Chí Công" className="w-full border rounded-none p-2 bg-white font-bold text-xs">{laborBankInfos.map((opt, i) => (<option key={i} value={opt}>{opt}</option>))}</CustomSelect></div>
+            <div><label className="block font-bold mb-1">Tên chủ tài khoản *</label><CustomSelect value={newLaborData.bankInfo} onChange={(e) => setNewLaborData({...newLaborData, bankInfo: e.target.value})} searchable={true} allowCustomInput={true} placeholder="VD: Nguyễn Chí Công" className="w-full border rounded-lg p-2 bg-white font-bold text-xs">{laborBankInfos.map((opt, i) => (<option key={i} value={opt}>{opt}</option>))}</CustomSelect></div>
           </div>
           <div className="grid grid-cols-1 gap-3">
             <div>
@@ -6043,12 +6043,12 @@ export const ProjectCostPlanPage: React.FC = () => {
           </div>
           <div>
             <label className="block font-bold mb-1">Tình trạng thanh toán</label>
-            <CustomSelect value={newLaborData.paymentStatus} onChange={(e) => setNewLaborData({...newLaborData, paymentStatus: e.target.value})} className="w-full border rounded-none p-2 bg-white">
+            <CustomSelect value={newLaborData.paymentStatus} onChange={(e) => setNewLaborData({...newLaborData, paymentStatus: e.target.value})} className="w-full border rounded-lg p-2 bg-white">
               <option value="Chưa thanh toán">Chưa thanh toán</option>
               <option value="Đã thanh toán">Đã thanh toán</option>
             </CustomSelect>
           </div>
-          <div className="pt-3 border-t flex justify-end gap-2"><button type="button" onClick={() => setIsNewLaborOpen(false)} className="px-4 py-1.5 border rounded-none font-semibold hover:bg-slate-100">Hủy</button><button type="submit" disabled={loading}  className="px-5 py-1.5 bg-primary text-white rounded-none font-bold disabled:opacity-50">Lưu</button></div>
+          <div className="pt-3 border-t flex justify-end gap-2"><button type="button" onClick={() => setIsNewLaborOpen(false)} className="px-4 py-1.5 border rounded-lg font-semibold hover:bg-slate-100">Hủy</button><button type="submit" disabled={loading}  className="px-5 py-1.5 bg-primary text-white rounded-lg font-bold disabled:opacity-50">Lưu</button></div>
         </form>
       </Modal>
 
@@ -6077,25 +6077,25 @@ export const ProjectCostPlanPage: React.FC = () => {
             }
           }} className="space-y-3 text-xs">
             <div className="grid grid-cols-2 gap-3">
-              <div><label className="block font-bold mb-1">Ngày làm *</label><input type="date" required value={formatDateForInput(editingLabor.date) || new Date().toISOString().split('T')[0]} onChange={(e) => setEditingLabor({...editingLabor, date: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
-              <div><label className="block font-bold mb-1">Loại thanh toán</label><CustomSelect value={editingLabor.content} onChange={(e) => setEditingLabor({...editingLabor, content: e.target.value})} searchable={true} allowCustomInput={true} placeholder="" className="w-full border rounded-none p-2 bg-white text-xs">
+              <div><label className="block font-bold mb-1">Ngày làm *</label><input type="date" required value={formatDateForInput(editingLabor.date) || new Date().toISOString().split('T')[0]} onChange={(e) => setEditingLabor({...editingLabor, date: e.target.value})} className="w-full border rounded-lg p-2 bg-white" /></div>
+              <div><label className="block font-bold mb-1">Loại thanh toán</label><CustomSelect value={editingLabor.content} onChange={(e) => setEditingLabor({...editingLabor, content: e.target.value})} searchable={true} allowCustomInput={true} placeholder="" className="w-full border rounded-lg p-2 bg-white text-xs">
     {laborContents.map((opt, i) => (<option key={i} value={opt}>{opt}</option>))}
   </CustomSelect></div>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <div><label className="block font-bold mb-1">Họ tên *</label><CustomSelect value={editingLabor.workerName || ''} onChange={(e) => setEditingLabor({...editingLabor, workerName: e.target.value})} searchable={true} allowCustomInput={true} placeholder="VD: Nguyễn Văn A" className="w-full border rounded-none p-2 bg-white font-bold text-xs">{laborWorkerNames.map((opt, i) => (<option key={i} value={opt}>{opt}</option>))}</CustomSelect></div>
-              <div><label className="block font-bold mb-1">Diễn giải/ Chức vụ *</label><CustomSelect value={editingLabor.description} onChange={(e) => setEditingLabor({...editingLabor, description: e.target.value})} searchable={true} allowCustomInput={true} placeholder="VD: Lương thợ điện, Lương phụ hồ..." className="w-full border rounded-none p-2 bg-white text-xs">{laborDescriptions.map((opt, i) => (<option key={i} value={opt}>{opt}</option>))}</CustomSelect></div>
+              <div><label className="block font-bold mb-1">Họ tên *</label><CustomSelect value={editingLabor.workerName || ''} onChange={(e) => setEditingLabor({...editingLabor, workerName: e.target.value})} searchable={true} allowCustomInput={true} placeholder="VD: Nguyễn Văn A" className="w-full border rounded-lg p-2 bg-white font-bold text-xs">{laborWorkerNames.map((opt, i) => (<option key={i} value={opt}>{opt}</option>))}</CustomSelect></div>
+              <div><label className="block font-bold mb-1">Diễn giải/ Chức vụ *</label><CustomSelect value={editingLabor.description} onChange={(e) => setEditingLabor({...editingLabor, description: e.target.value})} searchable={true} allowCustomInput={true} placeholder="VD: Lương thợ điện, Lương phụ hồ..." className="w-full border rounded-lg p-2 bg-white text-xs">{laborDescriptions.map((opt, i) => (<option key={i} value={opt}>{opt}</option>))}</CustomSelect></div>
             </div>
             <div className="grid grid-cols-3 gap-3">
-              <div><label className="block font-bold mb-1">ĐVT</label><CustomSelect value={editingLabor.unit} onChange={(e) => setEditingLabor({...editingLabor, unit: e.target.value})} searchable={true} allowCustomInput={true} placeholder="" className="w-full border rounded-none p-2 bg-white text-xs">
+              <div><label className="block font-bold mb-1">ĐVT</label><CustomSelect value={editingLabor.unit} onChange={(e) => setEditingLabor({...editingLabor, unit: e.target.value})} searchable={true} allowCustomInput={true} placeholder="" className="w-full border rounded-lg p-2 bg-white text-xs">
     {laborUnits.map((opt, i) => (<option key={i} value={opt}>{opt}</option>))}
   </CustomSelect></div>
-              <div><label className="block font-bold mb-1">Số công</label><input type="number" step="0.5" value={editingLabor.quantity} onChange={(e) => setEditingLabor({...editingLabor, quantity: (e.target.value as any)})} className="w-full border rounded-none p-2 bg-white" /></div>
-              <div><label className="block font-bold mb-1">Đơn giá</label><input type="text" value={editingLabor.unitPrice?.toLocaleString('vi-VN') || ''} onChange={(e) => setEditingLabor({...editingLabor, unitPrice: Number(e.target.value.replace(/[^0-9]/g, ''))})} className="w-full border rounded-none p-2 font-bold bg-white text-right text-primary" /></div>
+              <div><label className="block font-bold mb-1">Số công</label><input type="number" step="0.5" value={editingLabor.quantity} onChange={(e) => setEditingLabor({...editingLabor, quantity: (e.target.value as any)})} className="w-full border rounded-lg p-2 bg-white" /></div>
+              <div><label className="block font-bold mb-1">Đơn giá</label><input type="text" value={editingLabor.unitPrice?.toLocaleString('vi-VN') || ''} onChange={(e) => setEditingLabor({...editingLabor, unitPrice: Number(e.target.value.replace(/[^0-9]/g, ''))})} className="w-full border rounded-lg p-2 font-bold bg-white text-right text-primary" /></div>
             </div>
-            <div className="grid grid-cols-2 gap-3 bg-slate-50 p-2 rounded-none border">
-              <div><label className="block font-bold mb-1">Số tài khoản</label><CustomSelect value={editingLabor.bankAccount} onChange={(e) => setEditingLabor({...editingLabor, bankAccount: e.target.value})} searchable={true} allowCustomInput={true} placeholder="" className="w-full border rounded-none p-2 bg-white text-xs">{laborBankAccounts.map((opt, i) => (<option key={i} value={opt}>{opt}</option>))}</CustomSelect></div>
-              <div><label className="block font-bold mb-1">Người nhận *</label><CustomSelect value={editingLabor.bankInfo} onChange={(e) => setEditingLabor({...editingLabor, bankInfo: e.target.value})} searchable={true} allowCustomInput={true} placeholder="" className="w-full border rounded-none p-2 bg-white font-bold text-xs">{laborBankInfos.map((opt, i) => (<option key={i} value={opt}>{opt}</option>))}</CustomSelect></div>
+            <div className="grid grid-cols-2 gap-3 bg-slate-50 p-2 rounded-lg border">
+              <div><label className="block font-bold mb-1">Số tài khoản</label><CustomSelect value={editingLabor.bankAccount} onChange={(e) => setEditingLabor({...editingLabor, bankAccount: e.target.value})} searchable={true} allowCustomInput={true} placeholder="" className="w-full border rounded-lg p-2 bg-white text-xs">{laborBankAccounts.map((opt, i) => (<option key={i} value={opt}>{opt}</option>))}</CustomSelect></div>
+              <div><label className="block font-bold mb-1">Người nhận *</label><CustomSelect value={editingLabor.bankInfo} onChange={(e) => setEditingLabor({...editingLabor, bankInfo: e.target.value})} searchable={true} allowCustomInput={true} placeholder="" className="w-full border rounded-lg p-2 bg-white font-bold text-xs">{laborBankInfos.map((opt, i) => (<option key={i} value={opt}>{opt}</option>))}</CustomSelect></div>
             </div>
             <div className="grid grid-cols-1 gap-3">
               <div>
@@ -6113,17 +6113,17 @@ export const ProjectCostPlanPage: React.FC = () => {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block font-bold mb-1">Tình trạng thanh toán</label>
-                <CustomSelect value={editingLabor.paymentStatus} onChange={(e) => setEditingLabor({...editingLabor, paymentStatus: e.target.value})} className="w-full border rounded-none p-2 bg-white">
+                <CustomSelect value={editingLabor.paymentStatus} onChange={(e) => setEditingLabor({...editingLabor, paymentStatus: e.target.value})} className="w-full border rounded-lg p-2 bg-white">
                   <option value="Chưa thanh toán">Chưa thanh toán</option>
                   <option value="Đã thanh toán">Đã thanh toán</option>
                 </CustomSelect>
               </div>
               <div>
                 <label className="block font-bold mb-1">Ghi chú</label>
-                <input type="text" value={editingLabor.notes || ''} onChange={(e) => setEditingLabor({...editingLabor, notes: e.target.value})} className="w-full border rounded-none p-2 bg-white" placeholder="Ghi chú thêm..." />
+                <input type="text" value={editingLabor.notes || ''} onChange={(e) => setEditingLabor({...editingLabor, notes: e.target.value})} className="w-full border rounded-lg p-2 bg-white" placeholder="Ghi chú thêm..." />
               </div>
             </div>
-            <div className="pt-3 border-t flex justify-end gap-2"><button type="button" onClick={() => setEditingLabor(null)} className="px-4 py-1.5 border rounded-none font-semibold hover:bg-slate-100">Hủy</button><button type="submit" disabled={loading}  className="px-5 py-1.5 bg-primary text-white rounded-none font-bold disabled:opacity-50">Lưu cập nhật</button></div>
+            <div className="pt-3 border-t flex justify-end gap-2"><button type="button" onClick={() => setEditingLabor(null)} className="px-4 py-1.5 border rounded-lg font-semibold hover:bg-slate-100">Hủy</button><button type="submit" disabled={loading}  className="px-5 py-1.5 bg-primary text-white rounded-lg font-bold disabled:opacity-50">Lưu cập nhật</button></div>
           </form>
         )}
       </Modal>
@@ -6132,7 +6132,7 @@ export const ProjectCostPlanPage: React.FC = () => {
       {/* Confirm dialog: tạo Công việc từ hạng mục PL01 */}
       {showCreateTaskConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-fadeIn">
-          <div className="bg-surface rounded-none shadow-2xl border border-outline-variant w-full max-w-md overflow-hidden flex flex-col">
+          <div className="bg-surface rounded-xl shadow-md border border-outline-variant w-full max-w-md overflow-hidden flex flex-col">
             {/* Modal Header */}
             <div className="p-4 bg-surface-container-low border-b border-outline-variant flex justify-between items-center">
               <h3 className="text-lg font-bold text-primary flex items-center gap-2">
@@ -6198,7 +6198,7 @@ export const ProjectCostPlanPage: React.FC = () => {
       {historyExpense && (
         <Modal isOpen={!!historyExpense} onClose={() => setHistoryExpense(null)} title="LỊCH SỬ GIAO DỊCH / CHI PHÍ" size="xl">
           <div className="p-4 space-y-4">
-            <div className="bg-slate-50 p-3.5 rounded-none border border-slate-200 text-xs flex flex-wrap gap-4 justify-between items-center">
+            <div className="bg-slate-50 p-3.5 rounded-lg border border-slate-200 text-xs flex flex-wrap gap-4 justify-between items-center">
               <div>
                 <span className="text-slate-500 font-medium">Nội dung / Diễn giải: </span>
                 <span className="font-bold text-slate-800">{historyExpense.content || historyExpense.workerName || '-'}</span>
@@ -6211,19 +6211,19 @@ export const ProjectCostPlanPage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div /* allow-badge-border */ className="p-3 bg-blue-50/70 rounded-none border border-blue-100 text-center">
+              <div /* allow-badge-border */ className="p-3 bg-blue-50/70 rounded-lg border border-blue-100 text-center">
                 <div className="text-slate-500 text-[11px] mb-1">Số lượng & ĐVT</div>
                 <div className="font-bold text-blue-900 text-sm">{historyExpense.quantity || 1} {historyExpense.unit || ''}</div>
               </div>
-              <div className="p-3 bg-slate-50 rounded-none border border-slate-200 text-center">
+              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-center">
                 <div className="text-slate-500 text-[11px] mb-1">Đơn giá</div>
                 <div className="font-bold text-slate-800 text-sm">{(historyExpense.unitPrice || 0).toLocaleString('vi-VN')} đ</div>
               </div>
-              <div /* allow-badge-border */ className="p-3 bg-amber-50/70 rounded-none border border-amber-100 text-center">
+              <div /* allow-badge-border */ className="p-3 bg-amber-50/70 rounded-lg border border-amber-100 text-center">
                 <div className="text-slate-500 text-[11px] mb-1">Thuế VAT</div>
                 <div className="font-bold text-amber-800 text-sm">{historyExpense.taxAmount || 0}%</div>
               </div>
-              <div /* allow-badge-border */ className="p-3 bg-emerald-50/70 rounded-none border border-emerald-100 text-center">
+              <div /* allow-badge-border */ className="p-3 bg-emerald-50/70 rounded-lg border border-emerald-100 text-center">
                 <div className="text-slate-500 text-[11px] mb-1">Thực thu / Nạp quỹ</div>
                 <div className="font-bold text-emerald-700 text-sm">
                   {(historyExpense.incomeAmount || 0).toLocaleString('vi-VN')} đ
@@ -6231,7 +6231,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="border border-slate-200 rounded-none overflow-hidden">
+            <div className="border border-slate-200 rounded-lg overflow-hidden">
               <table className="w-full text-left border-collapse text-xs">
                 <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
                   <tr>
@@ -6423,7 +6423,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             setIsSubmittingFundReq(false);
           }
         }}>
-          <div /* allow-badge-border */ className="rounded-none bg-blue-50 border border-blue-100 p-3 text-xs text-blue-800">
+          <div /* allow-badge-border */ className="rounded-lg bg-blue-50 border border-blue-100 p-3 text-xs text-blue-800">
             Dự án: <strong>{projects.find(p => p.code === selectedProject)?.name || selectedProject || 'Chưa chọn dự án'}</strong>
           </div>
 
@@ -6452,7 +6452,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                     const formatted = raw ? Number(raw).toLocaleString('vi-VN') : '';
                     setFundRequestForm({ ...fundRequestForm, amount: formatted });
                   }}
-                  className="w-full border rounded-none p-2 pr-8 text-sm font-bold text-slate-800 focus:ring-1 focus:ring-primary focus:border-primary"
+                  className="w-full border rounded-lg p-2 pr-8 text-sm font-bold text-slate-800 focus:ring-1 focus:ring-primary focus:border-primary"
                 />
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500 pointer-events-none">
                   đ
@@ -6485,7 +6485,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 type="date"
                 value={fundRequestForm.neededDate}
                 onChange={e => setFundRequestForm({ ...fundRequestForm, neededDate: e.target.value })}
-                className="w-full border rounded-none p-2 text-sm focus:ring-1 focus:ring-primary focus:border-primary"
+                className="w-full border rounded-lg p-2 text-sm focus:ring-1 focus:ring-primary focus:border-primary"
               />
             </div>
           </div>
@@ -6495,7 +6495,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             <CustomSelect
               value={fundRequestForm.type}
               onChange={e => setFundRequestForm({ ...fundRequestForm, type: e.target.value })}
-              className="w-full border rounded-none p-2 text-sm"
+              className="w-full border rounded-lg p-2 text-sm"
             >
               <option>Tạm ứng</option>
               <option>Mua vật tư</option>
@@ -6536,7 +6536,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                   });
                 }}
                 searchable={true}
-                className="w-full border rounded-none p-2 text-sm bg-white"
+                className="w-full border rounded-lg p-2 text-sm bg-white"
               >
                 <option value="">-- Chọn người kiểm tra --</option>
                 {engineers
@@ -6596,7 +6596,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                         });
                       }}
                       searchable={true}
-                      className={`w-full border rounded-none p-2 text-sm ${isCheckerHighest ? 'bg-slate-50' : 'bg-white'}`}
+                      className={`w-full border rounded-lg p-2 text-sm ${isCheckerHighest ? 'bg-slate-50' : 'bg-white'}`}
                     >
                       <option value="">{isCheckerHighest ? `-- Không cần chọn (Đã chuyển thẳng ${selectedChecker?.name || 'Cấp cao nhất'} duyệt) --` : '-- Chọn người duyệt --'}</option>
                       {engineers
@@ -6643,7 +6643,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               required
               value={fundRequestForm.purpose}
               onChange={e => setFundRequestForm({ ...fundRequestForm, purpose: e.target.value })}
-              className="w-full border rounded-none p-2 text-sm min-h-20 focus:ring-1 focus:ring-primary focus:border-primary"
+              className="w-full border rounded-lg p-2 text-sm min-h-20 focus:ring-1 focus:ring-primary focus:border-primary"
               placeholder="Nêu rõ khoản tiền dùng cho việc gì"
             />
           </div>
@@ -6653,7 +6653,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             <textarea
               value={fundRequestForm.note}
               onChange={e => setFundRequestForm({ ...fundRequestForm, note: e.target.value })}
-              className="w-full border rounded-none p-2 text-sm min-h-16 focus:ring-1 focus:ring-primary focus:border-primary"
+              className="w-full border rounded-lg p-2 text-sm min-h-16 focus:ring-1 focus:ring-primary focus:border-primary"
               placeholder="Ghi chú thêm nếu có..."
             />
           </div>
@@ -6677,7 +6677,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               id="creator-fund-sig-canvas"
               width={480}
               height={120}
-              className="w-full h-28 border border-dashed border-slate-300 rounded-none bg-white cursor-crosshair touch-none"
+              className="w-full h-28 border border-dashed border-slate-300 rounded-lg bg-white cursor-crosshair touch-none"
               onPointerDown={(e) => {
                 const canvas = e.currentTarget;
                 const ctx = canvas.getContext('2d');
@@ -6712,14 +6712,14 @@ export const ProjectCostPlanPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setFundRequestOpen(false)}
-              className="px-4 py-2 border rounded-none text-sm text-slate-600 hover:bg-slate-50"
+              className="px-4 py-2 border rounded-lg text-sm text-slate-600 hover:bg-slate-50"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={isSubmittingFundReq}
-              className="px-4 py-2 bg-primary hover:bg-primary-dark disabled:opacity-50 text-white rounded-none text-sm font-bold shadow-xs transition-colors"
+              className="px-4 py-2 bg-primary hover:bg-primary-dark disabled:opacity-50 text-white rounded-lg text-sm font-bold shadow-xs transition-colors"
             >
               {isSubmittingFundReq ? 'Đang gửi...' : 'Gửi yêu cầu'}
             </button>
@@ -6727,7 +6727,7 @@ export const ProjectCostPlanPage: React.FC = () => {
         </form>
         {isSubmittingFundReq && (
           <div className="fixed inset-0 z-[9999] bg-slate-900/60 flex items-center justify-center p-4">
-            <div className="bg-white rounded-none shadow-2xl border border-slate-100 p-6 max-w-xs w-full text-center space-y-3">
+            <div className="bg-white rounded-xl shadow-md border border-slate-100 p-6 max-w-xs w-full text-center space-y-3">
               <div className="w-11 h-11 mx-auto rounded-full bg-blue-50 flex items-center justify-center">
                 <div /* allow-badge-border */ className="w-6 h-6 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
               </div>
@@ -6748,14 +6748,14 @@ export const ProjectCostPlanPage: React.FC = () => {
         requireConfirmOnClose={false}
       >
         <div className="p-4 space-y-3">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-none border border-slate-200">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs font-bold text-slate-700">Dự án:</span>
               <CustomSelect
                 value={selectedProject}
                 onChange={e => setSelectedProject(e.target.value)}
                 searchable={true}
-                className="w-60 !py-1 !px-2.5 bg-white border border-slate-300 rounded-none text-xs font-semibold text-slate-800"
+                className="w-60 !py-1 !px-2.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800"
               >
                 <option value="">-- Tất cả dự án --</option>
                 {projects.map(p => (
@@ -6787,7 +6787,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 }}
                 disabled={fundRequestsLoading}
                 // allow-badge-border
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-none text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
                 title="Tải lại danh sách yêu cầu mới nhất từ máy chủ"
               >
                 <span className={`material-symbols-outlined text-[15px] ${fundRequestsLoading ? 'animate-spin' : ''}`}>sync</span>
@@ -6852,7 +6852,7 @@ export const ProjectCostPlanPage: React.FC = () => {
           </div>
 
           {/* GIAO DIỆN DESKTOP: BẢNG CHI TIẾT */}
-          <div className="hidden md:block overflow-x-auto border border-slate-200 rounded-none">
+          <div className="hidden md:block overflow-x-auto border border-slate-200 rounded-lg">
             <table className="w-full text-left border-collapse text-xs">
               <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
                 <tr>
@@ -7366,7 +7366,7 @@ export const ProjectCostPlanPage: React.FC = () => {
 
               if (visibleRequests.length === 0) {
                 return (
-                  <div className="p-6 text-center text-slate-500 italic bg-slate-50 rounded-none border border-dashed border-slate-200 text-xs">
+                  <div className="p-6 text-center text-slate-500 italic bg-slate-50 rounded-lg border border-dashed border-slate-200 text-xs">
                     Chưa có yêu cầu cấp quỹ nào liên quan đến bạn trong dự án này.
                   </div>
                 );
@@ -7453,7 +7453,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 const reviewerName = user?.name || user?.username || 'Quản lý';
 
                 return (
-                  <div key={`m-${req.id}`} className="bg-white rounded-none border border-slate-200 p-3.5 shadow-xs space-y-2.5">
+                  <div key={`m-${req.id}`} className="bg-white rounded-lg border border-slate-200 p-3.5 shadow-xs space-y-2.5">
                     {/* Header Card: Người tạo & Số tiền */}
                     <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-2">
                       <div>
@@ -7486,7 +7486,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                     </div>
 
                     {/* Chi tiết phân công: Kiểm tra - Duyệt - Kế toán */}
-                    <div className="grid grid-cols-3 gap-1 bg-slate-50 p-2 rounded-none text-[11px] text-slate-600">
+                    <div className="grid grid-cols-3 gap-1 bg-slate-50 p-2 rounded-lg text-[11px] text-slate-600">
                       <div>
                         <span className="text-slate-500 block text-[11px] uppercase font-bold">Kiểm tra</span>
                         <span className="font-semibold truncate block">{req.checkerName || 'Chưa có'}</span>
@@ -7507,7 +7507,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setFundRequestHistoryModal({ isOpen: true, req })}
-                          className="px-2.5 py-1.5 rounded-none bg-slate-100 active:bg-slate-200 text-slate-700 font-bold text-xs"
+                          className="px-2.5 py-1.5 rounded-lg bg-slate-100 active:bg-slate-200 text-slate-700 font-bold text-xs"
                         >
                           Lịch sử
                         </button>
@@ -7515,7 +7515,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => openPreview(req.transferDocUrl)}
-                            className="px-2.5 py-1.5 rounded-none bg-purple-50 active:bg-purple-100 text-purple-700 font-bold text-xs border border-purple-200"
+                            className="px-2.5 py-1.5 rounded-lg bg-purple-50 active:bg-purple-100 text-purple-700 font-bold text-xs border border-purple-200"
                           >
                             Xem UNC
                           </button>
@@ -7592,7 +7592,7 @@ export const ProjectCostPlanPage: React.FC = () => {
 
                                 triggerToast('Đã xác nhận kiểm tra và gửi Lãnh đạo duyệt!', 'success');
                               }}
-                              className="px-3 py-1.5 rounded-none bg-indigo-600 active:bg-indigo-700 text-white font-bold text-xs shadow-xs"
+                              className="px-3 py-1.5 rounded-lg bg-indigo-600 active:bg-indigo-700 text-white font-bold text-xs shadow-xs"
                             >
                               Đã kiểm tra
                             </button>
@@ -7606,7 +7606,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                                   actionType: 'NEED_MORE_INFO'
                                 });
                               }}
-                              className="px-2.5 py-1.5 rounded-none bg-cyan-50 active:bg-cyan-100 text-cyan-800 border border-cyan-200 font-bold text-xs"
+                              className="px-2.5 py-1.5 rounded-lg bg-cyan-50 active:bg-cyan-100 text-cyan-800 border border-cyan-200 font-bold text-xs"
                             >
                               Bổ sung
                             </button>
@@ -7621,7 +7621,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                                 });
                               }}
                               // allow-badge-border
-                              className="px-2.5 py-1.5 rounded-none bg-rose-50 active:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs"
+                              className="px-2.5 py-1.5 rounded-lg bg-rose-50 active:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs"
                             >
                               Từ chối
                             </button>
@@ -7645,7 +7645,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                                   note: ''
                                 });
                               }}
-                              className="px-3.5 py-1.5 rounded-none bg-emerald-600 active:bg-emerald-700 text-white font-bold text-xs shadow-xs"
+                              className="px-3.5 py-1.5 rounded-lg bg-emerald-600 active:bg-emerald-700 text-white font-bold text-xs shadow-xs"
                             >
                               Duyệt
                             </button>
@@ -7660,7 +7660,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                                 });
                               }}
                               // allow-badge-border
-                              className="px-2.5 py-1.5 rounded-none bg-rose-50 active:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs"
+                              className="px-2.5 py-1.5 rounded-lg bg-rose-50 active:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs"
                             >
                               Từ chối
                             </button>
@@ -7728,7 +7728,7 @@ export const ProjectCostPlanPage: React.FC = () => {
 
                                   triggerToast('Đã tiếp nhận xử lý chuyển khoản!', 'info');
                                 }}
-                                className="px-2.5 py-1.5 rounded-none bg-amber-600 active:bg-amber-700 text-white font-bold text-xs"
+                                className="px-2.5 py-1.5 rounded-lg bg-amber-600 active:bg-amber-700 text-white font-bold text-xs"
                               >
                                 Tiếp nhận
                               </button>
@@ -7746,7 +7746,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                                   note: ''
                                 });
                               }}
-                              className="px-3 py-1.5 rounded-none bg-purple-600 active:bg-purple-700 text-white font-bold text-xs shadow-xs"
+                              className="px-3 py-1.5 rounded-lg bg-purple-600 active:bg-purple-700 text-white font-bold text-xs shadow-xs"
                             >
                               Tải UNC
                             </button>
@@ -7766,7 +7766,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                                 note: ''
                               });
                             }}
-                            className="px-3.5 py-1.5 rounded-none bg-emerald-600 active:bg-emerald-700 text-white font-bold text-xs shadow-xs"
+                            className="px-3.5 py-1.5 rounded-lg bg-emerald-600 active:bg-emerald-700 text-white font-bold text-xs shadow-xs"
                           >
                             Xác nhận nhận tiền
                           </button>
@@ -7786,7 +7786,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                   type="button"
                   disabled={fundRequestsLoading}
                   onClick={() => fetchFundRequests(fundRequestPage + 1, true)}
-                  className="px-3 py-1.5 border border-primary/40 rounded-none text-xs font-bold text-primary hover:bg-primary/5 transition-colors disabled:opacity-50"
+                  className="px-3 py-1.5 border border-primary/40 rounded-lg text-xs font-bold text-primary hover:bg-primary/5 transition-colors disabled:opacity-50"
                 >
                   {fundRequestsLoading ? 'Đang tải thêm...' : `Xem thêm yêu cầu cũ (Trang ${fundRequestPage + 1})`}
                 </button>
@@ -7795,7 +7795,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setFundRequestListOpen(false)}
-              className="px-4 py-2 border border-slate-300 rounded-none text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="px-4 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
               Đóng
             </button>
@@ -7942,7 +7942,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             <textarea
               required
               rows={3}
-              className="w-full border border-slate-300 rounded-none p-2.5 text-xs focus:ring-1 focus:ring-primary focus:border-primary outline-none"
+              className="w-full border border-slate-300 rounded-lg p-2.5 text-xs focus:ring-1 focus:ring-primary focus:border-primary outline-none"
               placeholder={fundRequestRejectModal.actionType === 'NEED_MORE_INFO' ? 'Nêu rõ tài liệu, hóa đơn hoặc thông tin nhân sự cần bổ sung...' : 'Nhập chi tiết lý do từ chối yêu cầu cấp quỹ...'}
               value={fundRequestRejectModal.reason}
               onChange={(e) => setFundRequestRejectModal(prev => ({ ...prev, reason: e.target.value }))}
@@ -7968,7 +7968,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               id="creator-fund-sig-canvas"
               width={480}
               height={120}
-              className="w-full h-28 border border-dashed border-slate-300 rounded-none bg-white cursor-crosshair touch-none"
+              className="w-full h-28 border border-dashed border-slate-300 rounded-lg bg-white cursor-crosshair touch-none"
               onPointerDown={(e) => {
                 const canvas = e.currentTarget;
                 const ctx = canvas.getContext('2d');
@@ -8003,13 +8003,13 @@ export const ProjectCostPlanPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setFundRequestRejectModal({ isOpen: false, req: null, reason: '', actionType: 'REJECT' })}
-              className="px-3.5 py-1.5 border border-slate-300 rounded-none text-xs font-medium text-slate-600 hover:bg-slate-50"
+              className="px-3.5 py-1.5 border border-slate-300 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-50"
             >
               Hủy
             </button>
             <button
               type="submit"
-              className={`px-3.5 py-1.5 text-white rounded-none text-xs font-bold shadow-xs transition-colors ${
+              className={`px-3.5 py-1.5 text-white rounded-lg text-xs font-bold shadow-xs transition-colors ${
                 fundRequestRejectModal.actionType === 'NEED_MORE_INFO' ? 'bg-cyan-600 hover:bg-cyan-700' : 'bg-rose-600 hover:bg-rose-700'
               }`}
             >
@@ -8175,7 +8175,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               : `Đã duyệt yêu cầu cấp quỹ ${numericAmount.toLocaleString('vi-VN')} đ và chuyển Bộ phận Kế toán!`, 'success');
           }}
         >
-          <div className="bg-slate-50 border border-slate-200 rounded-none p-3 text-xs space-y-1.5">
+          <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs space-y-1.5">
             <div className="flex justify-between">
               <span className="text-slate-500">Người đề nghị:</span>
               <strong className="text-slate-900">{fundRequestApproveModal.req?.creatorName}</strong>
@@ -8220,7 +8220,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                     }));
                   }}
                   searchable={true}
-                  className="w-full border rounded-none p-2.5 text-xs bg-white focus:ring-1 focus:ring-primary focus:border-primary"
+                  className="w-full border rounded-lg p-2.5 text-xs bg-white focus:ring-1 focus:ring-primary focus:border-primary"
                 >
                   <option value="">{isApproverHighest ? '-- Để trống để tất cả Kế toán cùng nhận việc --' : '-- Chọn Kế toán xử lý --'}</option>
                   {engineers
@@ -8256,7 +8256,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             </label>
             <textarea
               rows={2}
-              className="w-full border border-slate-300 rounded-none p-2.5 text-xs focus:ring-1 focus:ring-primary focus:border-primary outline-none"
+              className="w-full border border-slate-300 rounded-lg p-2.5 text-xs focus:ring-1 focus:ring-primary focus:border-primary outline-none"
               placeholder="VD: Đã duyệt, chuyển tiền trước 11h hôm nay..."
               value={fundRequestApproveModal.note}
               onChange={(e) => setFundRequestApproveModal(prev => ({ ...prev, note: e.target.value }))}
@@ -8282,7 +8282,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               id="creator-fund-sig-canvas"
               width={480}
               height={120}
-              className="w-full h-28 border border-dashed border-slate-300 rounded-none bg-white cursor-crosshair touch-none"
+              className="w-full h-28 border border-dashed border-slate-300 rounded-lg bg-white cursor-crosshair touch-none"
               onPointerDown={(e) => {
                 const canvas = e.currentTarget;
                 const ctx = canvas.getContext('2d');
@@ -8317,13 +8317,13 @@ export const ProjectCostPlanPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setFundRequestApproveModal({ isOpen: false, req: null, selectedAccountantId: '', selectedAccountantName: '', note: '' })}
-              className="px-3.5 py-1.5 border border-slate-300 rounded-none text-xs font-medium text-slate-600 hover:bg-slate-50"
+              className="px-3.5 py-1.5 border border-slate-300 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-50"
             >
               Hủy
             </button>
             <button
               type="submit"
-              className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-none text-xs font-bold shadow-xs transition-colors"
+              className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-xs transition-colors"
             >
               Phê duyệt & Chuyển Kế toán
             </button>
@@ -8509,7 +8509,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             setFundRequestConfirmModal({ isOpen: false, req: null, receiptStatus: 'FULL', actualReceivedAmount: '', note: '' });
           }}
         >
-          <div className="bg-slate-50 border border-slate-200 rounded-none p-3 text-xs space-y-1">
+          <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs space-y-1">
             <div className="flex justify-between">
               <span className="text-slate-500">Mục đích cấp quỹ:</span>
               <strong className="text-slate-800">{fundRequestConfirmModal.req?.purpose}</strong>
@@ -8530,7 +8530,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setFundRequestConfirmModal(prev => ({ ...prev, receiptStatus: 'FULL' }))}
-                className={`p-2.5 rounded-none border text-xs font-bold text-center transition-all ${
+                className={`p-2.5 rounded-lg border text-xs font-bold text-center transition-all ${
                   fundRequestConfirmModal.receiptStatus === 'FULL'
                     ? 'border-emerald-500 bg-emerald-50 text-emerald-800 ring-2 ring-emerald-400/30'
                     : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -8541,7 +8541,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setFundRequestConfirmModal(prev => ({ ...prev, receiptStatus: 'PARTIAL' }))}
-                className={`p-2.5 rounded-none border text-xs font-bold text-center transition-all ${
+                className={`p-2.5 rounded-lg border text-xs font-bold text-center transition-all ${
                   fundRequestConfirmModal.receiptStatus === 'PARTIAL'
                     ? 'border-amber-500 bg-amber-50 text-amber-800 ring-2 ring-amber-400/30'
                     : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -8552,7 +8552,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setFundRequestConfirmModal(prev => ({ ...prev, receiptStatus: 'NOT_RECEIVED' }))}
-                className={`p-2.5 rounded-none border text-xs font-bold text-center transition-all ${
+                className={`p-2.5 rounded-lg border text-xs font-bold text-center transition-all ${
                   fundRequestConfirmModal.receiptStatus === 'NOT_RECEIVED'
                     ? 'border-rose-500 bg-rose-50 text-rose-800 ring-2 ring-rose-400/30'
                     : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -8583,7 +8583,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                   type="text"
                   inputMode="numeric"
                   required
-                  className="w-full border border-slate-300 rounded-none p-2.5 pr-8 text-xs font-bold text-slate-800 focus:ring-1 focus:ring-primary focus:border-primary outline-none"
+                  className="w-full border border-slate-300 rounded-lg p-2.5 pr-8 text-xs font-bold text-slate-800 focus:ring-1 focus:ring-primary focus:border-primary outline-none"
                   placeholder="Nhập số tiền thực tế nhận được..."
                   value={fundRequestConfirmModal.actualReceivedAmount}
                   onChange={e => {
@@ -8615,7 +8615,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             </label>
             <textarea
               rows={2}
-              className="w-full border border-slate-300 rounded-none p-2.5 text-xs focus:ring-1 focus:ring-primary focus:border-primary outline-none"
+              className="w-full border border-slate-300 rounded-lg p-2.5 text-xs focus:ring-1 focus:ring-primary focus:border-primary outline-none"
               placeholder={
                 fundRequestConfirmModal.receiptStatus === 'FULL'
                   ? 'VD: Đã nhận đủ tiền lúc 10:15 qua tài khoản VCB...'
@@ -8645,7 +8645,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               id="creator-fund-sig-canvas"
               width={480}
               height={120}
-              className="w-full h-28 border border-dashed border-slate-300 rounded-none bg-white cursor-crosshair touch-none"
+              className="w-full h-28 border border-dashed border-slate-300 rounded-lg bg-white cursor-crosshair touch-none"
               onPointerDown={(e) => {
                 const canvas = e.currentTarget;
                 const ctx = canvas.getContext('2d');
@@ -8680,13 +8680,13 @@ export const ProjectCostPlanPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setFundRequestConfirmModal({ isOpen: false, req: null, receiptStatus: 'FULL', actualReceivedAmount: '', note: '' })}
-              className="px-3.5 py-1.5 border border-slate-300 rounded-none text-xs font-medium text-slate-600 hover:bg-slate-50"
+              className="px-3.5 py-1.5 border border-slate-300 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-50"
             >
               Hủy
             </button>
             <button
               type="submit"
-              className={`px-4 py-1.5 text-white rounded-none text-xs font-bold shadow-xs transition-colors ${
+              className={`px-4 py-1.5 text-white rounded-lg text-xs font-bold shadow-xs transition-colors ${
                 fundRequestConfirmModal.receiptStatus === 'FULL'
                   ? 'bg-emerald-600 hover:bg-emerald-700'
                   : fundRequestConfirmModal.receiptStatus === 'PARTIAL'
@@ -8836,7 +8836,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             triggerToast('Đã ghi nhận chuyển khoản và gửi thông báo xác nhận!', 'success');
           }}
         >
-          <div className="text-xs text-slate-600 bg-slate-50 p-3 rounded-none border border-slate-200 space-y-1">
+          <div className="text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1">
             <div className="flex justify-between">
               <span>Người nhận:</span>
               <strong className="text-slate-900">{fundRequestTransferModal.req?.creatorName}</strong>
@@ -8873,7 +8873,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                   type="text"
                   inputMode="numeric"
                   required
-                  className="w-full border border-slate-300 rounded-none p-2 pr-8 text-xs font-bold text-slate-800 focus:ring-1 focus:ring-primary focus:border-primary outline-none"
+                  className="w-full border border-slate-300 rounded-lg p-2 pr-8 text-xs font-bold text-slate-800 focus:ring-1 focus:ring-primary focus:border-primary outline-none"
                   placeholder="Nhập số tiền..."
                   value={fundRequestTransferModal.actualAmount}
                   onChange={e => {
@@ -8904,7 +8904,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               <input
                 type="date"
                 required
-                className="w-full border border-slate-300 rounded-none p-2 text-xs focus:ring-1 focus:ring-primary focus:border-primary outline-none"
+                className="w-full border border-slate-300 rounded-lg p-2 text-xs focus:ring-1 focus:ring-primary focus:border-primary outline-none"
                 value={fundRequestTransferModal.transferDate}
                 onChange={e => setFundRequestTransferModal(prev => ({ ...prev, transferDate: e.target.value }))}
               />
@@ -8917,7 +8917,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             </label>
             <input
               type="text"
-              className="w-full border border-slate-300 rounded-none p-2 text-xs focus:ring-1 focus:ring-primary focus:border-primary outline-none"
+              className="w-full border border-slate-300 rounded-lg p-2 text-xs focus:ring-1 focus:ring-primary focus:border-primary outline-none"
               placeholder="VD: FT2409892348..."
               value={fundRequestTransferModal.txCode}
               onChange={e => setFundRequestTransferModal(prev => ({ ...prev, txCode: e.target.value }))}
@@ -8945,7 +8945,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             </label>
             <textarea
               rows={2}
-              className="w-full border border-slate-300 rounded-none p-2 text-xs focus:ring-1 focus:ring-primary focus:border-primary outline-none"
+              className="w-full border border-slate-300 rounded-lg p-2 text-xs focus:ring-1 focus:ring-primary focus:border-primary outline-none"
               placeholder="VD: Đã chuyển qua Vietcombank vào TK cá nhân..."
               value={fundRequestTransferModal.note}
               onChange={(e) => setFundRequestTransferModal(prev => ({ ...prev, note: e.target.value }))}
@@ -8971,7 +8971,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               id="creator-fund-sig-canvas"
               width={480}
               height={120}
-              className="w-full h-28 border border-dashed border-slate-300 rounded-none bg-white cursor-crosshair touch-none"
+              className="w-full h-28 border border-dashed border-slate-300 rounded-lg bg-white cursor-crosshair touch-none"
               onPointerDown={(e) => {
                 const canvas = e.currentTarget;
                 const ctx = canvas.getContext('2d');
@@ -9006,13 +9006,13 @@ export const ProjectCostPlanPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setFundRequestTransferModal({ isOpen: false, req: null, actualAmount: '', transferDate: new Date().toISOString().split('T')[0], txCode: '', docUrl: '', note: '' })}
-              className="px-3.5 py-1.5 border border-slate-300 rounded-none text-xs font-medium text-slate-600 hover:bg-slate-50"
+              className="px-3.5 py-1.5 border border-slate-300 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-50"
             >
               Hủy
             </button>
             <button
               type="submit"
-              className="px-4 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-none text-xs font-bold shadow-xs transition-colors"
+              className="px-4 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-bold shadow-xs transition-colors"
             >
               Xác nhận đã chuyển khoản
             </button>
@@ -9029,7 +9029,7 @@ export const ProjectCostPlanPage: React.FC = () => {
         size="lg"
       >
         <div className="p-4 space-y-4">
-          <div className="bg-slate-50 border border-slate-200 rounded-none p-3 text-xs flex items-center justify-between">
+          <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs flex items-center justify-between">
             <div>
               <span className="text-slate-500 block">Đơn cấp quỹ:</span>
               <strong className="text-slate-900 text-sm">
@@ -9048,7 +9048,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               const hist = (fundRequestHistoryModal.req?.history || []) as any[];
               if (!hist || hist.length === 0) {
                 return (
-                  <div className="p-4 text-center text-xs text-slate-500 italic bg-white border border-dashed rounded-none">
+                  <div className="p-4 text-center text-xs text-slate-500 italic bg-white border border-dashed rounded-lg">
                     Chưa có nhật ký ghi nhận cho yêu cầu này (Đơn được tạo trước phiên bản mới).
                   </div>
                 );
@@ -9078,7 +9078,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                   {hist.map((item, idx) => (
                     <div key={idx} className="relative pl-6">
                       <div /* allow-badge-border */ className="absolute -left-2 top-1 w-3.5 h-3.5 rounded-full bg-primary border-2 border-white shadow-xs" />
-                      <div className="bg-white border border-slate-200 rounded-none p-3 text-xs shadow-2xs space-y-1">
+                      <div className="bg-white border border-slate-200 rounded-lg p-3 text-xs shadow-2xs space-y-1">
                         <div className="flex items-center justify-between font-bold text-slate-800">
                           <span className="text-primary">{formatAuditActionTitle(item.action)}</span>
                           <span className="font-sans tabular-nums text-[11px] text-slate-500 font-normal">
@@ -9089,7 +9089,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                           Thực hiện bởi: <strong>{item.actorName}</strong> {item.actorRole && <span className="text-slate-500">({item.actorRole})</span>}
                         </div>
                         {item.note && (
-                          <div className="text-slate-700 bg-slate-50 rounded-none p-2 mt-1 text-[11px] border border-slate-100">
+                          <div className="text-slate-700 bg-slate-50 rounded-lg p-2 mt-1 text-[11px] border border-slate-100">
                             {item.note}
                           </div>
                         )}
@@ -9117,7 +9117,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setFundRequestHistoryModal({ isOpen: false, req: null })}
-              className="px-4 py-2 border border-slate-300 rounded-none text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="px-4 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
               Đóng
             </button>
@@ -9160,7 +9160,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                     key={st.key}
                     type="button"
                     onClick={() => setExpenseFilterCategory(st.key as any)}
-                    className={`py-2 px-2.5 rounded-none text-xs font-bold border text-center transition-all cursor-pointer ${
+                    className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
                       expenseFilterCategory === st.key
                         ? 'bg-[#002060] text-white border-[#002060] shadow-2xs'
                         : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
@@ -9203,14 +9203,14 @@ export const ProjectCostPlanPage: React.FC = () => {
                   setSearchQuery('');
                   setIsExpenseFilterSheetOpen(false);
                 }}
-                className="flex-1 py-2.5 rounded-none border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
+                className="flex-1 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
               >
                 Xóa bộ lọc
               </button>
               <button
                 type="button"
                 onClick={() => setIsExpenseFilterSheetOpen(false)}
-                className="flex-1 py-2.5 rounded-none bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer"
+                className="flex-1 py-2.5 rounded-lg bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer"
               >
                 Áp dụng
               </button>

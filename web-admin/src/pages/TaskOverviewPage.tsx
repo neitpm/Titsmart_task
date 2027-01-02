@@ -362,7 +362,7 @@ export const TaskOverviewPage: React.FC = () => {
   if (loadError) {
     return (
       <div className="p-6">
-        <div className="bg-white border border-rose-200 rounded-none p-6 text-center space-y-2">
+        <div className="bg-white border border-rose-200 rounded-lg p-6 text-center space-y-2">
           <span className="material-symbols-outlined text-rose-600 text-2xl">error_outline</span>
           <div className="text-sm font-bold text-slate-800">Không thể tải dữ liệu công việc</div>
           <div className="text-xs text-slate-500">{String(loadError)}</div>
