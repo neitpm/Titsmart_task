@@ -4352,8 +4352,8 @@ export const AttendancePage: React.FC = () => {
 
       {/* Chấm công Modal */}
       <Modal isOpen={showCheckInModal} onClose={() => setShowCheckInModal(false)} title="Chấm công" icon="fingerprint" size="md">
-        <div className="space-y-4 py-2">
-          <p className="text-sm text-slate-600">
+        <div className="space-y-2.5">
+          <p className="text-xs text-slate-600">
             Thời gian chấm công: <span className="font-bold text-slate-800">{formatTime(new Date().toISOString())} {formatDate(new Date().toISOString())}</span>
           </p>
 

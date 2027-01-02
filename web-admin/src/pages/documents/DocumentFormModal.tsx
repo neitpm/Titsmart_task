@@ -522,7 +522,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={modalTitle} icon={flow === 'input' ? 'upload_file' : (flow === 'output' ? 'download_for_offline' : 'help_outline')} size="xl" zIndexClass={zIndexClass}>
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <form onSubmit={handleSubmit} className="space-y-2.5 text-xs">
         {useUIStore.getState().modalLayoutMode === 'enterprise' && (
           <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/80">
             <StatusTransitionPill
@@ -554,7 +554,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
         )}
 
         {/* Khối 1: Thông tin chung & Đối tác */}
-        <div className="bg-slate-50/70 p-3 rounded border border-slate-200 space-y-3">
+        <div className="bg-slate-50/70 p-2.5 rounded-lg border border-slate-200 space-y-2.5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1 border-b border-slate-200/80">
             <div className="font-bold text-slate-800 text-[13px] flex items-center gap-1.5">
               <span className="material-symbols-outlined text-primary text-[18px]">badge</span>
@@ -1174,23 +1174,23 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
             ...(!isAutoOrYcmhEdit ? [{ label: 'Địa chỉ', valid: isNonEmptyString(address) }] : []),
           ]);
           return (
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+            <div className="flex items-center justify-end gap-2 pt-2.5 border-t border-slate-200">
               {!docVal.canSubmit && (
                 <span className="text-[11px] text-[#DC2626] mr-auto">{docVal.summaryText}</span>
               )}
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 border border-slate-200 text-slate-600 rounded hover:bg-slate-100 font-semibold cursor-pointer"
+                className="h-8 px-3 border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-100 text-xs font-semibold cursor-pointer"
               >
                 Hủy
               </button>
               <button
                 type="submit"
                 disabled={!docVal.canSubmit || isSubmitting}
-                className="px-5 py-2 bg-primary text-white rounded font-bold hover:bg-primary/90 flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="h-8 px-3 bg-primary text-white rounded-lg text-xs font-semibold hover:bg-primary/90 flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <span className="material-symbols-outlined text-[18px]">save</span>
+                <span className="material-symbols-outlined text-[16px]">save</span>
                 <span>{isSubmitting ? 'Đang lưu...' : 'Lưu hồ sơ'}</span>
               </button>
             </div>

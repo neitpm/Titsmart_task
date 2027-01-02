@@ -964,16 +964,16 @@ export const EmailPage: React.FC = () => {
       {isComposeOpen && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <form onSubmit={handleSendEmail} className="bg-white rounded-md shadow-xl w-full max-w-2xl overflow-hidden border border-slate-200">
-            <div className="px-5 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between">
+            <div className="px-3.5 py-2 bg-white border-b border-slate-200 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="w-1 h-4 bg-[#002060] rounded" />
-                <span className="text-xs font-black text-slate-900 uppercase tracking-wide">Soạn Email mới</span>
+                <span className="text-sm font-bold text-slate-900">Soạn Email mới</span>
               </div>
-              <button type="button" onClick={() => setIsComposeOpen(false)} className="text-slate-500 hover:text-slate-700 cursor-pointer">
-                <span className="material-symbols-outlined text-[18px]">close</span>
+              <button type="button" onClick={() => setIsComposeOpen(false)} className="w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+                <span className="material-symbols-outlined text-[16px]">close</span>
               </button>
             </div>
-            <div className="p-4 space-y-3 text-xs">
+            <div className="p-3 sm:p-3.5 space-y-2.5 text-xs">
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="font-semibold text-slate-700">Người nhận (cách nhau bởi dấu phẩy) *</label>
@@ -1046,16 +1046,16 @@ export const EmailPage: React.FC = () => {
       {isSettingsOpen && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <form onSubmit={handleSaveConfig} className="bg-white rounded-md shadow-xl w-full max-w-md overflow-hidden border border-slate-200">
-            <div className="px-5 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between">
+            <div className="px-3.5 py-2 bg-white border-b border-slate-200 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="w-1 h-4 bg-[#002060] rounded" />
-                <span className="text-xs font-black text-slate-900 uppercase tracking-wide">Cấu hình Gmail</span>
+                <span className="text-sm font-bold text-slate-900">Cấu hình Gmail</span>
               </div>
-              <button type="button" onClick={() => setIsSettingsOpen(false)} className="text-slate-500 hover:text-slate-700 cursor-pointer">
-                <span className="material-symbols-outlined text-[18px]">close</span>
+              <button type="button" onClick={() => setIsSettingsOpen(false)} className="w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+                <span className="material-symbols-outlined text-[16px]">close</span>
               </button>
             </div>
-            <div className="p-4 space-y-3 text-xs">
+            <div className="p-3 sm:p-3.5 space-y-2.5 text-xs">
               <div className="p-2.5 bg-slate-50 border border-slate-200 rounded space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-slate-800">Kết nối nhanh bằng Google (OAuth 2.0)</span>

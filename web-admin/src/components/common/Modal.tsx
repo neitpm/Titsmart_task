@@ -268,8 +268,8 @@ export const Modal: React.FC<ModalProps> = ({
           } border border-slate-200 shadow-lg w-full ${sizeClass} overflow-hidden flex flex-col transition-colors duration-150 font-sans`}
         >
           {/* Modal Header */}
-          <div className="px-5 py-3.5 bg-white border-b border-slate-200 flex justify-between items-center gap-3 select-none shrink-0">
-            <h3 className="font-sans text-[15px] font-bold text-slate-900 tracking-normal flex items-center gap-2 min-w-0 flex-1 truncate pr-2">
+          <div className="px-3.5 py-2 bg-white border-b border-slate-200 flex justify-between items-center gap-2.5 select-none shrink-0">
+            <h3 className="font-sans text-sm font-bold text-slate-900 tracking-normal flex items-center gap-2 min-w-0 flex-1 truncate pr-2">
               {icon && renderModalIcon(icon)}
               <span className="truncate">{title}</span>
             </h3>
@@ -280,19 +280,19 @@ export const Modal: React.FC<ModalProps> = ({
                 onClick={handleCloseClick}
                 title="Đóng"
                 aria-label="Đóng"
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer transition-colors"
+                className="w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer transition-colors"
               >
-                <X size={18} strokeWidth={2} />
+                <X size={16} strokeWidth={2} />
               </button>
             </div>
           </div>
 
           {/* Modal Content */}
-          <div ref={contentRef} className={`${noPadding ? 'p-0' : size === 'full' ? 'p-2 sm:p-5' : 'p-4 sm:p-5'} overflow-y-auto custom-scrollbar flex-1 flex flex-col min-h-0`}>{children}</div>
+          <div ref={contentRef} className={`${noPadding ? 'p-0' : size === 'full' ? 'p-2 sm:p-3' : 'p-3 sm:p-3.5'} overflow-y-auto custom-scrollbar flex-1 flex flex-col min-h-0`}>{children}</div>
 
           {/* Modal Footer */}
           {footer && (
-            <div className="px-5 py-3 bg-slate-50/70 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-3 [&>button:last-child]:bg-primary [&>button:last-child]:hover:opacity-95 [&>button:last-child]:text-white">
+            <div className="px-3.5 py-2 bg-slate-50/70 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] sm:pb-2 [&>button:last-child]:bg-primary [&>button:last-child]:hover:opacity-95 [&>button:last-child]:text-white">
               {footer}
             </div>
           )}
@@ -302,26 +302,26 @@ export const Modal: React.FC<ModalProps> = ({
       {/* Exit confirmation dialog overlay when clicking X */}
       {showExitConfirm && (
         <div data-app-exit="true" className="fixed inset-0 z-[10000000] flex items-center justify-center bg-slate-900/45 p-4 animate-fadeIn">
-          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-xl border border-slate-200 shadow-lg p-5 max-w-sm w-full text-center space-y-4 font-sans">
-            <HelpCircle size={26} strokeWidth={2} className="mx-auto text-slate-500" />
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-xl border border-slate-200 shadow-lg p-4 max-w-sm w-full text-center space-y-3 font-sans">
+            <HelpCircle size={24} strokeWidth={2} className="mx-auto text-slate-500" />
             <div>
-              <h4 className="font-bold text-base text-slate-900">Xác nhận thoát</h4>
+              <h4 className="font-bold text-sm text-slate-900">Xác nhận thoát</h4>
               <p className="text-xs text-slate-500 mt-1">
                 Bạn có chắc chắn muốn thoát? Dữ liệu đang nhập có thể bị mất.
               </p>
             </div>
-            <div className="flex items-center justify-center gap-2.5 pt-2 border-t border-slate-100">
+            <div className="flex items-center justify-center gap-2 pt-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={handleCancelExit}
-                className="h-9 px-4 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 transition-colors duration-150 flex-1 cursor-pointer"
+                className="h-8 px-3 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 transition-colors duration-150 flex-1 cursor-pointer"
               >
                 Hủy
               </button>
               <button
                 type="button"
                 onClick={handleConfirmExit}
-                className="h-9 px-4 rounded-lg bg-primary hover:opacity-95 text-xs font-semibold text-white transition-opacity duration-150 flex-1 cursor-pointer"
+                className="h-8 px-3 rounded-lg bg-primary hover:opacity-95 text-xs font-semibold text-white transition-opacity duration-150 flex-1 cursor-pointer"
               >
                 Đồng ý
               </button>

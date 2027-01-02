@@ -137,11 +137,11 @@ export const SubscriptionPaymentModal: React.FC<SubscriptionPaymentModalProps> =
   return (
     <div className="fixed inset-0 z-[10600] bg-slate-900/45 flex items-center justify-center p-4 font-sans">
       <div className="max-w-xl w-full bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden">
-        <div className="bg-white border-b border-slate-200 px-5 py-3.5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <QrCode size={18} strokeWidth={2} className="text-primary shrink-0" />
+        <div className="bg-white border-b border-slate-200 px-3.5 py-2 flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <QrCode size={16} strokeWidth={2} className="text-primary shrink-0" />
             <div className="min-w-0">
-              <h3 className="text-[15px] font-bold text-slate-900 truncate">Thanh toán Gia hạn Dịch vụ qua VietQR</h3>
+              <h3 className="text-sm font-bold text-slate-900 truncate">Thanh toán Gia hạn Dịch vụ qua VietQR</h3>
               <p className="text-[11px] text-slate-500 truncate">
                 {companyName || 'TITSMART'}
                 {expiryDate ? ` · Hạn hiện tại: ${new Date(expiryDate).toLocaleDateString('vi-VN')}` : ''}
@@ -152,13 +152,13 @@ export const SubscriptionPaymentModal: React.FC<SubscriptionPaymentModalProps> =
             type="button"
             onClick={onClose}
             aria-label="Đóng"
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer shrink-0 transition-colors"
+            className="w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer shrink-0 transition-colors"
           >
-            <X size={18} strokeWidth={2} />
+            <X size={16} strokeWidth={2} />
           </button>
         </div>
 
-        <div className="p-5 space-y-4 text-xs text-slate-700 max-h-[85vh] overflow-y-auto">
+        <div className="p-3 sm:p-3.5 space-y-3 text-xs text-slate-700 max-h-[85vh] overflow-y-auto">
           {/* Chọn kỳ hạn */}
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">

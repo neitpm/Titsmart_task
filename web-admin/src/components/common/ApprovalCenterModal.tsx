@@ -3376,7 +3376,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             className="bg-white rounded-xl border border-slate-200 shadow-lg w-full max-w-md overflow-hidden font-sans"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-white border-b border-slate-200 px-5 py-3.5 flex items-center justify-between gap-2">
+            <div className="bg-white border-b border-slate-200 px-3.5 py-2 flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   PHÊ DUYỆT THANH TOÁN
@@ -3388,12 +3388,12 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               <button
                 type="button"
                 onClick={() => setDetailPaymentItem(null)}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer transition-colors"
+                className="w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer transition-colors"
               >
-                <X size={18} strokeWidth={2} />
+                <X size={16} strokeWidth={2} />
               </button>
             </div>
-            <div className="p-4 sm:p-5 space-y-2.5 text-xs text-slate-700">
+            <div className="p-3 sm:p-3.5 space-y-2.5 text-xs text-slate-700">
               <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 font-semibold text-slate-900">
                 {detailPaymentItem.title}
               </div>
@@ -3458,11 +3458,11 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 );
               })()}
             </div>
-            <div className="bg-slate-50/70 border-t border-slate-200 px-5 py-3 flex items-center justify-end gap-2">
+            <div className="bg-slate-50/70 border-t border-slate-200 px-3.5 py-2 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setDetailPaymentItem(null)}
-                className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
+                className="h-8 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
               >
                 Đóng
               </button>
@@ -3472,7 +3472,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   String(detailPaymentItem.statusLabel || '').toLowerCase().includes('đã chi')) &&
                 (isHighest || hasPermission(user, 'PROCESS_FUND_TRANSFER')) &&
                 detailPaymentItem.raw?.id && (
-                  <label className="h-9 px-3.5 rounded-lg border border-primary bg-white hover:bg-slate-50 text-primary text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                  <label className="h-8 px-3 rounded-lg border border-primary bg-white hover:bg-slate-50 text-primary text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                     <Upload size={14} strokeWidth={1.85} />
                     <span>{isUploadingPaymentSuppUnc ? 'Đang tải...' : 'Bổ sung UNC'}</span>
                     <input

@@ -1103,7 +1103,7 @@ export const CompanyAdminPortalPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <header className="flex items-center justify-between border-b bg-white px-6 py-4">
+      <header className="flex items-center justify-between border-b bg-white px-3.5 py-2 min-h-11">
         <div>
           <div className="text-xs font-bold uppercase tracking-widest text-blue-700">Company Admin Portal</div>
           <h1 className="text-xl font-extrabold">{data?.company.name || 'Cấu hình công ty'}</h1>

@@ -28,12 +28,12 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
 }) => {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title} icon={icon} size="md" requireConfirmOnClose={false} zIndexClass={zIndexClass}>
-      <div className="py-2 text-slate-600 text-sm">{message}</div>
-      <div className="mt-6 pt-4 border-t border-slate-200 flex justify-end gap-2">
+      <div className="py-1.5 text-slate-600 text-xs">{message}</div>
+      <div className="mt-3 pt-2.5 border-t border-slate-200 flex justify-end gap-2">
         <button
           type="button"
           onClick={onClose}
-          className="h-9 px-3.5 border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+          className="h-8 px-3 border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
         >
           {cancelText}
         </button>
@@ -43,7 +43,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             onConfirm();
             onClose();
           }}
-          className={`h-9 px-3.5 text-xs font-semibold rounded-lg text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-opacity cursor-pointer ${
+          className={`h-8 px-3 text-xs font-semibold rounded-lg text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-opacity cursor-pointer ${
             isDestructive
               ? 'bg-rose-600 hover:bg-rose-700'
               : 'bg-primary hover:opacity-95'
