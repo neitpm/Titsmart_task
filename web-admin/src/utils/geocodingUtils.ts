@@ -127,7 +127,7 @@ export async function geocodeAddress(query: string): Promise<GeocodingResult | n
 /**
  * Lấy tọa độ GPS hiện tại của thiết bị qua Geolocation API
  */
-export function getCurrentDeviceLocation(): Promise<{ latitude: number; longitude: number }> {
+export function getCurrentDeviceLocation(): Promise<{ latitude: number; longitude: number; accuracy: number }> {
   return new Promise((resolve, reject) => {
     if (typeof window === 'undefined' || !navigator.geolocation) {
       reject(new Error('Thiết bị hoặc trình duyệt không hỗ trợ định vị GPS.'));
@@ -138,7 +138,8 @@ export function getCurrentDeviceLocation(): Promise<{ latitude: number; longitud
       (pos) => {
         resolve({
           latitude: pos.coords.latitude,
-          longitude: pos.coords.longitude
+          longitude: pos.coords.longitude,
+          accuracy: pos.coords.accuracy
         });
       },
       (err) => {
