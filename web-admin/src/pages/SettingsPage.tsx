@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Camera, ChevronDown, KeyRound, Lock, LogOut, Pencil, Trash2 } from 'lucide-react';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useAuthStore, isSystemAdmin, isDirector, hasPermission } from '../services/authStore';
@@ -311,13 +311,22 @@ export const SettingsPage: React.FC = () => {
   const isAdmin = isCompanyAdmin;
   const canViewLogs = isCompanyAdmin;
 
-  const [activeTab, setActiveTabState] = useState<SettingsTab>(() => {
-    const requestedTab = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tab') : null;
+  const location = useLocation();
+  const resolveTabFromSearch = (search: string): SettingsTab => {
+    const requestedTab = new URLSearchParams(search).get('tab');
     if (!requestedTab) return 'account';
     if (requestedTab in LEGACY_TAB_MAP) return LEGACY_TAB_MAP[requestedTab];
-    if (requestedTab in APP_SETTINGS_TITLES) return requestedTab as AppSettingsTab;
+    if (requestedTab in APP_SETTINGS_TITLES || requestedTab === 'account') return requestedTab as SettingsTab;
     return 'account';
-  });
+  };
+
+  const [activeTab, setActiveTabState] = useState<SettingsTab>(() => resolveTabFromSearch(location.search));
+
+  useEffect(() => {
+    const requestedTab = new URLSearchParams(location.search).get('tab');
+    if (!requestedTab) return;
+    setActiveTabState(resolveTabFromSearch(location.search));
+  }, [location.search]);
 
   const setActiveTab = (next: SettingsTab | string) => {
     if (next in LEGACY_TAB_MAP) {
@@ -1518,7 +1527,7 @@ export const SettingsPage: React.FC = () => {
                       <div className="rounded-xl border border-slate-200 bg-white p-4">
                         <div className="flex flex-wrap items-center justify-between gap-4">
                           <div className="flex items-center gap-3.5 min-w-0">
-                            <div className="w-14 h-14 rounded-xl border border-slate-200 bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center text-primary font-bold text-xl">
+                            <div /* allow-badge-border */ className="w-14 h-14 rounded-full border border-slate-200 bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center text-primary font-bold text-xl">
                               {displayedAvatar ? (
                                 <img src={displayedAvatar} alt="Ảnh đại diện" className="w-full h-full object-cover" />
                               ) : (

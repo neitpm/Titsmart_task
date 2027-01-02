@@ -13,6 +13,7 @@ export interface AttendanceDaySummary {
   duration?: string;
   workLocationType?: 'office' | 'field' | 'remote';
   projectName?: string;
+  stationName?: string;
   shiftName?: string;
   otHours: number;
   isLate?: boolean;
@@ -150,6 +151,7 @@ export function calculateUserMonthlyAttendance({
     let duration: string | undefined = undefined;
     let workLoc: 'office' | 'field' | 'remote' | undefined = undefined;
     let projName: string | undefined = undefined;
+    let stationName: string | undefined = undefined;
     let shiftName: string | undefined = undefined;
     let otHours = 0;
     let isLate = false;
@@ -163,6 +165,7 @@ export function calculateUserMonthlyAttendance({
       checkOutTime = firstLog.checkOutTime;
       workLoc = firstLog.workLocationType || 'office';
       projName = firstLog.projectName;
+      stationName = firstLog.stationName || undefined;
       shiftName = firstLog.shiftName;
       notes = firstLog.notes;
 
@@ -259,6 +262,7 @@ export function calculateUserMonthlyAttendance({
       duration,
       workLocationType: workLoc,
       projectName: projName,
+      stationName,
       shiftName,
       otHours,
       isLate,

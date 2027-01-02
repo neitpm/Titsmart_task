@@ -31,6 +31,13 @@ import { isNotificationForUser } from '../components/common/NotificationBell';
 import { PullToRefresh } from '../components/common/PullToRefresh';
 import { CustomSelect } from '../components/common/CustomSelect';
 import { useUIStore } from '../services/uiStore';
+import { api } from '../services/apiSupabase';
+import {
+  ProjectStationsEditor,
+  StationDraft,
+  toStationDraft,
+  validateStationDrafts,
+} from '../components/projects/ProjectStationsEditor';
 import { geocodeAddress, getCurrentDeviceLocation, parseCoordinateInput } from '../utils/geocodingUtils';
 import { useTableColumnResize } from '../services/useTableColumnResize';
 import { RowActionMenu } from '../components/common/RowActionMenu';
@@ -220,6 +227,7 @@ export const ProjectManagementPage: React.FC = () => {
   const [newProjLatitude, setNewProjLatitude] = useState<string>('');
   const [newProjLongitude, setNewProjLongitude] = useState<string>('');
   const [newProjRadiusMeters, setNewProjRadiusMeters] = useState<number>(500);
+  const [newProjStations, setNewProjStations] = useState<StationDraft[]>([]);
   const [isGeocodingNew, setIsGeocodingNew] = useState(false);
   const [newProjClient, setNewProjClient] = useState('');
   const [newProjCategory, setNewProjCategory] = useState('');
@@ -788,6 +796,12 @@ export const ProjectManagementPage: React.FC = () => {
       return;
     }
 
+    const stationCheck = validateStationDrafts(newProjStations);
+    if (stationCheck.error !== null) {
+      triggerToast(stationCheck.error, 'warning');
+      return;
+    }
+
     setLoading(true);
     setLoadingMessage('Đang tạo dự án...');
     try {
@@ -807,6 +821,7 @@ export const ProjectManagementPage: React.FC = () => {
         latitude: coords.latitude,
         longitude: coords.longitude,
         radiusMeters: newProjRadiusMeters > 0 ? newProjRadiusMeters : 500,
+        stations: stationCheck.stations,
       category: newProjCategory.trim() || undefined,
       priority: newProjPriority || 'normal',
       notes: newProjNotes.trim() || undefined,
@@ -1091,6 +1106,7 @@ export const ProjectManagementPage: React.FC = () => {
     setNewProjLatitude('');
     setNewProjLongitude('');
     setNewProjRadiusMeters(500);
+    setNewProjStations([]);
     setNewProjClient('');
     setNewProjCategory('');
     setNewProjNotes('');
@@ -1106,6 +1122,31 @@ export const ProjectManagementPage: React.FC = () => {
   const [editProjLatitude, setEditProjLatitude] = useState<string>('');
   const [editProjLongitude, setEditProjLongitude] = useState<string>('');
   const [editProjRadiusMeters, setEditProjRadiusMeters] = useState<number>(500);
+  const [editProjStations, setEditProjStations] = useState<StationDraft[]>([]);
+  const [editStationsStatus, setEditStationsStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+
+  const projectToEditId = projectToEdit?.id;
+  useEffect(() => {
+    if (!projectToEditId) return;
+    let isStale = false;
+    setEditProjStations([]);
+    setEditStationsStatus('loading');
+    api.projects
+      .getStations(projectToEditId)
+      .then((list) => {
+        if (isStale) return;
+        setEditProjStations(list.map(toStationDraft));
+        setEditStationsStatus('ready');
+      })
+      .catch((err) => {
+        console.warn('[Projects] Không tải được danh sách trạm:', err);
+        if (!isStale) setEditStationsStatus('error');
+      });
+    return () => {
+      isStale = true;
+    };
+  }, [projectToEditId]);
+
   const [isGeocodingEdit, setIsGeocodingEdit] = useState(false);
   const [editProjClient, setEditProjClient] = useState('');
   const [editProjCategory, setEditProjCategory] = useState('');
@@ -1188,6 +1229,12 @@ export const ProjectManagementPage: React.FC = () => {
     if (!projectToEdit) return;
     if (!editProjName.trim()) return;
 
+    const stationCheck = validateStationDrafts(editProjStations);
+    if (stationCheck.error !== null) {
+      triggerToast(stationCheck.error, 'warning');
+      return;
+    }
+
     setLoading(true);
     setLoadingMessage('Đang cập nhật dự án...');
     try {
@@ -1205,6 +1252,7 @@ export const ProjectManagementPage: React.FC = () => {
         latitude: coords.latitude,
         longitude: coords.longitude,
         radiusMeters: editProjRadiusMeters > 0 ? editProjRadiusMeters : 500,
+        stations: editStationsStatus === 'ready' ? stationCheck.stations : undefined,
         client: editProjClient.trim() || undefined,
         category: editProjCategory.trim() || undefined,
         priority: editProjPriority || 'normal',
@@ -1217,7 +1265,11 @@ export const ProjectManagementPage: React.FC = () => {
         updatedAt: new Date().toISOString(),
       };
 
-      await updateProject(projectToEdit.id, payload);
+      const updatedProject = await updateProject(projectToEdit.id, payload);
+      if (!updatedProject) {
+        triggerToast('Không lưu được thay đổi của dự án. Vui lòng thử lại.', 'warning');
+        return;
+      }
 
       // Update engineer project codes in parallel only if changed
       const projCodeUpper = (projectToEdit.code || '').trim().toUpperCase();
@@ -1573,6 +1625,7 @@ export const ProjectManagementPage: React.FC = () => {
               setNewProjLatitude('');
               setNewProjLongitude('');
               setNewProjRadiusMeters(500);
+              setNewProjStations([]);
               setNewProjClient('');
               setNewProjCategory('');
               setNewProjPriority('normal');
@@ -1854,6 +1907,7 @@ export const ProjectManagementPage: React.FC = () => {
                   setNewProjLatitude('');
                   setNewProjLongitude('');
                   setNewProjRadiusMeters(500);
+                  setNewProjStations([]);
                   setNewProjClient('');
                   setNewProjCategory('');
                   setNewProjPriority('normal');
@@ -3077,6 +3131,12 @@ export const ProjectManagementPage: React.FC = () => {
               * Tọa độ GPS được hệ thống tự động xác định từ địa chỉ công trình. Nhân sự chấm công trong phạm vi bán kính trên sẽ được tính là đúng vị trí.
             </p>
           </div>
+          <ProjectStationsEditor
+            stations={editProjStations}
+            onChange={setEditProjStations}
+            onToast={triggerToast}
+            status={editStationsStatus}
+          />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block font-bold text-slate-700 mb-1">Chủ đầu tư</label>
@@ -3336,6 +3396,7 @@ export const ProjectManagementPage: React.FC = () => {
               * Tọa độ GPS được hệ thống tự động xác định từ địa chỉ công trình. Nhân sự chấm công trong phạm vi bán kính trên sẽ được tính là đúng vị trí.
             </p>
           </div>
+          <ProjectStationsEditor stations={newProjStations} onChange={setNewProjStations} onToast={triggerToast} />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div><label className="block font-bold text-slate-700 mb-1">Chủ đầu tư</label><input value={newProjClient} onChange={(event) => setNewProjClient(event.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none" /></div>
             <div>
