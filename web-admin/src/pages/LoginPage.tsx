@@ -5,16 +5,33 @@ import { useRealtimeStore } from '../services/realtimeStore';
 import { useUIStore } from '../services/uiStore';
 import { User, Lock, Eye, EyeOff, AlertCircle, CheckCircle2, ArrowRight } from 'lucide-react';
 
+const LAST_USERNAME_KEY = 'titsmart_last_username';
+
+const getInitialRememberMe = (): boolean => {
+  try {
+    return localStorage.getItem('titsmart_remember_me') !== 'false';
+  } catch {
+    return true;
+  }
+};
+
 export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = () => {
   const navigate = useNavigate();
   const login = useAuthStore((state) => state.login);
   const companyName = useUIStore((state) => state.companyName) || 'TITSMART';
   const companySlogan = useUIStore((state) => state.companySlogan) || 'Project Manager';
   const companyLogo = useUIStore((state) => state.companyLogo) || './logo.png';
-  const [username, setUsername] = useState('');
+  const [rememberMe, setRememberMe] = useState<boolean>(getInitialRememberMe);
+  const [username, setUsername] = useState<string>(() => {
+    try {
+      if (getInitialRememberMe()) {
+        return localStorage.getItem(LAST_USERNAME_KEY) || '';
+      }
+    } catch {}
+    return '';
+  });
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -48,9 +65,17 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = () => {
     }
     setLoading(true);
     setTimeout(async () => {
-      const result = await login(username, password);
+      const result = await login(username, password, { rememberMe });
       setLoading(false);
       if (result.ok) {
+        try {
+          localStorage.setItem('titsmart_remember_me', rememberMe ? 'true' : 'false');
+          if (rememberMe) {
+            localStorage.setItem(LAST_USERNAME_KEY, username.trim());
+          } else {
+            localStorage.removeItem(LAST_USERNAME_KEY);
+          }
+        } catch {}
         setIsSuccess(true);
         useRealtimeStore.getState().logActivity('Đăng nhập vào hệ thống', 'Hệ thống');
         setTimeout(() => {
@@ -59,7 +84,7 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = () => {
       } else {
         setError(result.error || 'Đăng nhập thất bại.');
       }
-    }, 600);
+    }, 300);
   };
 
   const copyrightText = `© ${new Date().getFullYear()} ${companyName}${companySlogan ? ` — ${companySlogan}` : ' — Project Manager'}.`;
@@ -120,18 +145,22 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = () => {
         <input
           type="checkbox"
           checked={rememberMe}
-          onChange={(e) => setRememberMe(e.target.checked)}
+          onChange={(e) => {
+            const checked = e.target.checked;
+            setRememberMe(checked);
+            try {
+              localStorage.setItem('titsmart_remember_me', checked ? 'true' : 'false');
+              if (!checked) localStorage.removeItem(LAST_USERNAME_KEY);
+            } catch {}
+          }}
           className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary/20 cursor-pointer"
         />
         <span className="text-[13px] font-medium text-slate-600">Ghi nhớ đăng nhập</span>
       </label>
 
       {error && (
-        <div
-          role="alert"
-          className="rounded-lg bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-[13px] font-medium text-rose-700 flex items-start gap-2.5"
-        >
-          <AlertCircle size={17} strokeWidth={2} className="shrink-0 mt-0.5 text-rose-600" />
+        <div role="alert" className="flex items-start gap-2 text-xs font-medium text-rose-600 py-0.5">
+          <AlertCircle size={15} strokeWidth={2} className="shrink-0 mt-0.5 text-rose-600" />
           <span className="leading-snug">{error}</span>
         </div>
       )}

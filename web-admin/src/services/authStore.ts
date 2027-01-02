@@ -314,12 +314,80 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
   },
 ];
 
-import { hasValidAuthSession, supabase } from '../lib/supabase';
+import {
+  clearSupabaseSessionBackup,
+  hasValidAuthSession,
+  isRememberMePreferenceEnabled,
+  isTransientAuthNetworkError,
+  REMEMBER_ME_STORAGE_KEY,
+  saveSupabaseSessionBackup,
+  supabase,
+} from '../lib/supabase';
 
 const SESSION_KEY = 'titsmart_auth_session';
+const SESSION_ONLY_FLAG = 'titsmart_session_only';
 const AUTH_KEYS = ['titsmart_auth_session', 'auth_user', 'buildcore_auth_user', 'titsmart_user'];
 
-export const saveSession = (user: AuthUser | null) => {
+export const saveSession = (
+  user: AuthUser | null,
+  rememberMe: boolean = isRememberMePreferenceEnabled()
+) => {
+  if (!user) {
+    try {
+      if (typeof window !== 'undefined' && window.electronAPI?.saveSession) {
+        window.electronAPI.saveSession(null);
+      }
+    } catch (_) {}
+    try {
+      if (typeof document !== 'undefined') {
+        document.cookie = 'titsmart_auth_user=; path=/; max-age=0; SameSite=Lax';
+      }
+    } catch (_) {}
+    try {
+      try { localStorage.removeItem('CapacitorStorage.titsmart_auth_user'); } catch (_) {}
+      Preferences.remove({ key: 'titsmart_auth_user' }).catch(() => {});
+      void clearSupabaseSessionBackup();
+    } catch (_) {}
+    AUTH_KEYS.forEach((k) => {
+      try { localStorage.removeItem(k); } catch (_) {}
+      try { sessionStorage.removeItem(k); } catch (_) {}
+    });
+    try { sessionStorage.removeItem(SESSION_ONLY_FLAG); } catch (_) {}
+    return;
+  }
+
+  const json = JSON.stringify(user);
+
+  if (!rememberMe) {
+    try { localStorage.setItem(REMEMBER_ME_STORAGE_KEY, 'false'); } catch (_) {}
+    try { sessionStorage.setItem(SESSION_ONLY_FLAG, '1'); } catch (_) {}
+
+    // Khi bỏ tích Ghi nhớ đăng nhập: chỉ lưu tạm trong sessionStorage, xóa sạch khỏi bộ nhớ lâu dài
+    AUTH_KEYS.forEach((k) => {
+      try { sessionStorage.setItem(k, json); } catch (_) {}
+      try { localStorage.removeItem(k); } catch (_) {}
+    });
+    try {
+      if (typeof window !== 'undefined' && window.electronAPI?.saveSession) {
+        window.electronAPI.saveSession(null);
+      }
+    } catch (_) {}
+    try {
+      if (typeof document !== 'undefined') {
+        document.cookie = 'titsmart_auth_user=; path=/; max-age=0; SameSite=Lax';
+      }
+    } catch (_) {}
+    try {
+      try { localStorage.removeItem('CapacitorStorage.titsmart_auth_user'); } catch (_) {}
+      Preferences.remove({ key: 'titsmart_auth_user' }).catch(() => {});
+      void clearSupabaseSessionBackup();
+    } catch (_) {}
+    return;
+  }
+
+  try { localStorage.setItem(REMEMBER_ME_STORAGE_KEY, 'true'); } catch (_) {}
+  try { sessionStorage.removeItem(SESSION_ONLY_FLAG); } catch (_) {}
+
   // 1. Electron IPC Disk File persistence
   try {
     if (typeof window !== 'undefined' && window.electronAPI?.saveSession) {
@@ -330,47 +398,71 @@ export const saveSession = (user: AuthUser | null) => {
   // 2. Cookie backup persistence
   try {
     if (typeof document !== 'undefined') {
-      if (!user) {
-        document.cookie = 'titsmart_auth_user=; path=/; max-age=0; SameSite=Lax';
-      } else {
-        const encoded = encodeURIComponent(JSON.stringify(user));
-        document.cookie = `titsmart_auth_user=${encoded}; path=/; max-age=31536000; SameSite=Lax`;
-      }
+      const encoded = encodeURIComponent(json);
+      document.cookie = `titsmart_auth_user=${encoded}; path=/; max-age=31536000; SameSite=Lax`;
     }
   } catch (_) {}
 
   // 3. Capacitor Native Preferences persistence (survives Android/iOS app updates)
   try {
-    if (!user) {
-      try { localStorage.removeItem('CapacitorStorage.titsmart_auth_user'); } catch (_) {}
-      Preferences.remove({ key: 'titsmart_auth_user' }).catch(() => {});
-    } else {
-      Preferences.set({ key: 'titsmart_auth_user', value: JSON.stringify(user) }).catch(() => {});
-    }
+    Preferences.set({ key: 'titsmart_auth_user', value: json }).catch(() => {});
   } catch (_) {}
 
   // 4. LocalStorage & SessionStorage multi-key persistence
-  if (!user) {
-    AUTH_KEYS.forEach(k => {
-      try { localStorage.removeItem(k); } catch (_) {}
-      try { sessionStorage.removeItem(k); } catch (_) {}
-    });
-    return;
-  }
-  const json = JSON.stringify(user);
-  AUTH_KEYS.forEach(k => {
+  AUTH_KEYS.forEach((k) => {
     try { localStorage.setItem(k, json); } catch (_) {}
     try { sessionStorage.setItem(k, json); } catch (_) {}
   });
 };
 
 const loadSession = (): AuthUser | null => {
+  const rememberEnabled = isRememberMePreferenceEnabled();
+
+  if (!rememberEnabled) {
+    // Nếu trước đó bỏ chọn "Ghi nhớ đăng nhập": chỉ khôi phục khi còn trong cùng phiên mở trình duyệt (sessionStorage)
+    let hasActiveBrowserSession = false;
+    try {
+      hasActiveBrowserSession = sessionStorage.getItem(SESSION_ONLY_FLAG) === '1';
+    } catch (_) {}
+
+    if (!hasActiveBrowserSession) {
+      AUTH_KEYS.forEach((k) => {
+        try { localStorage.removeItem(k); } catch (_) {}
+      });
+      try {
+        if (typeof document !== 'undefined') {
+          document.cookie = 'titsmart_auth_user=; path=/; max-age=0; SameSite=Lax';
+        }
+      } catch (_) {}
+      try {
+        if (typeof window !== 'undefined' && window.electronAPI?.saveSession) {
+          window.electronAPI.saveSession(null);
+        }
+      } catch (_) {}
+      try { Preferences.remove({ key: 'titsmart_auth_user' }).catch(() => {}); } catch (_) {}
+      return null;
+    }
+
+    for (const k of AUTH_KEYS) {
+      try {
+        const rawSession = sessionStorage.getItem(k);
+        if (rawSession) {
+          const parsed = JSON.parse(rawSession) as AuthUser;
+          if (parsed && (parsed.id || parsed.username || parsed.email)) {
+            return parsed;
+          }
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
   // 1. Check Electron IPC Disk File persistence first
   try {
     if (typeof window !== 'undefined' && window.electronAPI?.loadSessionSync) {
       const electronUser = window.electronAPI.loadSessionSync();
       if (electronUser && (electronUser.id || electronUser.username || electronUser.email)) {
-        saveSession(electronUser);
+        saveSession(electronUser, true);
         return electronUser;
       }
     }
@@ -385,7 +477,7 @@ const loadSession = (): AuthUser | null => {
         if (val) {
           const parsed = JSON.parse(decodeURIComponent(val)) as AuthUser;
           if (parsed && (parsed.id || parsed.username || parsed.email)) {
-            saveSession(parsed);
+            saveSession(parsed, true);
             return parsed;
           }
         }
@@ -400,7 +492,7 @@ const loadSession = (): AuthUser | null => {
       if (rawLocal) {
         const parsed = JSON.parse(rawLocal) as AuthUser;
         if (parsed && (parsed.id || parsed.username || parsed.email)) {
-          saveSession(parsed);
+          saveSession(parsed, true);
           return parsed;
         }
       }
@@ -410,7 +502,7 @@ const loadSession = (): AuthUser | null => {
       if (rawSession) {
         const parsed = JSON.parse(rawSession) as AuthUser;
         if (parsed && (parsed.id || parsed.username || parsed.email)) {
-          saveSession(parsed);
+          saveSession(parsed, true);
           return parsed;
         }
       }
@@ -425,7 +517,11 @@ interface AuthStoreState {
   isLoggingOut: boolean;
   setIsLoggingOut: (val: boolean) => void;
   updateUser: (user: AuthUser) => void;
-  login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  login: (
+    usernameOrEmail: string,
+    password: string,
+    options?: { rememberMe?: boolean }
+  ) => Promise<{ ok: boolean; error?: string }>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<{ ok: boolean; error?: string }>;
@@ -439,7 +535,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
   isLoggingOut: false,
   setIsLoggingOut: (val) => set({ isLoggingOut: val }),
   updateUser: (user) => {
-    saveSession(user);
+    saveSession(user, isRememberMePreferenceEnabled());
     set({ user });
   },
   refreshUser: async () => {
@@ -518,15 +614,19 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
           companyRole: engineerData.company_role || engineerData.companyRole || current.companyRole,
           role: mappedRole,
         };
-        saveSession(updatedUser);
+        saveSession(updatedUser, isRememberMePreferenceEnabled());
         set({ user: updatedUser });
       }
     } catch (e) {
       console.error('Failed to refresh user', e);
     }
   },
-  login: async (usernameOrEmail, password) => {
+  login: async (usernameOrEmail, password, options) => {
     const cleanInput = usernameOrEmail.trim();
+    const rememberMe = options?.rememberMe ?? true;
+    try {
+      localStorage.setItem(REMEMBER_ME_STORAGE_KEY, rememberMe ? 'true' : 'false');
+    } catch {}
 
     // 1. TRA CỨU TÀI KHOẢN TRONG BẢNG ENGINEERS ĐỂ LẤY EMAIL THỰC TẾ
     // Người dùng có thể nhập username (ví dụ: 'admin', 'kst', 'duc.nv') hoặc email trực tiếp
@@ -577,6 +677,22 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       console.warn('Tra cứu engineers trước đăng nhập warning:', err);
       if (!resolvedEmail.includes('@')) {
         resolvedEmail = `${cleanInput}@titsmart.vn`;
+      }
+    }
+
+    // Bắt buộc tên đăng nhập phân biệt chữ hoa / chữ thường trước khi gọi Supabase Auth
+    if (!cleanInput.includes('@')) {
+      if (preEngineer && preEngineer.username && String(preEngineer.username).trim() !== cleanInput) {
+        return {
+          ok: false,
+          error: 'Tên đăng nhập không đúng (lưu ý phân biệt chữ hoa và chữ thường).',
+        };
+      }
+      if (!preEngineer && cleanInput.toLowerCase() === 'admin' && cleanInput !== 'admin') {
+        return {
+          ok: false,
+          error: 'Tên đăng nhập không đúng (lưu ý phân biệt chữ hoa và chữ thường).',
+        };
       }
     }
 
@@ -718,7 +834,12 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
         };
       }
 
-      saveSession(user);
+      if (rememberMe && fbSessionRes?.session) {
+        await saveSupabaseSessionBackup(fbSessionRes.session);
+      } else {
+        await clearSupabaseSessionBackup();
+      }
+      saveSession(user, rememberMe);
       set({ user, isSessionVerified: true });
       try {
         localStorage.removeItem('titsmart_attendance_logs');
@@ -747,8 +868,9 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       import.meta.env.MODE === 'development'
         ? DEMO_ACCOUNTS.find(
             d =>
-              (d.username.toLowerCase() === cleanInput.toLowerCase() ||
-                d.email.toLowerCase() === cleanInput.toLowerCase()) &&
+              (cleanInput.includes('@')
+                ? d.email.toLowerCase() === cleanInput.toLowerCase()
+                : d.username === cleanInput) &&
               d.password === password
           )
         : undefined;
@@ -768,7 +890,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
         platformRole: demo.role === 'admin' ? 'super_admin' : 'user',
       };
 
-      saveSession(user);
+      saveSession(user, rememberMe);
       set({ user, isSessionVerified: false });
       return { ok: true };
     }
@@ -776,18 +898,23 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     if (authError || !authData?.user) {
       console.warn('[Supabase Auth] Login failed with resolved email:', resolvedEmail, authError?.message);
 
+      if (isTransientAuthNetworkError(authError)) {
+        return {
+          ok: false,
+          error: 'Không thể kết nối máy chủ. Vui lòng kiểm tra kết nối mạng và thử lại.',
+        };
+      }
+
       if (preEngineer) {
-        if (authError?.message?.includes('Invalid login credentials')) {
-          return {
-            ok: false,
-            error: 'Mật khẩu không đúng, hoặc tài khoản chưa được đồng bộ xác thực với Supabase Auth. Vui lòng liên hệ Quản trị viên.',
-          };
-        }
+        return {
+          ok: false,
+          error: 'Mật khẩu không đúng. Vui lòng kiểm tra lại.',
+        };
       }
 
       return {
         ok: false,
-        error: authError?.message || 'Tài khoản hoặc mật khẩu không đúng.',
+        error: 'Tên đăng nhập hoặc email không tồn tại.',
       };
     }
 
@@ -818,6 +945,20 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       } catch (e) {
         console.warn('Failed to query engineers table:', e);
       }
+    }
+
+    // Kiểm tra lại phân biệt hoa/thường tên đăng nhập nếu tra cứu trước đăng nhập bị giới hạn RLS
+    if (
+      engineerData &&
+      !cleanInput.includes('@') &&
+      engineerData.username &&
+      String(engineerData.username).trim() !== cleanInput
+    ) {
+      await supabase.auth.signOut().catch(() => {});
+      return {
+        ok: false,
+        error: 'Tên đăng nhập không đúng (lưu ý phân biệt chữ hoa và chữ thường).',
+      };
     }
 
     // Nếu tài khoản bị khóa trong DB nhân sự
@@ -887,7 +1028,12 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       platformRole: engineerData?.platform_role || engineerData?.platformRole || (isSystemAdmin ? 'super_admin' : 'user'),
     };
 
-    saveSession(user);
+    if (rememberMe && sessionRes?.session) {
+      await saveSupabaseSessionBackup(sessionRes.session);
+    } else {
+      await clearSupabaseSessionBackup();
+    }
+    saveSession(user, rememberMe);
     set({ user, isSessionVerified: true });
 
     // Xóa sạch cache người dùng & tenant cũ (cả localStorage lẫn in-memory stores) để tránh nháy dữ liệu Tenant cũ
@@ -1039,24 +1185,29 @@ if (typeof window !== 'undefined') {
 }
 
 // Khôi phục phiên đăng nhập từ Capacitor Native Preferences nếu WebView bị xóa localStorage sau khi cập nhật app
-// Chỉ khôi phục khi Supabase Auth vẫn còn JWT session hợp lệ để tránh bắn request bằng quyền anon
+// Chỉ khôi phục khi bật "Ghi nhớ đăng nhập" và còn phiên JWT hợp lệ (hoặc token khôi phục từ Preferences)
 if (typeof window !== 'undefined' && !useAuthStore.getState().user) {
-  Preferences.get({ key: 'titsmart_auth_user' })
-    .then(async ({ value }) => {
-      if (!value) return;
-      const current = useAuthStore.getState();
-      if (current.user || current.isLoggingOut) return;
-      const validJwt = await hasValidAuthSession();
-      if (!validJwt) {
-        Preferences.remove({ key: 'titsmart_auth_user' }).catch(() => {});
-        saveSession(null);
-        return;
-      }
-      const parsed = JSON.parse(value) as AuthUser;
-      if (parsed && (parsed.id || parsed.username || parsed.email)) {
-        saveSession(parsed);
-        useAuthStore.setState({ user: parsed, isSessionVerified: true });
-      }
-    })
-    .catch(() => {});
+  if (!isRememberMePreferenceEnabled()) {
+    void clearSupabaseSessionBackup();
+    void supabase.auth.signOut().catch(() => {});
+  } else {
+    Preferences.get({ key: 'titsmart_auth_user' })
+      .then(async ({ value }) => {
+        if (!value) return;
+        const current = useAuthStore.getState();
+        if (current.user || current.isLoggingOut) return;
+        const validJwt = await hasValidAuthSession();
+        if (!validJwt) {
+          Preferences.remove({ key: 'titsmart_auth_user' }).catch(() => {});
+          saveSession(null);
+          return;
+        }
+        const parsed = JSON.parse(value) as AuthUser;
+        if (parsed && (parsed.id || parsed.username || parsed.email)) {
+          saveSession(parsed, true);
+          useAuthStore.setState({ user: parsed, isSessionVerified: true });
+        }
+      })
+      .catch(() => {});
+  }
 }

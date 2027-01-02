@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../services/authStore';
 import { useUIStore } from '../services/uiStore';
+import { AlertCircle } from 'lucide-react';
 
 export const LoginPageVariant: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchStyle }) => {
   const navigate = useNavigate();
@@ -9,9 +10,22 @@ export const LoginPageVariant: React.FC<{ onSwitchStyle?: () => void }> = ({ onS
   const companyName = useUIStore((state) => state.companyName) || 'TITSMART';
   const companySlogan = useUIStore((state) => state.companySlogan) || 'HỆ THỐNG QUẢN LÝ CÔNG VIỆC & DỰ ÁN';
   const companyLogo = useUIStore((state) => state.companyLogo) || './logo.png';
-  const [username, setUsername] = useState('');
+  const [remember, setRemember] = useState(() => {
+    try {
+      return localStorage.getItem('titsmart_remember_me') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+  const [username, setUsername] = useState(() => {
+    try {
+      if (localStorage.getItem('titsmart_remember_me') !== 'false') {
+        return localStorage.getItem('titsmart_last_username') || '';
+      }
+    } catch {}
+    return '';
+  });
   const [password, setPassword] = useState('');
-  const [remember, setRemember] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -44,9 +58,17 @@ export const LoginPageVariant: React.FC<{ onSwitchStyle?: () => void }> = ({ onS
       return;
     }
     setLoading(true);
-    const result = await login(username, password);
+    const result = await login(username, password, { rememberMe: remember });
     setLoading(false);
     if (result.ok) {
+      try {
+        localStorage.setItem('titsmart_remember_me', remember ? 'true' : 'false');
+        if (remember) {
+          localStorage.setItem('titsmart_last_username', username.trim());
+        } else {
+          localStorage.removeItem('titsmart_last_username');
+        }
+      } catch {}
       navigate('/', { replace: true });
     } else {
       setError(result.error || 'Đăng nhập thất bại.');
@@ -131,9 +153,9 @@ export const LoginPageVariant: React.FC<{ onSwitchStyle?: () => void }> = ({ onS
               </div>
 
               {error && (
-                <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-red-50 border border-red-100 text-red-600 text-[13px] font-bold">
-                  <span className="material-symbols-outlined text-base flex-shrink-0">error</span>
-                  <span>{error}</span>
+                <div role="alert" className="flex items-start gap-2 text-xs font-medium text-rose-600 py-0.5">
+                  <AlertCircle size={15} strokeWidth={2} className="shrink-0 mt-0.5 text-rose-600" />
+                  <span className="leading-snug">{error}</span>
                 </div>
               )}
 
