@@ -373,18 +373,21 @@ async function resilientTaskWrite(
   for (let attempt = 0; attempt < 7; attempt++) {
     const query =
       mode === "insert"
-        ? adminClient.from("tasks").insert(attemptPayload).select().single()
+        ? adminClient.from("tasks").insert(attemptPayload).select().maybeSingle()
         : adminClient
             .from("tasks")
             .update(attemptPayload)
             .eq("id", taskId!)
-            .eq("company_id", companyId)
+            .or(`company_id.eq.${companyId},company_id.is.null`)
             .select()
-            .single();
+            .maybeSingle();
 
     const { data, error } = await query;
     if (!error && data) {
       return data as Record<string, unknown>;
+    }
+    if (!error && !data && mode === "update") {
+      throw new HttpError("Không tìm thấy công việc hoặc dữ liệu không thuộc công ty hiện tại.", 404);
     }
     lastError = error;
     const msg = String(error?.message || "");
@@ -1370,7 +1373,14 @@ serve(async (req: Request) => {
     if (taskMatch && method === "PATCH") {
       const taskId = decodeURIComponent(taskMatch[1]);
       await requireAnyModule(ctx, ["tasks", "projects"]);
-      requireAnyPerm(ctx, ["EDIT_TASKS", "UPDATE_TASK_PROGRESS", "ASSIGN_TASKS", "APPROVE_TASKS"]);
+      requireAnyPerm(ctx, [
+        "EDIT_TASKS",
+        "ASSIGN_TASKS",
+        "UPDATE_TASK_PROGRESS",
+        "APPROVE_TASKS",
+        "COMMENT_TASKS",
+        "MANAGE_WORK_PLAN",
+      ]);
 
       const { data: existingTask } = await ctx.adminClient
         .from("tasks")
