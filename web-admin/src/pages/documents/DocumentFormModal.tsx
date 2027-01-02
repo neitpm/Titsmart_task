@@ -1085,12 +1085,23 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
 
         {/* Nút hành động */}
         {(() => {
+          const isAutoOrYcmhEdit = Boolean(
+            documentData &&
+              (/YCMH[-_]/i.test(
+                `${contractNo} ${contractName} ${documentData.contractNo || ''} ${documentData.contractName || ''} ${documentData.notes || ''}`
+              ) ||
+                Boolean(documentData.paymentRefId) ||
+                /đơn hàng|mua hàng|ycmh|tự động/i.test(
+                  `${documentData.subType || ''} ${documentData.notes || ''}`
+                ) ||
+                !isNonEmptyString(documentData.address))
+          );
           const docVal = getMissingFields([
             { label: 'Loại hồ sơ', valid: isNonEmptyString(subType) },
             { label: 'Dự án', valid: isNonEmptyString(projectCode) },
             { label: 'Số hợp đồng / Chứng từ', valid: isNonEmptyString(contractNo) },
             { label: 'Tên đối tác / Đơn vị', valid: isNonEmptyString(partnerName) },
-            { label: 'Địa chỉ', valid: isNonEmptyString(address) },
+            ...(!isAutoOrYcmhEdit ? [{ label: 'Địa chỉ', valid: isNonEmptyString(address) }] : []),
           ]);
           return (
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">

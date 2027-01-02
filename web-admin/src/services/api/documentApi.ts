@@ -1,4 +1,9 @@
-import { supabase } from '../../lib/supabase';
+import {
+  hasValidAuthSession,
+  isAuthPermissionError,
+  recoverOrForceLogoutOnAuthError,
+  supabase,
+} from '../../lib/supabase';
 import { NotificationItem } from '../../types';
 import {
   deleteStorageFiles,
@@ -34,15 +39,28 @@ const parseNotificationMeta = (n: any) => {
 export const documentTracksApi = {
   getDocumentTracks: async () => {
     try {
+      const validJwt = await hasValidAuthSession();
+      if (!validJwt) return [];
+
       const companyId = getCurrentCompanyId();
-      let query = supabase
-        .from('document_tracks')
-        .select('*')
-        .order('created_at', { ascending: false });
-      if (companyId) {
-        query = query.eq('company_id', companyId);
+      const buildQuery = () => {
+        let query = supabase
+          .from('document_tracks')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (companyId) {
+          query = query.eq('company_id', companyId);
+        }
+        return query;
+      };
+
+      let { data, error } = await buildQuery();
+      if (error && isAuthPermissionError(error)) {
+        const recovered = await recoverOrForceLogoutOnAuthError(error);
+        if (recovered) {
+          ({ data, error } = await buildQuery());
+        }
       }
-      const { data, error } = await query;
       if (error) return [];
 
       return (data || []).map((row: any) => {
@@ -280,7 +298,21 @@ export const documentTracksApi = {
       payload.project_id = data.projectId;
     }
 
-    const result = await tryInsert(payload);
+    let result = await tryInsert(payload);
+
+    if (result.error && isAuthPermissionError(result.error)) {
+      const recovered = await recoverOrForceLogoutOnAuthError(result.error);
+      if (recovered) {
+        result = await tryInsert(payload);
+      }
+      if (result.error && isAuthPermissionError(result.error)) {
+        throw new Error(
+          recovered
+            ? 'Bạn chưa được cấp quyền Tạo mới hồ sơ (CREATE_DOCUMENTS).'
+            : 'Phiên xác thực đã hết hạn. Vui lòng đăng nhập lại để lưu hồ sơ.'
+        );
+      }
+    }
 
     if (result.error) {
       console.error('[DocumentTrack] Insert failed in Supabase:', result.error);
@@ -460,7 +492,21 @@ export const documentTracksApi = {
       return { data: res, error };
     };
 
-    const result = await tryUpdate(fullPayload);
+    let result = await tryUpdate(fullPayload);
+
+    if (result.error && isAuthPermissionError(result.error)) {
+      const recovered = await recoverOrForceLogoutOnAuthError(result.error);
+      if (recovered) {
+        result = await tryUpdate(fullPayload);
+      }
+      if (result.error && isAuthPermissionError(result.error)) {
+        throw new Error(
+          recovered
+            ? 'Bạn chưa được cấp quyền Sửa hồ sơ (EDIT_DOCUMENTS).'
+            : 'Phiên xác thực đã hết hạn. Vui lòng đăng nhập lại để lưu dữ liệu.'
+        );
+      }
+    }
 
     if (result.error) {
       console.error('[DocumentTrack] update failed in Supabase:', result.error);
@@ -509,9 +555,23 @@ export const documentTracksApi = {
       console.warn('[Storage] Cảnh báo lỗi dọn dẹp file theo dõi hồ sơ:', stErr);
     }
 
-    try {
-      await supabase.from('document_tracks').delete().eq('id', id);
-    } catch {}
+    let { error: deleteErr } = await supabase.from('document_tracks').delete().eq('id', id);
+    if (deleteErr && isAuthPermissionError(deleteErr)) {
+      const recovered = await recoverOrForceLogoutOnAuthError(deleteErr);
+      if (recovered) {
+        ({ error: deleteErr } = await supabase.from('document_tracks').delete().eq('id', id));
+      }
+      if (deleteErr && isAuthPermissionError(deleteErr)) {
+        throw new Error(
+          recovered
+            ? 'Bạn chưa được cấp quyền Xóa hồ sơ (DELETE_DOCUMENTS).'
+            : 'Phiên xác thực đã hết hạn. Vui lòng đăng nhập lại để xóa hồ sơ.'
+        );
+      }
+    }
+    if (deleteErr) {
+      throw new Error(deleteErr.message || 'Không thể xóa hồ sơ khỏi cơ sở dữ liệu');
+    }
     return { success: true };
   },
 };

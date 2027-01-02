@@ -33,6 +33,7 @@ export const DocumentTrackingPage: React.FC = () => {
   const addDocumentTrack = useRealtimeStore(s => s.addDocumentTrack);
   const updateDocumentTrack = useRealtimeStore(s => s.updateDocumentTrack);
   const deleteDocumentTrack = useRealtimeStore(s => s.deleteDocumentTrack);
+  const fetchDocumentTracks = useRealtimeStore(s => s.fetchDocumentTracks);
   const fetchAccounting = useRealtimeStore(s => s.fetchAccounting);
   const logActivity = useRealtimeStore(s => s.logActivity);
 
@@ -43,8 +44,23 @@ export const DocumentTrackingPage: React.FC = () => {
   const outletContext = useOutletContext<any>();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Phân quyền tài chính / hồ sơ
-  const isAllowedToManage = hasPermission(user, 'MANAGE_DOCUMENTS') || hasPermission(user, 'CREATE_DOCUMENTS') || isDirector(user) || isSystemAdmin(user);
+  // Phân quyền tài chính / hồ sơ đồng bộ chặt với RLS DB
+  const canCreateDocs =
+    hasPermission(user, 'CREATE_DOCUMENTS') ||
+    hasPermission(user, 'MANAGE_DOCUMENTS') ||
+    isDirector(user) ||
+    isSystemAdmin(user);
+  const canEditDocs =
+    hasPermission(user, 'EDIT_DOCUMENTS') ||
+    hasPermission(user, 'MANAGE_DOCUMENTS') ||
+    isDirector(user) ||
+    isSystemAdmin(user);
+  const canDeleteDocs =
+    hasPermission(user, 'DELETE_DOCUMENTS') ||
+    hasPermission(user, 'MANAGE_DOCUMENTS') ||
+    isDirector(user) ||
+    isSystemAdmin(user);
+  const isAllowedToManage = canCreateDocs || canEditDocs || canDeleteDocs;
 
   // Xác định dự án hiện tại (nếu ở trong trang chi tiết dự án)
   const resolvedProjectCode = useMemo(() => {
@@ -54,6 +70,11 @@ export const DocumentTrackingPage: React.FC = () => {
   }, [projectId, projects]);
 
   const isLockedProject = Boolean(resolvedProjectCode);
+
+  // Luôn tải danh sách hồ sơ mới nhất từ DB khi mở/F5 trang (tránh kẹt cache localStorage cũ)
+  useEffect(() => {
+    void fetchDocumentTracks();
+  }, [fetchDocumentTracks, resolvedProjectCode]);
   const [showAddDocMenu, setShowAddDocMenu] = useState(false);
   const [showMobileAddDocMenu, setShowMobileAddDocMenu] = useState(false);
   const addDocMenuRef = useRef<HTMLDivElement>(null);
@@ -213,12 +234,20 @@ export const DocumentTrackingPage: React.FC = () => {
 
   // Handlers mở modal tạo mới
   const handleOpenNew = (flow: DocumentFlow) => {
+    if (!canCreateDocs) {
+      triggerToast('Bạn chưa được cấp quyền Tạo mới hồ sơ (CREATE_DOCUMENTS).', 'warning');
+      return;
+    }
     setModalFlow(flow);
     setEditingDoc(null);
     setIsModalOpen(true);
   };
 
   const handleEditDoc = (doc: DocumentTrack) => {
+    if (!canEditDocs) {
+      triggerToast('Bạn chưa được cấp quyền Sửa hồ sơ (EDIT_DOCUMENTS).', 'warning');
+      return;
+    }
     const flow = resolveDocumentFlow(doc);
     setModalFlow(flow);
     setEditingDoc(doc);
@@ -226,6 +255,10 @@ export const DocumentTrackingPage: React.FC = () => {
   };
 
   const handleClassifyDoc = (doc: DocumentTrack, targetFlow: 'input' | 'output') => {
+    if (!canEditDocs) {
+      triggerToast('Bạn chưa được cấp quyền Sửa hồ sơ (EDIT_DOCUMENTS).', 'warning');
+      return;
+    }
     setClassificationReason('Phân loại lại hồ sơ lịch sử');
     setClassificationDialog({ doc, targetFlow });
   };
@@ -263,6 +296,10 @@ export const DocumentTrackingPage: React.FC = () => {
 
   const handleUpdateFromDetail = async (updatedData: Partial<DocumentTrack>, versionReason?: string) => {
     if (!selectedDetailDoc) return;
+    if (!canEditDocs) {
+      triggerToast('Bạn chưa được cấp quyền Sửa hồ sơ (EDIT_DOCUMENTS).', 'warning');
+      throw new Error('Bạn chưa được cấp quyền Sửa hồ sơ (EDIT_DOCUMENTS).');
+    }
     await updateDocumentTrack(selectedDetailDoc.id, updatedData);
     // Cập nhật state detail hiện tại để modal render mượt mà
     setSelectedDetailDoc(prev => prev ? ({ ...prev, ...updatedData }) : null);
@@ -270,6 +307,10 @@ export const DocumentTrackingPage: React.FC = () => {
   };
 
   const handleDeleteDoc = (doc: DocumentTrack) => {
+    if (!canDeleteDocs) {
+      triggerToast('Bạn chưa được cấp quyền Xóa hồ sơ (DELETE_DOCUMENTS).', 'warning');
+      return;
+    }
     setConfirmConfig({
       isOpen: true,
       title: 'Xóa hồ sơ',
@@ -292,10 +333,20 @@ export const DocumentTrackingPage: React.FC = () => {
 
   const handleSaveDoc = async (data: Partial<DocumentTrack>) => {
     if (editingDoc) {
+      if (!canEditDocs) {
+        const msg = 'Bạn chưa được cấp quyền Sửa hồ sơ (EDIT_DOCUMENTS).';
+        triggerToast(msg, 'warning');
+        throw new Error(msg);
+      }
       await updateDocumentTrack(editingDoc.id, data);
       logActivity(`Cập nhật hồ sơ: ${data.contractNo || editingDoc.contractNo}`, data.projectCode || 'COMPANY');
       triggerToast('Đã cập nhật hồ sơ thành công!', 'success');
     } else {
+      if (!canCreateDocs) {
+        const msg = 'Bạn chưa được cấp quyền Tạo mới hồ sơ (CREATE_DOCUMENTS).';
+        triggerToast(msg, 'warning');
+        throw new Error(msg);
+      }
       await addDocumentTrack(data as any);
       logActivity(`Tạo hồ sơ mới: ${data.contractNo || data.contractName}`, data.projectCode || 'COMPANY');
       triggerToast('Đã thêm hồ sơ mới thành công!', 'success');
@@ -417,7 +468,7 @@ export const DocumentTrackingPage: React.FC = () => {
           onExportWord={handleExportCurrentExcel}
         />
 
-        {isAllowedToManage && (
+        {canCreateDocs && (
           <div className={`relative shrink-0 ${wrapperPaddingClass} no-drag-region electron-no-drag`} ref={addDocMenuRef}>
             <button
               type="button"
@@ -656,7 +707,7 @@ export const DocumentTrackingPage: React.FC = () => {
           />
 
           {/* 4. Add Document Button (Icon + Chevron) */}
-          {isAllowedToManage && (
+          {canCreateDocs && (
             <div className="relative shrink-0" ref={mobileAddDocMenuRef}>
               <button
                 type="button"
@@ -723,7 +774,7 @@ export const DocumentTrackingPage: React.FC = () => {
 
       {/* 3. NỘI DUNG – hiển thị theo tab từ sidebar hoặc overview */}
       {activeMainTab === 'overview' ? (
-        <PullToRefresh onRefresh={async () => { await fetchAccounting(); }} className="flex-1 overflow-y-auto">
+        <PullToRefresh onRefresh={async () => { await Promise.all([fetchDocumentTracks(), fetchAccounting(true)]); }} className="flex-1 overflow-y-auto">
           <div className="p-0">
             <DocumentOverviewTab
               inputDocs={inputDocs}
@@ -812,7 +863,7 @@ export const DocumentTrackingPage: React.FC = () => {
           onExportWord={handleExportCurrentExcel}
         />
 
-        {isAllowedToManage && (
+        {canCreateDocs && (
           <div className={`relative shrink-0 ${wrapperPaddingClass} no-drag-region electron-no-drag`} ref={addDocMenuRef}>
             <button
               type="button"

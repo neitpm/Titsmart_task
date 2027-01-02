@@ -212,9 +212,10 @@ export async function hasValidAuthSession(): Promise<boolean> {
 
 export function isAuthPermissionError(err: any): boolean {
   if (!err) return false;
-  const code = String(err?.code || '').toUpperCase();
-  const status = Number(err?.status || err?.statusCode || 0);
-  const msg = String(err?.message || '');
+  const target = err?.error || err;
+  const code = String(target?.code || '').toUpperCase();
+  const status = Number(target?.status || target?.statusCode || 0);
+  const msg = String(target?.message || '');
   return (
     code === '42501' ||
     code === 'PGRST301' ||

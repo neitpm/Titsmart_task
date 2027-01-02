@@ -200,7 +200,15 @@ const filterByProject = (items: any[], codeField: string) => {
     });
   });
 };
-import { hasValidAuthSession, recoverOrForceLogoutOnAuthError, supabase } from '../lib/supabase';
+import { hasValidAuthSession, isAuthPermissionError, recoverOrForceLogoutOnAuthError, supabase } from '../lib/supabase';
+
+const ensureWriteAuthSession = async (): Promise<void> => {
+  const validJwt = await hasValidAuthSession();
+  if (!validJwt) {
+    await recoverOrForceLogoutOnAuthError({ code: '42501', status: 401 });
+    throw new Error('Phiên xác thực đã hết hạn. Vui lòng đăng nhập lại để lưu dữ liệu.');
+  }
+};
 import inventorySeedData from './inventorySeedData.json';
 
 const inventorySeed = inventorySeedData as {
@@ -616,6 +624,7 @@ interface RealtimeStoreState {
   fetchIssues: (projectId?: string) => Promise<void>;
   fetchEngineers: () => Promise<void>;
   fetchActivityLogs: () => Promise<void>;
+  fetchDocumentTracks: () => Promise<void>;
   fetchAccounting: (force?: boolean) => Promise<void>;
   fetchFieldLogs: () => Promise<void>;
 
@@ -1077,8 +1086,8 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
       persistTimer = null;
     }
 
-    if (newState.engineers !== undefined) {
-      // Ghi ngay lập tức khi danh sách nhân sự thay đổi để tránh tab khác / F5 đọc phải cache cũ
+    if (newState.engineers !== undefined || newState.documentTracks !== undefined) {
+      // Ghi ngay lập tức khi danh sách nhân sự hoặc hồ sơ thay đổi để tránh F5 đọc phải cache cũ
       flushPersistStorage(true);
     } else {
       persistTimer = setTimeout(() => {
@@ -1103,6 +1112,95 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     }
   };
   const savedState = loadSavedState();
+
+  const mergeAndDiffDocumentTracks = (documentTracks: any[]) => {
+    const currentLocal = get().documentTracks || [];
+    const localMap = new Map(currentLocal.map(d => [d.id, d]));
+
+    const mergedFetched = documentTracks.map(fetched => {
+      const local = localMap.get(fetched.id);
+      if (!local) return fetched;
+      // Merge fetched record with local state, giving priority to fetched data from server
+      return {
+        ...local,
+        ...fetched,
+        // Only fallback to local if fetched value is strictly empty string/undefined
+        contractNo: fetched.contractNo || local.contractNo || '',
+        contractName: fetched.contractName || local.contractName || '',
+        projectCode: fetched.projectCode || local.projectCode || '',
+        company: fetched.company || local.company || '',
+        receiverName: fetched.receiverName || local.receiverName || '',
+        phone: fetched.phone || local.phone || '',
+        address: fetched.address || local.address || '',
+        sendDate: fetched.sendDate || local.sendDate || '',
+        receiveDate: fetched.receiveDate || local.receiveDate || '',
+        dueDate: fetched.dueDate || local.dueDate || '',
+        remindDays: fetched.remindDays ?? local.remindDays ?? 3,
+        docStatus: fetched.docStatus || local.docStatus || 'Chưa ký',
+        paymentStatus: fetched.paymentStatus || local.paymentStatus || 'Chưa thanh toán',
+        contractValue: fetched.contractValue ?? local.contractValue ?? 0,
+        prepayPercent: fetched.prepayPercent ?? local.prepayPercent ?? 0,
+        prepayAmount: fetched.prepayAmount ?? local.prepayAmount ?? 0,
+        isCompleted: fetched.isCompleted !== undefined ? fetched.isCompleted : local.isCompleted,
+        docType: fetched.docType || local.docType || 'Giao',
+        side: fetched.side || local.side || 'Bên trả',
+        fileUrls: (fetched.fileUrls && fetched.fileUrls.length > 0) ? fetched.fileUrls : (local.fileUrls || []),
+        notes: (fetched.notes || local.notes || '').replace(/\[STATUS:[^\]]+\]/g, '').trim(),
+        createdById: fetched.createdById || local.createdById || '',
+        createdByName: fetched.createdByName || local.createdByName || '',
+        updatedBy: fetched.updatedBy || local.updatedBy || '',
+        updatedAt: fetched.updatedAt || local.updatedAt || '',
+      };
+    });
+
+    // Only keep truly pending temporary optimistic items created in the last 15 seconds
+    const fetchedIds = new Set(documentTracks.map(d => d.id));
+    const now = Date.now();
+    const pendingOptimisticDocs = currentLocal.filter(d => {
+      if (fetchedIds.has(d.id)) return false;
+      const isTempId = d.id.startsWith('doc-') || d.id.startsWith('temp-') || d.id.startsWith('local-');
+      if (!isTempId) return false;
+      const idTimestamp = Number(d.id.replace(/\D/g, ''));
+      return Number.isFinite(idTimestamp) && (now - idTimestamp < 15000);
+    });
+
+    const merged = [...mergedFetched, ...pendingOptimisticDocs];
+    const filteredDocs = filterByProject(merged, 'projectCode');
+
+    const isDocEqual =
+      currentLocal.length === filteredDocs.length &&
+      currentLocal.every((doc, i) => {
+        const other = filteredDocs[i];
+        return (
+          Boolean(other) &&
+          doc.id === other.id &&
+          doc.updatedAt === other.updatedAt &&
+          doc.docStatus === other.docStatus &&
+          doc.paymentStatus === other.paymentStatus &&
+          doc.contractNo === other.contractNo &&
+          doc.contractName === other.contractName &&
+          doc.company === other.company &&
+          doc.notes === other.notes &&
+          doc.contractValue === other.contractValue &&
+          doc.prepayAmount === other.prepayAmount &&
+          doc.docType === other.docType &&
+          doc.side === other.side &&
+          doc.isCompleted === other.isCompleted &&
+          (doc.fileUrls?.length || 0) === (other.fileUrls?.length || 0)
+        );
+      });
+
+    const patch: any = {};
+    if (!isDocEqual) {
+      patch.documentTracks = filteredDocs;
+    }
+    const currentNotifs = get().notifications || [];
+    const docDueNotifs = generateDocumentDueNotifications(filteredDocs, currentNotifs);
+    if (docDueNotifs.length > 0) {
+      patch.notifications = [...docDueNotifs, ...currentNotifs];
+    }
+    return patch;
+  };
 
   return {
     lastMutationTime: 0,
@@ -1458,6 +1556,22 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
       }
     },
 
+    fetchDocumentTracks: async () => {
+      try {
+        if (!(await hasValidAuthSession())) return;
+        const documentTracks = await api.accounting.getDocumentTracks();
+        if (!Array.isArray(documentTracks)) return;
+        const patch = mergeAndDiffDocumentTracks(documentTracks);
+        if (Object.keys(patch).length > 0) {
+          set(patch);
+          persistAndNotify(patch);
+        }
+      } catch (e) {
+        console.error('[Accounting] Failed document_tracks', e);
+        void recoverOrForceLogoutOnAuthError(e);
+      }
+    },
+
     fetchAccounting: async (force: boolean = false) => {
         if (!(await hasValidAuthSession())) return;
         const now = Date.now();
@@ -1544,72 +1658,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
       try {
         const documentTracks = await api.accounting.getDocumentTracks();
         if (Array.isArray(documentTracks)) {
-          const currentLocal = get().documentTracks || [];
-          const localMap = new Map(currentLocal.map(d => [d.id, d]));
-          
-          const mergedFetched = documentTracks.map(fetched => {
-            const local = localMap.get(fetched.id);
-            if (!local) return fetched;
-            // Merge fetched record with local state, giving priority to fetched data from server
-            return {
-              ...local,
-              ...fetched,
-              // Only fallback to local if fetched value is strictly empty string/undefined
-              contractNo: fetched.contractNo || local.contractNo || '',
-              contractName: fetched.contractName || local.contractName || '',
-              projectCode: fetched.projectCode || local.projectCode || '',
-              company: fetched.company || local.company || '',
-              receiverName: fetched.receiverName || local.receiverName || '',
-              phone: fetched.phone || local.phone || '',
-              address: fetched.address || local.address || '',
-              sendDate: fetched.sendDate || local.sendDate || '',
-              receiveDate: fetched.receiveDate || local.receiveDate || '',
-              dueDate: fetched.dueDate || local.dueDate || '',
-              remindDays: fetched.remindDays ?? local.remindDays ?? 3,
-              docStatus: fetched.docStatus || local.docStatus || 'Chưa ký',
-              paymentStatus: fetched.paymentStatus || local.paymentStatus || 'Chưa thanh toán',
-              contractValue: fetched.contractValue ?? local.contractValue ?? 0,
-              prepayPercent: fetched.prepayPercent ?? local.prepayPercent ?? 0,
-              prepayAmount: fetched.prepayAmount ?? local.prepayAmount ?? 0,
-              isCompleted: fetched.isCompleted !== undefined ? fetched.isCompleted : local.isCompleted,
-              docType: fetched.docType || local.docType || 'Giao',
-              side: fetched.side || local.side || 'Bên trả',
-              fileUrls: (fetched.fileUrls && fetched.fileUrls.length > 0) ? fetched.fileUrls : (local.fileUrls || []),
-              notes: (fetched.notes || local.notes || '').replace(/\[STATUS:[^\]]+\]/g, '').trim(),
-              createdById: fetched.createdById || local.createdById || '',
-              createdByName: fetched.createdByName || local.createdByName || '',
-              updatedBy: fetched.updatedBy || local.updatedBy || '',
-              updatedAt: fetched.updatedAt || local.updatedAt || '',
-            };
-          });
-
-          // Only keep truly pending temporary optimistic items created in the last 15 seconds
-          const fetchedIds = new Set(documentTracks.map(d => d.id));
-          const now = Date.now();
-          const pendingOptimisticDocs = currentLocal.filter(d => {
-            if (fetchedIds.has(d.id)) return false;
-            const isTempId = d.id.startsWith('doc-') || d.id.startsWith('temp-') || d.id.startsWith('local-');
-            if (!isTempId) return false;
-            const idTimestamp = Number(d.id.replace(/\D/g, ''));
-            return Number.isFinite(idTimestamp) && (now - idTimestamp < 15000);
-          });
-
-          const merged = [...mergedFetched, ...pendingOptimisticDocs];
-          const filteredDocs = filterByProject(merged, 'projectCode');
-          
-          // Check if document tracks actually changed before updating state to avoid re-renders
-          const currentDocs = get().documentTracks || [];
-          const isDocEqual = currentDocs.length === filteredDocs.length && 
-            currentDocs.every((doc, i) => doc.id === filteredDocs[i]?.id && doc.updatedAt === filteredDocs[i]?.updatedAt && doc.docStatus === filteredDocs[i]?.docStatus && doc.paymentStatus === filteredDocs[i]?.paymentStatus);
-
-          if (!isDocEqual) {
-            nextState.documentTracks = filteredDocs;
-          }
-          const currentNotifs = get().notifications || [];
-          const docDueNotifs = generateDocumentDueNotifications(filteredDocs, currentNotifs);
-          if (docDueNotifs.length > 0) {
-            nextState.notifications = [...docDueNotifs, ...currentNotifs];
-          }
+          Object.assign(nextState, mergeAndDiffDocumentTracks(documentTracks));
         }
       } catch (e) { console.error('[Accounting] Failed document_tracks', e); }
 
@@ -1623,6 +1672,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     },
 
     addTask: async (taskData) => {
+      await ensureWriteAuthSession();
       try {
         const createdTask = await api.tasks.create(taskData);
         set((state) => {
@@ -1641,6 +1691,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     },
 
     addTasksBatch: async (batchData) => {
+      await ensureWriteAuthSession();
       try {
         const createdTasks = await api.tasks.createBatch(batchData);
         set((state) => {
@@ -1660,6 +1711,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     },
 
     updateTask: async (id, updatedFields) => {
+      await ensureWriteAuthSession();
       get().markMutation();
       const existingTask = get().tasks.find(t => t.id === id);
       const audit = getAuditFields();
@@ -2050,6 +2102,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     },
 
     deleteTask: async (id) => {
+      await ensureWriteAuthSession();
       try {
         const taskToDelete = get().tasks.find(t => t.id === id);
         if (!id.startsWith('synth_section_')) {
@@ -2897,6 +2950,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
       }
     },
     addMaterialPlan: async (planData, skipLog?: boolean) => {
+      await ensureWriteAuthSession();
       try {
         const created = normalizeMaterialPlan(await api.accounting.createMaterialPlan(planData));
         set((state) => {
@@ -2913,6 +2967,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     },
 
     updateMaterialPlan: async (id, fields, skipLog?: boolean) => {
+      await ensureWriteAuthSession();
       get().markMutation();
       const audit = getAuditFields();
       const fieldsWithAudit = { updatedBy: audit.updatedBy, updatedAt: audit.updatedAt, ...fields };
@@ -2963,6 +3018,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     },
 
     deleteMaterialPlan: async (id) => {
+      await ensureWriteAuthSession();
       try {
         const plan = get().materialPlans.find((p) => p.id === id);
         await api.accounting.deleteMaterialPlan(id, plan);
@@ -2979,6 +3035,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     },
 
     addPurchasingPlan: async (purData, skipLog?: boolean) => {
+      await ensureWriteAuthSession();
       try {
         const created = normalizePurchasingPlan(await api.accounting.createPurchasing(purData));
         set((state) => {
@@ -2995,6 +3052,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     },
 
     updatePurchasingPlan: async (id, fields) => {
+      await ensureWriteAuthSession();
       get().markMutation();
       const audit = getAuditFields();
       const fieldsWithAudit = { updatedBy: audit.updatedBy, updatedAt: audit.updatedAt, ...fields };
@@ -3039,6 +3097,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     },
 
     deletePurchasingPlan: async (id) => {
+      await ensureWriteAuthSession();
       try {
         await api.accounting.deletePurchasing(id);
         set((state) => {
@@ -3054,6 +3113,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     },
 
     addExpense: async (expData) => {
+      await ensureWriteAuthSession();
       try {
         const created = normalizeExpense(await api.accounting.createExpense(expData));
         set((state) => {
@@ -3089,6 +3149,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     },
 
     addExpensesBatch: async (expDataArray) => {
+      await ensureWriteAuthSession();
       try {
         const createdBatch = (await api.accounting.createExpensesBatch(expDataArray)).map(normalizeExpense);
         set((state) => {
@@ -3122,6 +3183,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     },
 
     updateExpense: async (id, fields) => {
+      await ensureWriteAuthSession();
       try {
         const res = await api.accounting.updateExpense(id, fields);
         const updated = normalizeExpense(res);
@@ -3133,15 +3195,13 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         });
       } catch (e) {
         console.error('Failed to update expense', e);
-        set((state) => {
-          const nextExps = state.expenses.map((e) => (e.id === id ? { ...e, ...fields } : e));
-          persistAndNotify({ expenses: nextExps });
-          return { expenses: nextExps };
-        });
+        if (isAuthPermissionError(e)) void recoverOrForceLogoutOnAuthError(e);
+        throw e;
       }
     },
 
     deleteExpense: async (id) => {
+      await ensureWriteAuthSession();
       try {
         const exp = get().expenses.find((e) => e.id === id);
         await api.accounting.deleteExpense(id, exp?.invoiceUrl);
@@ -3158,6 +3218,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     },
 
     addLaborPayroll: async (labData) => {
+      await ensureWriteAuthSession();
       try {
         const created = normalizeLaborPayroll(await api.accounting.createLaborPayroll(labData));
         set((state) => {
@@ -3168,10 +3229,12 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         });
       } catch (e) {
         console.error('Failed to add payroll', e);
+        throw e;
       }
     },
 
     updateLaborPayroll: async (id, fields) => {
+      await ensureWriteAuthSession();
       try {
         const updated = normalizeLaborPayroll(await api.accounting.updateLaborPayroll(id, fields));
         set((state) => {
@@ -3182,15 +3245,13 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         });
       } catch (e) {
         console.error('Failed to update payroll', e);
-        set((state) => {
-          const nextPayrolls = state.laborPayrolls.map((l) => (l.id === id ? { ...l, ...fields } : l));
-          persistAndNotify({ laborPayrolls: nextPayrolls });
-          return { laborPayrolls: nextPayrolls };
-        });
+        if (isAuthPermissionError(e)) void recoverOrForceLogoutOnAuthError(e);
+        throw e;
       }
     },
 
     deleteLaborPayroll: async (id) => {
+      await ensureWriteAuthSession();
       try {
         await api.accounting.deleteLaborPayroll(id);
         set((state) => {
@@ -3201,10 +3262,12 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         });
       } catch (e) {
         console.error('Failed to delete payroll', e);
+        throw e;
       }
     },
 
     addDocumentTrack: async (trackData) => {
+      await ensureWriteAuthSession();
       const tempId = `doc-${Date.now()}`;
       const audit = getAuditFields();
       const optimisticDoc: DocumentTrack = {
@@ -3286,8 +3349,10 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     },
 
     updateDocumentTrack: async (id, fields) => {
+      await ensureWriteAuthSession();
       const audit = getAuditFields();
       const existingDoc = get().documentTracks.find(d => d.id === id);
+      const previousDocSnapshot = existingDoc ? { ...existingDoc } : null;
       const originalCreatorId = fields.createdById || existingDoc?.createdById || '';
       const originalCreatorName = fields.createdByName || existingDoc?.createdByName || '';
 
@@ -3352,11 +3417,19 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         }).catch(() => {});
       } catch (e) {
         console.error('Failed to update document track in DB:', e);
+        if (previousDocSnapshot) {
+          set((state) => {
+            const restoredTracks = state.documentTracks.map((d) => (d.id === id ? previousDocSnapshot : d));
+            persistAndNotify({ documentTracks: restoredTracks });
+            return { documentTracks: restoredTracks };
+          });
+        }
         throw e;
       }
     },
 
     deleteDocumentTrack: async (id) => {
+      await ensureWriteAuthSession();
       try {
         const doc = get().documentTracks.find((d) => d.id === id);
         await api.accounting.deleteDocumentTrack(id, doc?.fileUrls);
@@ -3368,6 +3441,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         });
       } catch (e) {
         console.error('Failed to delete document track', e);
+        throw e;
       }
     },
     
