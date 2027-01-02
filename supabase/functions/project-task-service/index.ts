@@ -144,6 +144,91 @@ function encodeProjectMetadata(
   return cleanNotes ? `${cleanNotes} ${tagString}` : tagString;
 }
 
+const MAX_PROJECT_STATIONS = 100;
+
+/**
+ * Chuẩn hoá & kiểm tra mảng `stations` (điểm chấm công phụ) gửi kèm API Tạo / Sửa dự án.
+ * Trả về undefined nếu client không gửi `stations`.
+ */
+function parseProjectStations(raw: unknown): Record<string, unknown>[] | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  if (!Array.isArray(raw)) throw new HttpError("Danh sách trạm chấm công không hợp lệ.", 400);
+  if (raw.length > MAX_PROJECT_STATIONS) {
+    throw new HttpError(`Mỗi dự án tối đa ${MAX_PROJECT_STATIONS} trạm chấm công.`, 400);
+  }
+
+  const toCoord = (v: unknown): number =>
+    v === null || v === undefined || String(v).trim() === "" ? NaN : Number(v);
+
+  return raw.map((item, idx) => {
+    const st = (item && typeof item === "object" ? item : {}) as Record<string, unknown>;
+    const name = String(st.name || "").trim();
+    if (!name) throw new HttpError(`Trạm thứ ${idx + 1} chưa có tên.`, 400);
+
+    const id = String(st.id || "").trim();
+    if (id && !UUID_RE.test(id)) throw new HttpError(`ID của trạm "${name}" không hợp lệ.`, 400);
+
+    const lat = toCoord(st.lat);
+    const lng = toCoord(st.lng);
+    if (!(lat >= -90 && lat <= 90) || !(lng >= -180 && lng <= 180)) {
+      throw new HttpError(`Trạm "${name}" chưa có tọa độ GPS hợp lệ.`, 400);
+    }
+
+    const radius = Math.round(Number(st.radiusM ?? 200));
+    if (!(radius > 0)) throw new HttpError(`Bán kính của trạm "${name}" phải lớn hơn 0.`, 400);
+
+    return {
+      id: id || undefined,
+      name,
+      address: String(st.address || "").trim() || null,
+      lat,
+      lng,
+      radius_m: radius,
+      note: String(st.note || "").trim() || null,
+      is_active: st.isActive !== false,
+    };
+  });
+}
+
+/**
+ * Thêm mới / cập nhật trạm của dự án. Trạm không có trong mảng được giữ nguyên;
+ * ngừng dùng trạm bằng isActive = false (không xoá cứng để bảo toàn lịch sử chấm công).
+ */
+async function saveProjectStations(
+  ctx: AuthContext,
+  projectId: string,
+  stations: Record<string, unknown>[]
+): Promise<void> {
+  if (stations.length === 0) return;
+
+  const ids = stations.map((s) => s.id).filter(Boolean) as string[];
+  if (ids.length > 0) {
+    const { data: owned, error } = await ctx.adminClient
+      .from("project_stations")
+      .select("id")
+      .eq("project_id", projectId)
+      .eq("company_id", ctx.companyId)
+      .in("id", ids);
+    if (error) throw new HttpError(`Lỗi đọc trạm chấm công: ${error.message}`, 400);
+    if ((owned || []).length !== new Set(ids).size) {
+      throw new HttpError("Có trạm không thuộc dự án này.", 400);
+    }
+  }
+
+  const nowIso = new Date().toISOString();
+  const { error } = await ctx.adminClient.from("project_stations").upsert(
+    stations.map((s) => ({
+      ...s,
+      id: s.id || crypto.randomUUID(),
+      project_id: projectId,
+      company_id: ctx.companyId,
+      updated_at: nowIso,
+    })),
+    { onConflict: "id" }
+  );
+  if (error) throw new HttpError(`Lỗi lưu trạm chấm công: ${error.message}`, 400);
+}
+
 function extractStorageUrlsFromRaw(raw: unknown): string[] {
   if (!raw) return [];
   const str = typeof raw === "string" ? raw : JSON.stringify(raw);
@@ -544,6 +629,7 @@ serve(async (req: Request) => {
       if (!code || !name) {
         return errorResponse("Mã dự án và Tên dự án không được để trống.", 400);
       }
+      const stations = parseProjectStations(body.stations);
 
       const { data: dupProj } = await ctx.adminClient
         .from("projects")
@@ -585,6 +671,7 @@ serve(async (req: Request) => {
       delete payload.longitude;
       delete payload.radius_meters;
       delete payload.selected_engineer_ids;
+      delete payload.stations;
       payload.notes = encodeProjectMetadata(
         payload.notes,
         memberIds,
@@ -635,6 +722,20 @@ serve(async (req: Request) => {
 
       if (!created) {
         return errorResponse(lastErr?.message || "Không thể tạo dự án.", 400);
+      }
+
+      if (stations) {
+        try {
+          await saveProjectStations(ctx, String(created.id), stations);
+        } catch (stationErr) {
+          // Gỡ dự án vừa tạo để người dùng sửa và gửi lại được (không bị báo trùng mã)
+          await ctx.adminClient
+            .from("projects")
+            .delete()
+            .eq("id", String(created.id))
+            .eq("company_id", ctx.companyId);
+          throw stationErr;
+        }
       }
 
       return jsonResponse({ project: created }, 201);
@@ -706,6 +807,9 @@ serve(async (req: Request) => {
         }
       }
 
+      const stations = parseProjectStations(body.stations);
+      if (stations) await saveProjectStations(ctx, String(existingProj.id), stations);
+
       const memberIds = Array.isArray(body.members)
         ? body.members
         : Array.isArray(body.memberIds)
@@ -734,6 +838,7 @@ serve(async (req: Request) => {
       delete payload.members;
       delete payload.member_ids;
       delete payload.selected_engineer_ids;
+      delete payload.stations;
       delete payload.category;
       delete payload.priority;
       delete payload.latitude;

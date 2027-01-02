@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, SafeAreaView, Alert, Image } from 'react-native';
 import { useDataStore } from '../services/dataStore';
 import { useAuthStore } from '../services/authStore';
+import { CheckInModal } from '../components/CheckInModal';
 
 export const FieldScreen = () => {
   const { 
@@ -20,6 +21,7 @@ export const FieldScreen = () => {
   const user = useAuthStore(state => state.user);
   const [refreshing, setRefreshing] = useState(false);
   const [isSubmittingAttendance, setIsSubmittingAttendance] = useState(false);
+  const [showCheckInModal, setShowCheckInModal] = useState(false);
 
   const isCheckedIn = Boolean(todayAttendance && !todayAttendance.checkOutTime);
 
@@ -71,29 +73,7 @@ export const FieldScreen = () => {
         ]
       );
     } else {
-      Alert.alert(
-        'Xác nhận Check-in',
-        'Ghi nhận bắt đầu ca làm việc hôm nay?',
-        [
-          { text: 'Hủy', style: 'cancel' },
-          { 
-            text: 'Xác nhận Check-in', 
-            onPress: async () => {
-              try {
-                setIsSubmittingAttendance(true);
-                await checkIn({
-                  notes: 'Check-in qua ứng dụng mobile'
-                });
-                Alert.alert('Thành công', 'Đã ghi nhận Check-in thành công!');
-              } catch (e: any) {
-                Alert.alert('Lỗi', e.message || 'Không thể check-in');
-              } finally {
-                setIsSubmittingAttendance(false);
-              }
-            }
-          }
-        ]
-      );
+      setShowCheckInModal(true);
     }
   };
 
@@ -164,6 +144,9 @@ export const FieldScreen = () => {
             {todayAttendance && (
               <View style={{ marginTop: 12, padding: 8, backgroundColor: '#f8fafc', borderRadius: 8, width: '100%' }}>
                 <Text style={{ fontSize: 12, color: '#334155' }}>
+                  {todayAttendance.projectName
+                    ? `${todayAttendance.projectName}${todayAttendance.stationName ? ` · ${todayAttendance.stationName}` : ''}\n`
+                    : ''}
                   Vào: {new Date(todayAttendance.checkInTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
                   {todayAttendance.checkOutTime ? ` | Ra: ${new Date(todayAttendance.checkOutTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` : ''}
                 </Text>
@@ -242,6 +225,12 @@ export const FieldScreen = () => {
           )}
         </View>
       </ScrollView>
+
+      <CheckInModal
+        visible={showCheckInModal}
+        onClose={() => setShowCheckInModal(false)}
+        onSubmit={checkIn}
+      />
 
       <TouchableOpacity 
         style={styles.fab}

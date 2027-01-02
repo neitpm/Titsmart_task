@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { v4 as uuidv4 } from 'uuid';
-import { NotificationItem } from '../types';
+import { CheckInPoint, NotificationItem } from '../types';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -682,17 +682,75 @@ export const api = {
         } catch { return null; }
       }).filter(Boolean);
     },
-    checkIn: async (input: { userId: string; userName: string; projectId?: string; projectName?: string; checkInImage?: string; notes?: string }) => {
+    /** Vị trí chính của dự án + các trạm đang hoạt động */
+    getCheckInPoints: async (projectId: string): Promise<CheckInPoint[]> => {
+      const [projRes, stationRes] = await Promise.all([
+        supabase.from('projects').select('*').eq('id', projectId).single(),
+        supabase.from('project_stations').select('id, name, lat, lng, radius_m')
+          .eq('project_id', projectId).eq('is_active', true).order('created_at', { ascending: true }),
+      ]);
+      if (projRes.error) throw projRes.error;
+      if (stationRes.error) throw stationRes.error;
+
+      const points: CheckInPoint[] = (stationRes.data || []).map(s => ({
+        stationId: s.id, name: s.name, lat: s.lat, lng: s.lng, radiusM: s.radius_m,
+      }));
+
+      // Tọa độ chính: thẻ [GEO:lat,lng,radius] trong notes, sau đó tới cột latitude/longitude
+      const proj = projRes.data;
+      const geo = (String(proj.notes || '').match(/\[GEO:([^\]]+)\]/i) || [])[1];
+      const [lat, lng, radius] = geo
+        ? geo.split(',').map((v: string) => parseFloat(v))
+        : [proj.latitude, proj.longitude, proj.radius_meters].map(v => (v === null || v === undefined ? NaN : Number(v)));
+      const hasCenter = Number.isFinite(lat) && Number.isFinite(lng);
+      if (hasCenter || points.length === 0) {
+        points.unshift({
+          stationId: '',
+          name: 'Vị trí chính của dự án',
+          lat: hasCenter ? lat : undefined,
+          lng: hasCenter ? lng : undefined,
+          radiusM: radius > 0 ? radius : 500,
+        });
+      }
+      return points;
+    },
+    checkIn: async (input: {
+      userId: string; userName: string; projectId?: string; projectName?: string; checkInImage?: string; notes?: string;
+      stationId?: string; stationName?: string; workLocationType?: 'office' | 'field' | 'remote';
+      checkInLat?: number; checkInLng?: number; checkInAccuracyMeters?: number;
+      checkInDistanceMeters?: number; checkInWithinRadius?: boolean;
+    }) => {
+      // Ưu tiên hr-payroll-service để server tự tính khoảng cách và kiểm tra bán kính
+      const { data: edgeData, error: edgeError } = await supabase.functions.invoke('hr-payroll-service/attendance/check-in', {
+        body: { ...input, mode: 'check_in' },
+      });
+      if (!edgeError && edgeData?.data) return edgeData.data as any;
+      // Chỉ ghi DB trực tiếp khi service chưa deploy / mất kết nối; lỗi nghiệp vụ phải báo cho người dùng
+      const status: number = edgeError?.context?.status ?? 0;
+      if (![0, 404, 502, 503].includes(status)) {
+        const body = await edgeError?.context?.json?.().catch(() => null);
+        throw new Error(body?.error || 'Không thể chấm công. Vui lòng thử lại.');
+      }
+
       const payloadData = {
         userId: input.userId,
         userName: input.userName,
         projectId: input.projectId || null,
         projectName: input.projectName || null,
+        stationId: input.stationId || null,
+        stationName: input.stationName || null,
         checkInTime: new Date().toISOString(),
         checkOutTime: null,
         checkInImage: input.checkInImage || null,
         checkOutImage: null,
         notes: input.notes || null,
+        workLocationType: input.workLocationType || 'field',
+        checkInLat: input.checkInLat ?? null,
+        checkInLng: input.checkInLng ?? null,
+        checkInAccuracyMeters: input.checkInAccuracyMeters ?? null,
+        checkInDistanceMeters: input.checkInDistanceMeters ?? null,
+        checkInWithinRadius: input.checkInWithinRadius ?? null,
+        matchedBy: input.checkInDistanceMeters === undefined ? null : input.stationId ? 'station' : 'center',
       };
       const payload = {
         user: input.userName,

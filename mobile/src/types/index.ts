@@ -222,6 +222,8 @@ export interface AttendanceLog {
   userName: string;
   projectId?: string;
   projectName?: string;
+  stationId?: string | null;
+  stationName?: string | null;
   checkInTime: string;
   checkOutTime?: string | null;
   checkInImage?: string | null;
@@ -236,8 +238,19 @@ export interface AttendanceLog {
   checkInLat?: number | null;
   checkInLng?: number | null;
   checkInLocationName?: string | null;
+  checkInAccuracyMeters?: number | null;
   checkInDistanceMeters?: number | null;
   checkInWithinRadius?: boolean | null;
+  matchedBy?: 'center' | 'station' | null;
+}
+
+/** Điểm có thể chấm công của dự án: vị trí chính (stationId = '') hoặc trạm phụ */
+export interface CheckInPoint {
+  stationId: string;
+  name: string;
+  lat?: number;
+  lng?: number;
+  radiusM: number;
 }
 
 export type AttendanceMode = 'time' | 'shift' | 'hybrid';
