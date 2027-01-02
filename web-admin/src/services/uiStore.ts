@@ -182,7 +182,7 @@ export const useUIStore = create<UIStoreState>()(
           }
         } catch {}
         set({
-          companyName: 'XD SAAs',
+          companyName: 'Hệ thống Quản lý Công việc',
           companySlogan: '',
           companyLogo: null,
           companyHotline: '',
@@ -192,7 +192,7 @@ export const useUIStore = create<UIStoreState>()(
       },
       resetTenantUIState: () =>
         set({
-          companyName: 'XD SAAs',
+          companyName: 'Hệ thống Quản lý Công việc',
           companySlogan: '',
           companyLogo: null,
           companyHotline: '',
