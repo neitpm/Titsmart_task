@@ -257,6 +257,22 @@ export const PROJECT_PRIORITY_OPTIONS = [
   },
 ];
 
+/** Điểm chấm công phụ (trạm / khu vực) của dự án — bảng project_stations */
+export interface ProjectStation {
+  id: string;
+  projectId: string;
+  name: string;
+  address?: string | null;
+  lat: number;
+  lng: number;
+  radiusM: number;
+  note?: string | null;
+  isActive: boolean;
+}
+
+/** Trạm gửi kèm API Tạo / Sửa dự án. Không có `id` = thêm mới. */
+export type ProjectStationInput = Omit<ProjectStation, 'id' | 'projectId'> & { id?: string };
+
 export interface Project {
   diagramUrl?: string;
   id: string;
@@ -267,6 +283,7 @@ export interface Project {
   latitude?: number; // Tọa độ vĩ độ công trình
   longitude?: number; // Tọa độ kinh độ công trình
   radiusMeters?: number; // Bán kính chấm công hợp lệ (mét, mặc định 500m)
+  stations?: ProjectStationInput[]; // Điểm chấm công phụ gửi kèm khi tạo / sửa
   category?: string; // Phân loại dự án
   priority?: ProjectPriority; // Mức độ ưu tiên theo cấp bậc: Cấp 1 (urgent) > Cấp 2 (high) > Cấp 3 (normal) > Cấp 4 (low)
   contractValue?: number;

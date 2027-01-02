@@ -191,7 +191,11 @@ export const Header: React.FC = () => {
                   p.startsWith('/attendance') ||
                   p.startsWith('/email'),
                 items: [
-                  ...(modOn('hr', 'personnel') ? [{ label: 'Danh sách nhân sự', to: '/personnel', icon: 'groups', req: 'VIEW_PERSONNEL' }] : []),
+                  ...(modOn('hr', 'personnel') ? [
+                    { label: 'Tổng quan Tổ chức', to: '/personnel', icon: 'dashboard', req: 'VIEW_USERS' },
+                    { label: 'Phòng ban', to: '/personnel?tab=department', icon: 'corporate_fare', req: 'VIEW_USERS' },
+                    { label: 'Danh sách nhân sự', to: '/personnel?tab=list', icon: 'groups', req: 'VIEW_USERS' },
+                  ] : []),
                   ...(modOn('hr', 'attendance_gps') || modOn('hr', 'payroll') ? [{ label: 'Chấm công & Bảng lương', to: '/attendance', icon: 'fingerprint' }] : []),
                   ...(modOn('collaboration', 'email') ? [{ label: 'Email nội bộ', to: '/email', icon: 'mail' }] : []),
                 ],
@@ -398,17 +402,6 @@ export const Header: React.FC = () => {
                 onClick={() => {
                   setIsUserMenuOpen(false);
                   navigate('/settings?tab=app_display');
-                }}
-                className="w-full px-3 py-2 text-left text-xs font-semibold text-[#18181B] hover:bg-[#F3F4F6] flex items-center gap-2 cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[16px] text-[#932616]">palette</span>
-                <span>Giao diện &amp; hiển thị</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsUserMenuOpen(false);
-                  navigate('/settings');
                 }}
                 className="w-full px-3 py-2 text-left text-xs font-semibold text-[#18181B] hover:bg-[#F3F4F6] flex items-center gap-2 cursor-pointer"
               >

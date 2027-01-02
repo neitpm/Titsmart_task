@@ -3,6 +3,8 @@ import { Project, Task, Engineer, Issue, FieldLog, DirectMessage, LeaveRequest, 
 import { api } from './apiSupabase';
 import { useAuthStore } from './authStore';
 
+export type CheckInInput = Omit<Parameters<typeof api.attendance.checkIn>[0], 'userId' | 'userName'>;
+
 interface DataStoreState {
   projects: Project[];
   tasks: Task[];
@@ -23,7 +25,7 @@ interface DataStoreState {
   fetchDirectMessages: () => Promise<void>;
   fetchLeaves: () => Promise<void>;
   fetchAttendance: () => Promise<void>;
-  checkIn: (input: { projectId?: string; projectName?: string; notes?: string }) => Promise<void>;
+  checkIn: (input: CheckInInput) => Promise<void>;
   checkOut: (id: string, notes?: string) => Promise<void>;
   createLeave: (input: { userId: string; userName: string; leaveType: string; startDate: string; endDate: string; totalDays: number; reason: string }) => Promise<void>;
   sendDirectMessage: (msg: {
@@ -187,9 +189,7 @@ export const useDataStore = create<DataStoreState>((set, get) => ({
     const newLog = await api.attendance.checkIn({
       userId: user.id,
       userName: user.name || user.username || 'Nhân viên',
-      projectId: input.projectId,
-      projectName: input.projectName,
-      notes: input.notes,
+      ...input,
     });
     set(state => ({
       attendanceLogs: [newLog as AttendanceLog, ...state.attendanceLogs],

@@ -1122,9 +1122,9 @@ export const ChatWidget: React.FC = () => {
               setPosition(null);
             }}
             title="Nội bộ Titsmart (Nhấn giữ & kéo để di chuyển, nhấp đúp để đặt lại vị trí)"
-            className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full ${chatAccentBtn} text-white shadow-xl flex items-center justify-center hover:scale-105 active:scale-95 transition-all duration-200 cursor-grab active:cursor-grabbing relative overflow-visible`}
+            className={`w-11 h-11 sm:w-12 sm:h-12 bg-transparent ${isOpsErp ? 'text-[#932616] hover:text-[#7A1E11]' : 'text-[#002060] hover:text-[#00184A]'} flex items-center justify-center hover:scale-110 active:scale-95 transition-all duration-200 cursor-grab active:cursor-grabbing relative overflow-visible`}
           >
-            <span className="material-symbols-outlined text-[20px] sm:text-[22px] pointer-events-none">chat</span>
+            <span className="material-symbols-outlined text-[26px] sm:text-[28px] pointer-events-none">chat</span>
             {unreadCount > 0 && (
               <span /* allow-badge-border */ className="absolute -top-1 -right-1 min-w-[18px] h-[18px] sm:min-w-[20px] sm:h-[20px] px-1 rounded-full bg-red-500 text-white text-[11px] sm:text-[11px] font-bold leading-none flex items-center justify-center border-2 border-white pointer-events-none z-20">
                 {unreadCount > 9 ? '9+' : unreadCount}

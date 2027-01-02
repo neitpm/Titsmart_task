@@ -31,6 +31,7 @@ Tài liệu này xác định nguyên tắc sở hữu dữ liệu duy nhất (S
 | | `attendance_logs` | Read/Write | Nhật ký chấm công, định vị GPS, thời gian ra vào ca | Có (`company_id`) |
 | **project-service** | `projects` | Read/Write/Delete | Thông tin dự án, mã công trình, chủ đầu tư, giá trị | Có (`company_id`) |
 | | `project_members` | Read/Write/Delete | Thành viên phân bổ vào từng dự án cụ thể | Tham chiếu qua `project_id` |
+| | `project_stations` | Read/Write | Điểm chấm công phụ (trạm / khu vực) của dự án; ngừng dùng bằng `is_active = false`, không xóa cứng | Có (`company_id`) |
 | | `company_project_categories` | Read/Write/Delete | Danh mục phân loại loại hình dự án nội bộ | Có (`company_id`) |
 | **task-service** | `tasks` | Read/Write/Delete | Bảng phân rã công việc WBS, giao việc, tiến độ, nghiệm thu | Có (`company_id`) |
 | | `company_task_statuses` | Read/Write/Delete | Trạng thái công việc tùy biến theo quy trình công ty | Có (`company_id`) |

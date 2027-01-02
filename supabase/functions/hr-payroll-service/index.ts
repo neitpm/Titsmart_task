@@ -42,6 +42,25 @@ function calculateDistanceMeters(
   return Math.round(R * c);
 }
 
+interface CheckInTarget {
+  name: string;
+  lat: number;
+  lng: number;
+  radius: number;
+}
+
+/** Tọa độ chính của dự án: thẻ [GEO:lat,lng,radius] trong notes, sau đó tới cột latitude/longitude. */
+function getProjectCenter(proj: Record<string, unknown>): CheckInTarget | null {
+  const geo = (String(proj.notes || "").match(/\[GEO:([^\]]+)\]/i) || [])[1];
+  const [lat, lng, radius] = geo
+    ? geo.split(",").map((v) => parseFloat(v))
+    : [proj.latitude, proj.longitude, proj.radius_meters].map((v) =>
+        v === null || v === undefined ? NaN : Number(v)
+      );
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return { name: String(proj.name || "dự án"), lat, lng, radius: radius > 0 ? radius : 500 };
+}
+
 async function getAttendanceConfig(ctx: AuthContext): Promise<Record<string, unknown>> {
   try {
     const { data } = await ctx.adminClient
@@ -143,76 +162,103 @@ async function handleAttendanceCheckIn(ctx: AuthContext, body: Record<string, un
   const checkInLng =
     body.checkInLng !== undefined && body.checkInLng !== null ? Number(body.checkInLng) : null;
 
-  let serverDistanceMeters: number | null =
-    body.checkInDistanceMeters !== undefined && body.checkInDistanceMeters !== null
-      ? Number(body.checkInDistanceMeters)
-      : null;
-  let serverWithinRadius: boolean | null =
-    body.checkInWithinRadius !== undefined ? Boolean(body.checkInWithinRadius) : null;
+  const accuracyRaw = Number(body.checkInAccuracyMeters ?? NaN);
+  const checkInAccuracyMeters =
+    Number.isFinite(accuracyRaw) && accuracyRaw >= 0 ? Math.round(accuracyRaw) : null;
+  const hasGps =
+    checkInLat !== null &&
+    checkInLng !== null &&
+    Math.abs(checkInLat) <= 90 &&
+    Math.abs(checkInLng) <= 180;
 
   const cfg = await getAttendanceConfig(ctx);
+  // Chỉ chặn khi quản trị chọn "Bắt buộc trong bán kính"; chế độ khác chỉ gắn cờ để đối soát
+  const isStrictGps = cfg.gpsRequirement === "strict" || cfg.strictGpsFence === true;
   const workLocationType = String(body.workLocationType || "office");
+  const projectId = String(body.projectId || "").trim();
+  const stationId = String(body.stationId || "").trim();
 
-  // Nếu có tọa độ GPS, đối chiếu thêm bán kính trên server với dự án hoặc cấu hình điểm chấm công
-  if (checkInLat !== null && checkInLng !== null && !Number.isNaN(checkInLat) && !Number.isNaN(checkInLng)) {
-    const projectId = String(body.projectId || "").trim();
-    let matchedTarget: { lat: number; lng: number; radius: number } | null = null;
+  let target: CheckInTarget | null = null;
+  let station: Record<string, unknown> | null = null;
 
-    if (projectId) {
-      const { data: proj } = await ctx.adminClient
-        .from("projects")
-        .select("*")
-        .eq("company_id", ctx.companyId)
-        .or(`id.eq.${projectId},code.eq.${projectId}`)
-        .limit(1)
-        .maybeSingle();
+  if (projectId) {
+    const { data: proj } = await ctx.adminClient
+      .from("projects")
+      .select("*")
+      .eq("company_id", ctx.companyId)
+      .eq(UUID_RE.test(projectId) ? "id" : "code", projectId)
+      .limit(1)
+      .maybeSingle();
 
-      if (proj && proj.lat && proj.lng) {
-        matchedTarget = {
-          lat: Number(proj.lat),
-          lng: Number(proj.lng),
-          radius: Number(proj.gps_radius || proj.radius_meters || 200),
-        };
+    if (stationId) {
+      if (proj && UUID_RE.test(stationId)) {
+        const { data } = await ctx.adminClient
+          .from("project_stations")
+          .select("id, name, lat, lng, radius_m")
+          .eq("id", stationId)
+          .eq("project_id", proj.id)
+          .eq("company_id", ctx.companyId)
+          .eq("is_active", true)
+          .maybeSingle();
+        station = data;
       }
-    }
-
-    if (!matchedTarget && Array.isArray(cfg.locations) && cfg.locations.length > 0 && workLocationType === "office") {
-      let bestDist = Infinity;
-      for (const loc of cfg.locations as Array<Record<string, unknown>>) {
-        if (loc?.lat && loc?.lng) {
-          const d = calculateDistanceMeters(
-            checkInLat,
-            checkInLng,
-            Number(loc.lat),
-            Number(loc.lng)
+      if (!station) {
+        return errorResponse("Trạm chấm công không thuộc dự án này hoặc đã ngừng sử dụng.", 400);
+      }
+      target = {
+        name: String(station.name),
+        lat: Number(station.lat),
+        lng: Number(station.lng),
+        radius: Number(station.radius_m),
+      };
+    } else if (proj) {
+      target = getProjectCenter(proj);
+      if (!target && isStrictGps) {
+        const { count } = await ctx.adminClient
+          .from("project_stations")
+          .select("id", { count: "exact", head: true })
+          .eq("project_id", proj.id)
+          .eq("is_active", true);
+        if (count) {
+          return errorResponse(
+            "Dự án chưa có tọa độ vị trí chính. Vui lòng chọn trạm chấm công.",
+            400
           );
-          if (d < bestDist) {
-            bestDist = d;
-            matchedTarget = {
-              lat: Number(loc.lat),
-              lng: Number(loc.lng),
-              radius: Number(loc.radiusMeters || loc.radius || 200),
-            };
-          }
         }
       }
     }
+  } else if (stationId) {
+    return errorResponse("Thiếu dự án của trạm chấm công.", 400);
+  }
 
-    if (matchedTarget) {
-      serverDistanceMeters = calculateDistanceMeters(
-        checkInLat,
-        checkInLng,
-        matchedTarget.lat,
-        matchedTarget.lng
+  // Khoảng cách luôn do server tính, không tin số liệu client gửi lên
+  let serverDistanceMeters: number | null = null;
+  let serverWithinRadius: boolean | null = null;
+
+  if (target && hasGps) {
+    serverDistanceMeters = calculateDistanceMeters(
+      checkInLat as number,
+      checkInLng as number,
+      target.lat,
+      target.lng
+    );
+    serverWithinRadius = serverDistanceMeters <= target.radius;
+  }
+
+  if (target && isStrictGps && workLocationType !== "remote") {
+    // Ghi công bù đã duyệt (không có GPS) chỉ dành cho người có quyền duyệt / quản lý chấm công
+    const canRecordWithoutGps =
+      ctx.isDirectorOrLevel1 ||
+      ctx.hasPerm("MANAGE_ATTENDANCE") ||
+      ctx.hasPerm("APPROVE_ATTENDANCE_ADJUSTMENT");
+    if (!hasGps && !canRecordWithoutGps) {
+      return errorResponse("Chưa có tọa độ GPS từ thiết bị. Vui lòng bật định vị và thử lại.", 400);
+    }
+    if (serverWithinRadius === false) {
+      return errorResponse(
+        `Bạn đang cách ${target.name} ${serverDistanceMeters}m, vượt bán kính cho phép ${target.radius}m.`,
+        400
       );
-      serverWithinRadius = serverDistanceMeters <= matchedTarget.radius;
-
-      if (cfg.strictGpsFence === true && !serverWithinRadius && workLocationType !== "remote") {
-        return errorResponse(
-          `Vị trí GPS ngoài bán kính cho phép (${serverDistanceMeters}m > ${matchedTarget.radius}m).`,
-          400
-        );
-      }
     }
   }
 
@@ -227,6 +273,8 @@ async function handleAttendanceCheckIn(ctx: AuthContext, body: Record<string, un
     userName: targetUserName,
     projectId: body.projectId || null,
     projectName: body.projectName || null,
+    stationId: station?.id || null,
+    stationName: station?.name || null,
     checkInTime,
     checkOutTime: null,
     checkInImage: body.checkInImage || null,
@@ -241,8 +289,10 @@ async function handleAttendanceCheckIn(ctx: AuthContext, body: Record<string, un
     checkInLat,
     checkInLng,
     checkInLocationName: body.checkInLocationName || null,
+    checkInAccuracyMeters,
     checkInDistanceMeters: serverDistanceMeters,
     checkInWithinRadius: serverWithinRadius,
+    matchedBy: serverDistanceMeters === null ? null : station ? "station" : "center",
   };
 
   const { data: inserted, error: insErr } = await ctx.adminClient
