@@ -191,7 +191,11 @@ export const Header: React.FC = () => {
                   p.startsWith('/attendance') ||
                   p.startsWith('/email'),
                 items: [
-                  ...(modOn('hr', 'personnel') ? [{ label: 'Danh sách nhân sự', to: '/personnel', icon: 'groups', req: 'VIEW_PERSONNEL' }] : []),
+                  ...(modOn('hr', 'personnel') ? [
+                    { label: 'Tổng quan Tổ chức', to: '/personnel', icon: 'dashboard', req: 'VIEW_USERS' },
+                    { label: 'Phòng ban', to: '/personnel?tab=department', icon: 'corporate_fare', req: 'VIEW_USERS' },
+                    { label: 'Danh sách nhân sự', to: '/personnel?tab=list', icon: 'groups', req: 'VIEW_USERS' },
+                  ] : []),
                   ...(modOn('hr', 'attendance_gps') || modOn('hr', 'payroll') ? [{ label: 'Chấm công & Bảng lương', to: '/attendance', icon: 'fingerprint' }] : []),
                   ...(modOn('collaboration', 'email') ? [{ label: 'Email nội bộ', to: '/email', icon: 'mail' }] : []),
                 ],
