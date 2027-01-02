@@ -116,7 +116,7 @@ export const DashboardPage: React.FC = () => {
   const appThemeMode = useUIStore(s => s.appThemeMode);
   const isOpsErp = appThemeMode === 'ops_erp';
   // Thẻ KPI dùng chung cho mọi hàng KPI trên dashboard: cùng bo góc, viền, khoảng đệm và kiểu chữ
-  const kpiCardBase = 'bg-white border border-slate-300/80 rounded-lg p-3 hover:border-slate-400 transition-colors cursor-pointer flex flex-col justify-between min-w-0';
+  const kpiCardBase = 'bg-white border border-slate-300/80 rounded-lg px-3 py-2.5 hover:border-slate-400 transition-colors cursor-pointer flex flex-col justify-between min-w-0';
   const kpiCardTitle = 'text-[11px] font-bold uppercase tracking-wider text-slate-600 truncate';
   const kpiCardIcon = 'material-symbols-outlined text-[16px] text-slate-500 shrink-0';
   const kpiCardValue = 'text-lg xl:text-[21px] font-extrabold tabular-nums truncate';
@@ -2687,7 +2687,7 @@ export const DashboardPage: React.FC = () => {
 
           const riskAlertsCard = (
             <div className="bg-white border border-slate-300/80 rounded-none flex flex-col min-w-0 h-full">
-              <div className="px-4 py-2.5 border-b border-slate-200 border-l-4 border-l-[#002060] bg-slate-100/90 flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div className="px-3 py-2 border-b border-slate-200 border-l-4 border-l-[#002060] bg-slate-100/90 flex flex-wrap items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
                   <h2 className="text-xs font-extrabold text-slate-900 uppercase tracking-tight truncate">
                     5. Cảnh báo rủi ro cần xử lý ({counts.ALL})
@@ -2721,9 +2721,9 @@ export const DashboardPage: React.FC = () => {
                 </div>
               </div>
               {overviewError ? (
-                <div className="px-4 py-3 text-xs text-rose-600">{overviewError}</div>
+                <div className="px-3 py-2 text-xs text-rose-600">{overviewError}</div>
               ) : visibleAlerts.length === 0 ? (
-                <div className="px-4 py-6 text-center text-xs text-slate-500">Không có cảnh báo rủi ro</div>
+                <div className="px-3 py-4 text-center text-xs text-slate-500">Không có cảnh báo rủi ro</div>
               ) : (
                 <div className="divide-y divide-slate-100 max-h-[340px] overflow-y-auto custom-scrollbar">
                   {visibleAlerts.map((alert) => {
@@ -2732,7 +2732,7 @@ export const DashboardPage: React.FC = () => {
                       <div
                         key={`${alert.kind}-${alert.id}`}
                         onClick={meta.navigateTarget}
-                        className={`px-4 py-2 hover:bg-slate-50 cursor-pointer space-y-0.5 ${meta.borderLeftCls}`}
+                        className={`px-3 py-1.5 hover:bg-slate-50 cursor-pointer space-y-0.5 ${meta.borderLeftCls}`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-1.5 min-w-0 flex-1">
@@ -2778,7 +2778,7 @@ export const DashboardPage: React.FC = () => {
 
           const cashflowForecastCard = (
             <div className="bg-white border border-slate-300/80 rounded-none flex flex-col min-w-0">
-              <div className="px-4 py-2.5 border-b border-slate-200 border-l-4 border-l-[#002060] bg-slate-100/90 flex flex-wrap items-center justify-between gap-2">
+              <div className="px-3 py-2 border-b border-slate-200 border-l-4 border-l-[#002060] bg-slate-100/90 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-xs font-extrabold text-slate-900 uppercase tracking-tight">
                   Dự báo Dòng tiền 30 ngày tới
                 </h2>
@@ -2787,11 +2787,11 @@ export const DashboardPage: React.FC = () => {
                 </span>
               </div>
               {cashflowForecast30d.totalInflow30d === 0 && cashflowForecast30d.totalOutflow30d === 0 ? (
-                <div className="px-4 py-5 text-center text-xs text-slate-500">
+                <div className="px-3 py-4 text-center text-xs text-slate-500">
                   Chưa có khoản thu/chi đến hạn trong 30 ngày tới
                 </div>
               ) : (
-                <div className="p-3 space-y-3">
+                <div className="p-2.5 space-y-2">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div className="border border-slate-200 bg-slate-50/70 px-3 py-2 rounded-none">
                       <div className="text-[11px] font-bold uppercase text-slate-500">Thu dự kiến 30N</div>
@@ -3444,8 +3444,8 @@ export const DashboardPage: React.FC = () => {
               {/* Tầng 3: BẢNG TỔNG HỢP DỰ ÁN (Toàn chiều rộng, header dính, lọc gạch chân) */}
               <div id="project-health-table" ref={tablesSectionRef} className="bg-white border border-slate-300/80 rounded-none">
                 {/* Header bảng */}
-                <div className="px-4 py-2.5 border-b border-slate-200 border-l-4 border-l-[#002060] bg-slate-100/90 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 flex-wrap">
+                <div className="px-3 py-2 border-b border-slate-200 border-l-4 border-l-[#002060] bg-slate-100/90 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 flex-wrap">
                     <h2 className="text-xs font-extrabold text-slate-900 uppercase tracking-tight">
                       Bảng Tổng Hợp Dự Án ({filteredSortedHealthRows.length})
                     </h2>
@@ -3460,7 +3460,7 @@ export const DashboardPage: React.FC = () => {
                       />
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-4">
+                  <div className="flex flex-wrap items-center gap-3">
                     {([
                       { key: 'ALL', label: 'Tất cả' },
                       { key: 'RISK', label: 'Có rủi ro / Quá hạn' },
@@ -3486,15 +3486,15 @@ export const DashboardPage: React.FC = () => {
 
                 {/* Thanh Summary 3 số */}
                 <div className="grid grid-cols-3 divide-x divide-slate-200 border-b border-slate-200 bg-slate-50/70 text-xs">
-                  <div className="px-4 py-2">
+                  <div className="px-3 py-1.5">
                     <span className="text-[11px] font-bold uppercase text-slate-500 block">Tổng Doanh thu</span>
                     <span className="text-sm font-extrabold text-slate-900 tabular-nums">{formatCurrency(healthSummary.totalRev)}</span>
                   </div>
-                  <div className="px-4 py-2">
+                  <div className="px-3 py-1.5">
                     <span className="text-[11px] font-bold uppercase text-slate-500 block">Tổng Chi phí</span>
                     <span className="text-sm font-extrabold text-rose-600 tabular-nums">{formatCurrency(healthSummary.totalCost)}</span>
                   </div>
-                  <div className="px-4 py-2">
+                  <div className="px-3 py-1.5">
                     <span className="text-[11px] font-bold uppercase text-slate-500 block">Tổng Lợi nhuận tạm tính</span>
                     <span className={`text-sm font-extrabold tabular-nums ${healthSummary.totalProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                       {formatCurrency(healthSummary.totalProfit)}
@@ -3503,7 +3503,7 @@ export const DashboardPage: React.FC = () => {
                 </div>
 
                 {tablesLoading && (
-                  <div className="px-4 py-2 flex items-center gap-2 text-xs text-slate-500 border-b border-slate-100">
+                  <div className="px-3 py-1.5 flex items-center gap-2 text-xs text-slate-500 border-b border-slate-100">
                     <span className="w-3.5 h-3.5 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
                     <span>Đang tải dữ liệu tài chính...</span>
                   </div>

@@ -472,7 +472,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                 {/* Mobile Card List (Danh sách yêu cầu) */}
                 <div className="md:hidden divide-y divide-slate-200 bg-white">
                   {list.length === 0 ? (
-                    <div className="px-4 py-6 text-center text-xs text-slate-500 italic">
+                    <div className="px-3 py-4 text-center text-xs text-slate-500 italic">
                       Chưa có phiếu chi hoặc yêu cầu cấp quỹ nào cho dự án này.
                     </div>
                   ) : (

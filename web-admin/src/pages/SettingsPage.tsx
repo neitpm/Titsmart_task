@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Camera, ChevronDown, KeyRound, Lock, LogOut, Pencil, Trash2 } from 'lucide-react';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useAuthStore, isSystemAdmin, isDirector, hasPermission } from '../services/authStore';
-import { useUIStore } from '../services/uiStore';
+import { MAX_COMPANY_NAME_LEN, MAX_COMPANY_SLOGAN_LEN, useUIStore } from '../services/uiStore';
 import { useRoleLevelStore, CustomRoleLevel, DEFAULT_ROLE_LEVELS } from '../services/roleLevelStore';
 import { useRealtimeStore } from '../services/realtimeStore';
 import { deleteStorageFiles, uploadAttachment } from '../utils/fileUploadHelper';
@@ -873,8 +873,8 @@ export const SettingsPage: React.FC = () => {
     setSavingBranding(true);
     try {
       await saveBrandingToCloud({
-        companyName: inputCompanyName.trim() || 'TITSMART',
-        companySlogan: inputCompanySlogan.trim() || 'Project Manager',
+        companyName: (inputCompanyName.trim() || 'TITSMART').slice(0, MAX_COMPANY_NAME_LEN),
+        companySlogan: (inputCompanySlogan.trim() || 'Project Manager').slice(0, MAX_COMPANY_SLOGAN_LEN),
         companyLogo: inputCompanyLogo,
         hotline: inputCompanyHotline.trim(),
         address: inputCompanyAddress.trim(),

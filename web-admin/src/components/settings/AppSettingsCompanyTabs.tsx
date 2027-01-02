@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { MAX_COMPANY_NAME_LEN, MAX_COMPANY_SLOGAN_LEN } from '../../services/uiStore';
 import { useDepartmentStore } from '../../services/departmentStore';
 import { CustomRoleLevel } from '../../services/roleLevelStore';
 import { CompanyAppSettings } from '../../services/appSettingsService';
@@ -173,23 +174,35 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
         <div className="p-4 bg-white border-b border-slate-200 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Tên công ty / Doanh nghiệp <span className="text-rose-500">*</span>
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-bold text-slate-700">
+                  Tên công ty / Doanh nghiệp <span className="text-rose-500">*</span>
+                </label>
+                <span className={`text-[11px] font-medium tabular-nums ${inputCompanyName.length >= MAX_COMPANY_NAME_LEN ? 'text-amber-600' : 'text-slate-400'}`}>
+                  {inputCompanyName.length}/{MAX_COMPANY_NAME_LEN}
+                </span>
+              </div>
               <input
                 type="text"
+                maxLength={MAX_COMPANY_NAME_LEN}
                 value={inputCompanyName}
-                onChange={(e) => setInputCompanyName(e.target.value)}
+                onChange={(e) => setInputCompanyName(e.target.value.slice(0, MAX_COMPANY_NAME_LEN))}
                 placeholder="Ví dụ: TITSMART..."
                 className="w-full h-9 px-3 bg-white border border-[#D4D4D8] rounded-md text-xs font-semibold text-[#18181B] focus:outline-none focus:border-[#932616]"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[#18181B] mb-1">Slogan / Tiêu ngữ</label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-bold text-[#18181B]">Slogan / Tiêu ngữ</label>
+                <span className={`text-[11px] font-medium tabular-nums ${inputCompanySlogan.length >= MAX_COMPANY_SLOGAN_LEN ? 'text-amber-600' : 'text-slate-400'}`}>
+                  {inputCompanySlogan.length}/{MAX_COMPANY_SLOGAN_LEN}
+                </span>
+              </div>
               <input
                 type="text"
+                maxLength={MAX_COMPANY_SLOGAN_LEN}
                 value={inputCompanySlogan}
-                onChange={(e) => setInputCompanySlogan(e.target.value)}
+                onChange={(e) => setInputCompanySlogan(e.target.value.slice(0, MAX_COMPANY_SLOGAN_LEN))}
                 placeholder="Ví dụ: Project Manager..."
                 className="w-full h-9 px-3 bg-white border border-[#D4D4D8] rounded-md text-xs font-medium text-[#18181B] focus:outline-none focus:border-[#932616]"
               />
@@ -230,7 +243,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[#E4E4E7]">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <div className="w-12 h-12 rounded-md border border-[#D4D4D8] bg-[#F9FAFB] flex items-center justify-center p-1 overflow-hidden shrink-0">
                 <img src={inputCompanyLogo || './logo.png'} alt="Logo" className="w-full h-full object-contain" />
               </div>
@@ -254,6 +267,20 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                   )}
                 </div>
                 <p className="text-[11px] text-[#52525B]">PNG, JPG, SVG. Tối đa 5MB.</p>
+              </div>
+              <div className="space-y-1">
+                <span className="block text-[11px] font-medium text-slate-500">Xem trước trên Sidebar</span>
+                <div className="w-[220px] h-12 px-2 flex items-center border border-slate-200 rounded-lg bg-white overflow-hidden">
+                  <img src={inputCompanyLogo || './logo.png'} alt="Logo Preview" className="w-6 h-6 object-contain rounded-md shrink-0" />
+                  <div className="min-w-0 flex-1 ml-2.5 overflow-hidden">
+                    <div className={`font-extrabold text-[#18181B] truncate whitespace-nowrap leading-tight ${inputCompanyName.length > 18 ? 'text-xs' : 'text-[13px]'}`}>
+                      {inputCompanyName.trim() || 'TITSMART'}
+                    </div>
+                    <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide truncate whitespace-nowrap mt-0.5 leading-tight">
+                      {inputCompanySlogan.trim() || 'Project Manager'}
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 

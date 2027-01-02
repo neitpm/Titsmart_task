@@ -389,7 +389,7 @@ export const TaskOverviewPage: React.FC = () => {
         </div>
 
         {/* Desktop Filter Toolbar */}
-        <div className="hidden md:flex items-center gap-2 ml-auto shrink-0">
+        <div className="hidden md:flex flex-wrap items-center gap-1.5 ml-auto min-w-0 max-w-full">
           {/* Bộ lọc thời gian */}
           <div className="inline-flex items-center border-b border-slate-200 text-xs overflow-x-auto no-scrollbar">
             {([
@@ -437,7 +437,7 @@ export const TaskOverviewPage: React.FC = () => {
             value={filterProject}
             onChange={(e) => setFilterProject(e.target.value)}
             searchable
-            className="max-w-[190px]"
+            className="max-w-[160px]"
           >
             <option value="">Tất cả dự án</option>
             {scopedProjects.map((p) => (
@@ -454,7 +454,7 @@ export const TaskOverviewPage: React.FC = () => {
               value={filterAssignee}
               onChange={(e) => setFilterAssignee(e.target.value)}
               searchable
-              className="max-w-[180px]"
+              className="max-w-[155px]"
             >
               <option value="">Tất cả nhân sự</option>
               <option value="__UNASSIGNED__">Chưa phân công</option>
@@ -510,7 +510,7 @@ export const TaskOverviewPage: React.FC = () => {
 
       <div className="flex-1 w-full max-w-full min-w-0 overflow-y-auto overflow-x-hidden p-0 space-y-0 divide-y divide-slate-200 bg-white custom-scrollbar pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:pb-0">
         {isInitialLoading && scopedTasks.length === 0 ? (
-          <div className="bg-white p-8 text-center space-y-2">
+          <div className="bg-white p-4 text-center space-y-2">
             <div className="w-6 h-6 mx-auto border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
             <div className="text-xs text-slate-500">Đang tải dữ liệu công việc...</div>
           </div>
@@ -594,7 +594,7 @@ export const TaskOverviewPage: React.FC = () => {
                   </button>
                 </div>
                 {myActionTasks.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-slate-500">Chưa có dữ liệu phù hợp</div>
+                  <div className="p-3 text-center text-xs text-slate-500">Chưa có dữ liệu phù hợp</div>
                 ) : (
                   <>
                   {/* Mobile Flat List */}
@@ -705,11 +705,11 @@ export const TaskOverviewPage: React.FC = () => {
                   </button>
                 </div>
                 {next7DaysPlan.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-slate-500">Chưa có dữ liệu phù hợp</div>
+                  <div className="p-3 text-center text-xs text-slate-500">Chưa có dữ liệu phù hợp</div>
                 ) : (
                   <div className="divide-y divide-slate-100 max-h-[340px] overflow-y-auto custom-scrollbar">
                     {next7DaysPlan.map((day) => (
-                      <div key={day.dateStr} className="p-3 space-y-1.5">
+                      <div key={day.dateStr} className="px-3 py-2 space-y-1.5">
                         <div className="text-[11px] font-bold text-[#002060] flex items-center justify-between">
                           <span>{day.label}</span>
                           <span className="text-slate-500 font-semibold">{day.items.length} việc</span>
@@ -744,14 +744,14 @@ export const TaskOverviewPage: React.FC = () => {
             </div>
 
             {/* D. Tiến độ theo dự án */}
-            <section className="bg-white">
-              <div className="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between">
+            <section className="bg-white w-full max-w-full min-w-0 overflow-x-hidden">
+              <div className="px-3 py-2 border-b border-slate-200 flex items-center justify-between">
                 <h2 className="text-xs font-bold text-[#002060] uppercase tracking-wider">
                   Tiến độ theo dự án ({projectProgressRows.length})
                 </h2>
               </div>
               {projectProgressRows.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-500">Chưa có dữ liệu phù hợp</div>
+                <div className="p-3 text-center text-xs text-slate-500">Chưa có dữ liệu phù hợp</div>
               ) : (
                 <>
                 {/* Mobile Flat List View */}
@@ -785,7 +785,7 @@ export const TaskOverviewPage: React.FC = () => {
                 </div>
 
                 {/* Desktop Table */}
-                <div onScroll={projectProgressPagination.handleScroll} className="hidden md:block overflow-x-auto overflow-y-auto max-h-[380px]">
+                <div onScroll={projectProgressPagination.handleScroll} className="hidden md:block w-full max-w-full min-w-0 overflow-x-auto overflow-y-auto max-h-[380px]">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
                       <tr>
@@ -836,7 +836,7 @@ export const TaskOverviewPage: React.FC = () => {
             </section>
 
             {/* 5. Xu hướng 14 ngày (chỉ vẽ khi có dữ liệu thực) hoặc Thanh phân bố trạng thái */}
-            <section className="bg-white p-3.5">
+            <section className="bg-white w-full max-w-full min-w-0 overflow-x-hidden p-3">
               {trend14Days.hasMeaningfulData ? (
                 <div>
                   <div className="flex items-center justify-between mb-2">
@@ -898,7 +898,7 @@ export const TaskOverviewPage: React.FC = () => {
                         <div className="bg-rose-500" style={{ width: `${(statusDistribution.blocked / statusDistribution.total) * 100}%` }} />
                         <div className="bg-slate-300" style={{ width: `${(statusDistribution.todo / statusDistribution.total) * 100}%` }} />
                       </div>
-                      <div className="flex flex-wrap gap-4 text-[11px] text-slate-600">
+                      <div className="flex flex-wrap gap-2.5 text-[11px] text-slate-600">
                         <span>Hoàn thành: <b>{statusDistribution.done}</b></span>
                         <span>Đang làm: <b>{statusDistribution.inProgress}</b></span>
                         <span>Chờ xử lý: <b>{statusDistribution.waiting}</b></span>
@@ -913,7 +913,7 @@ export const TaskOverviewPage: React.FC = () => {
 
             {/* F. Rủi ro và phụ thuộc (chỉ hiển thị nếu có dữ liệu thực) */}
             {risks.length > 0 && (
-              <section className="bg-white p-3.5">
+              <section className="bg-white w-full max-w-full min-w-0 overflow-x-hidden p-3">
                 <h2 className="text-xs font-bold text-rose-700 uppercase tracking-wider mb-2.5">
                   Rủi ro và phụ thuộc
                 </h2>

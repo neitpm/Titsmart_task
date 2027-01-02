@@ -774,8 +774,8 @@ export const DocumentTrackingPage: React.FC = () => {
 
       {/* 3. NỘI DUNG – hiển thị theo tab từ sidebar hoặc overview */}
       {activeMainTab === 'overview' ? (
-        <PullToRefresh onRefresh={async () => { await Promise.all([fetchDocumentTracks(), fetchAccounting(true)]); }} className="flex-1 overflow-y-auto">
-          <div className="p-0">
+        <PullToRefresh onRefresh={async () => { await Promise.all([fetchDocumentTracks(), fetchAccounting(true)]); }} className="flex-1 w-full min-w-0 overflow-y-auto overflow-x-hidden">
+          <div className="p-0 w-full min-w-0">
             <DocumentOverviewTab
               inputDocs={inputDocs}
               outputDocs={outputDocs}

@@ -80,25 +80,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
   const nameLength = activeCompanyName.length;
   const sloganLength = activeCompanySlogan.length;
 
-  const nameFontSizeClass =
-    nameLength > 24
-      ? 'text-[11px]'
-      : nameLength > 18
-      ? 'text-[11px]'
-      : nameLength > 12
-      ? 'text-[12px]'
-      : nameLength > 8
-      ? 'text-[13px]'
-      : 'text-[15px]';
-
-  const sloganFontSizeClass =
-    sloganLength > 26
-      ? 'text-[11px] tracking-normal'
-      : sloganLength > 18
-      ? 'text-[11px] tracking-normal'
-      : sloganLength > 13
-      ? 'text-[11px] tracking-wider'
-      : 'text-[11px] tracking-wider';
+  const nameFontSizeClass = nameLength > 18 ? 'text-xs' : 'text-[13px]';
+  const sloganFontSizeClass = 'text-[10px] tracking-wide';
 
   const handleLogout = async () => {
     try {
@@ -802,10 +785,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
             </div>
             
             <div className={`min-w-0 flex-1 flex flex-col justify-center ml-2.5 transition-opacity duration-200 overflow-hidden ${isExpanded ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-              <h1 className={`font-extrabold ${nameFontSizeClass} ${isSystemAdminUser ? 'text-[#18181B]' : 'text-[#002060]'} leading-tight tracking-tight`} title={activeCompanyName}>
+              <h1 className={`font-extrabold ${nameFontSizeClass} ${isSystemAdminUser ? 'text-[#18181B]' : 'text-[#002060]'} truncate whitespace-nowrap leading-tight tracking-tight`} title={activeCompanyName}>
                 {activeCompanyName}
               </h1>
-              <p className={`${sloganFontSizeClass} ${isSystemAdminUser ? 'text-[#52525B]' : 'text-slate-500'} font-bold uppercase mt-0.5 leading-none`} title={activeCompanySlogan}>
+              <p className={`${sloganFontSizeClass} ${isSystemAdminUser ? 'text-[#52525B]' : 'text-slate-500'} font-semibold uppercase truncate whitespace-nowrap mt-0.5 leading-tight`} title={activeCompanySlogan}>
                 {activeCompanySlogan}
               </p>
             </div>
@@ -1106,11 +1089,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                 <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center p-1 shadow-2xs shrink-0">
                   <img src={activeCompanyLogo} alt={activeCompanyName} className="w-full h-full object-contain" />
                 </div>
-                <div className="min-w-0">
-                  <div className={`font-extrabold text-primary tracking-tight leading-none truncate ${nameFontSizeClass}`}>
+                <div className="min-w-0 flex-1 overflow-hidden">
+                  <div className={`font-extrabold text-primary tracking-tight leading-tight truncate whitespace-nowrap ${nameFontSizeClass}`}>
                     {activeCompanyName}
                   </div>
-                  <div className={`font-bold text-slate-500 tracking-[0.12em] uppercase truncate mt-0.5 ${sloganFontSizeClass}`}>
+                  <div className="text-[10px] font-semibold text-slate-500 tracking-wide uppercase truncate whitespace-nowrap mt-0.5 leading-tight">
                     {activeCompanySlogan}
                   </div>
                 </div>

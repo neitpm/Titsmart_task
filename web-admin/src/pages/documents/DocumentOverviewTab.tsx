@@ -1071,7 +1071,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
           </section>
 
           {/* 5. Bảng theo dõi trọng yếu */}
-          <section id="doc-key-tracking-table" className="bg-white pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:pb-0">
+          <section id="doc-key-tracking-table" className="bg-white w-full max-w-full min-w-0 overflow-x-hidden pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:pb-0">
             <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <h2 className="text-xs font-bold text-[#002060] uppercase tracking-wider">
@@ -1156,7 +1156,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
               </div>
 
               {/* Desktop Table View */}
-              <div onScroll={trackingPagination.handleScroll} className="hidden md:block overflow-x-auto overflow-y-auto max-h-[420px]">
+              <div onScroll={trackingPagination.handleScroll} className="hidden md:block w-full max-w-full min-w-0 overflow-x-auto overflow-y-auto max-h-[420px]">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600 font-bold text-[11px] border-b border-slate-200">
                     <tr>

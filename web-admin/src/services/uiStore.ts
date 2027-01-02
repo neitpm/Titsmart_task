@@ -15,6 +15,9 @@ import {
   PlatformCompanyEntitlements,
 } from './platformEntitlements';
 
+export const MAX_COMPANY_NAME_LEN = 25;
+export const MAX_COMPANY_SLOGAN_LEN = 28;
+
 export type AppThemeMode = 'classic' | 'ops_erp';
 
 export const normalizeThemeMode = (raw: unknown): AppThemeMode =>
@@ -340,8 +343,8 @@ export const useUIStore = create<UIStoreState>()(
       },
 
       saveBrandingToCloud: async (branding) => {
-        const nextName = branding.companyName.trim() || 'TITSMART';
-        const nextSlogan = branding.companySlogan.trim() || 'Project Manager';
+        const nextName = (branding.companyName.trim() || 'TITSMART').slice(0, MAX_COMPANY_NAME_LEN);
+        const nextSlogan = (branding.companySlogan.trim() || 'Project Manager').slice(0, MAX_COMPANY_SLOGAN_LEN);
         const nextLogo = branding.companyLogo || null;
 
         // Lưu trước vào store cục bộ

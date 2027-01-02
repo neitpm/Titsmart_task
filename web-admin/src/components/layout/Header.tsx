@@ -231,11 +231,11 @@ export const Header: React.FC = () => {
               <span className="material-symbols-outlined text-[20px]">domain</span>
             </div>
           )}
-          <div className="leading-tight">
-            <div className="font-headline font-bold text-sm text-[#18181B] tracking-tight">
+          <div className="leading-tight min-w-0 max-w-[200px] overflow-hidden text-left">
+            <div className="font-headline font-bold text-sm text-[#18181B] tracking-tight truncate whitespace-nowrap" title={companyName}>
               {companyName}
             </div>
-            <div className="text-[11px] font-sans tabular-nums font-semibold text-[#932616] tracking-wider uppercase">
+            <div className="text-[10px] font-sans tabular-nums font-semibold text-[#932616] tracking-wide uppercase truncate whitespace-nowrap" title={companySlogan}>
               {companySlogan}
             </div>
           </div>

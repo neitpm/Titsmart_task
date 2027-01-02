@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore, isSystemAdmin } from '../services/authStore';
 import { useRealtimeStore } from '../services/realtimeStore';
-import { useUIStore } from '../services/uiStore';
+import { MAX_COMPANY_NAME_LEN, MAX_COMPANY_SLOGAN_LEN, useUIStore } from '../services/uiStore';
 import { useRoleLevelStore } from '../services/roleLevelStore';
 import { useDepartmentStore } from '../services/departmentStore';
 import { isTechnicalAdminUser } from '../utils/taskPermission';
@@ -273,8 +273,8 @@ export const AdminConsolePage: React.FC = () => {
     setSavingBranding(true);
     try {
       await saveBrandingToCloud({
-        companyName: inputCompanyName,
-        companySlogan: inputCompanySlogan,
+        companyName: (inputCompanyName.trim() || 'TITSMART').slice(0, MAX_COMPANY_NAME_LEN),
+        companySlogan: (inputCompanySlogan.trim() || 'Project Manager').slice(0, MAX_COMPANY_SLOGAN_LEN),
         companyLogo: inputCompanyLogo,
         hotline: inputCompanyHotline,
         address: inputCompanyAddress,

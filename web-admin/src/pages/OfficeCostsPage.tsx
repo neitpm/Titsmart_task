@@ -859,22 +859,22 @@ export const OfficeCostsPage: React.FC = () => {
 
       <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
         {activeOfficeTab === 'overview' && (
-          <div className={`flex-1 min-w-0 overflow-y-auto overflow-x-hidden custom-scrollbar p-2 sm:p-3 space-y-2.5 ${subtleBgCls} pb-20 md:pb-6`}>
+          <div className={`flex-1 min-w-0 overflow-y-auto overflow-x-hidden custom-scrollbar p-2 sm:p-2.5 space-y-2.5 ${subtleBgCls} pb-14`}>
             {/* 4 Thẻ KPI Tổng hợp nhanh */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 min-w-0">
-              <div className={`bg-white border ${cardBorderCls} p-3 min-w-0 overflow-hidden`}>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 min-w-0">
+              <div className={`bg-white border ${cardBorderCls} px-3 py-2.5 min-w-0 overflow-hidden`}>
                 <div className="text-[11px] font-semibold text-slate-500 uppercase truncate">Tổng quỹ đã cấp</div>
                 <div className="mt-1 text-base md:text-lg font-extrabold font-sans text-slate-900 tabular-nums break-words">
                   {officeOverviewStats.totalFund.toLocaleString('vi-VN')} đ
                 </div>
               </div>
-              <div className={`bg-white border ${cardBorderCls} p-3 min-w-0 overflow-hidden`}>
+              <div className={`bg-white border ${cardBorderCls} px-3 py-2.5 min-w-0 overflow-hidden`}>
                 <div className="text-[11px] font-semibold text-slate-500 uppercase truncate">Tổng đã chi</div>
                 <div className={`mt-1 text-base md:text-lg font-extrabold font-sans ${accentTextCls} tabular-nums break-words`}>
                   {officeOverviewStats.totalSpent.toLocaleString('vi-VN')} đ
                 </div>
               </div>
-              <div className={`bg-white border ${cardBorderCls} p-3 min-w-0 overflow-hidden`}>
+              <div className={`bg-white border ${cardBorderCls} px-3 py-2.5 min-w-0 overflow-hidden`}>
                 <div className="text-[11px] font-semibold text-slate-500 uppercase truncate">Còn tồn quỹ</div>
                 <div
                   className={`mt-1 text-base md:text-lg font-extrabold font-sans tabular-nums break-words ${
@@ -889,13 +889,13 @@ export const OfficeCostsPage: React.FC = () => {
                   setRequestsSubMode('requests');
                   setOfficeTab('requests');
                 }}
-                className={`bg-white border ${cardBorderCls} p-3 min-w-0 overflow-hidden ${isOpsErp ? 'hover:border-[#932616]' : 'hover:border-[#2563EB]'} cursor-pointer transition-colors`}
+                className={`bg-white border ${cardBorderCls} px-3 py-2.5 min-w-0 overflow-hidden ${isOpsErp ? 'hover:border-[#932616]' : 'hover:border-[#2563EB]'} cursor-pointer transition-colors`}
               >
                 <div className="text-[11px] font-semibold text-slate-500 uppercase truncate">Phiếu chờ duyệt / UNC</div>
                 <div className="mt-1 text-base md:text-lg font-extrabold font-sans text-slate-900 tabular-nums">
                   {officeOverviewStats.pendingCount} phiếu
                 </div>
-                <div className="text-[11px] font-sans text-slate-500 tabular-nums truncate">
+                <div className="text-[11px] font-sans text-slate-500 tabular-nums truncate mt-0.5">
                   {officeOverviewStats.pendingAmt.toLocaleString('vi-VN')} đ
                 </div>
               </div>

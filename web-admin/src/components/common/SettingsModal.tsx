@@ -18,7 +18,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { useUIStore } from '../../services/uiStore';
+import { MAX_COMPANY_NAME_LEN, MAX_COMPANY_SLOGAN_LEN, useUIStore } from '../../services/uiStore';
 import { useAuthStore, isSystemAdmin, isCompanyAdmin, hasPermission } from '../../services/authStore';
 import { broadcastRealtimeSync } from '../../services/realtimeStore';
 import { deleteStorageFiles, uploadAttachment } from '../../utils/fileUploadHelper';
@@ -170,8 +170,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
     setIsSaving(true);
     setIsApplyingBranding(true);
 
-    const finalName = inputCompanyName.trim() || 'TITSMART';
-    const finalSlogan = inputCompanySlogan.trim() || 'Project Manager';
+    const finalName = (inputCompanyName.trim() || 'TITSMART').slice(0, MAX_COMPANY_NAME_LEN);
+    const finalSlogan = (inputCompanySlogan.trim() || 'Project Manager').slice(0, MAX_COMPANY_SLOGAN_LEN);
     const finalLogo = inputCompanyLogo;
 
     // Đóng Modal ngay lập tức để toàn bộ ứng dụng hiển thị loading blocking
@@ -307,14 +307,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
 
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Tên công ty / Ứng dụng
-                  </label>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Tên công ty / Ứng dụng
+                    </label>
+                    <span className={`text-[11px] font-medium tabular-nums ${inputCompanyName.length >= MAX_COMPANY_NAME_LEN ? 'text-amber-600' : 'text-slate-400'}`}>
+                      {inputCompanyName.length}/{MAX_COMPANY_NAME_LEN}
+                    </span>
+                  </div>
                   <input
                     type="text"
+                    maxLength={MAX_COMPANY_NAME_LEN}
                     disabled={isSaving}
                     value={inputCompanyName}
-                    onChange={(e) => setInputCompanyName(e.target.value)}
+                    onChange={(e) => setInputCompanyName(e.target.value.slice(0, MAX_COMPANY_NAME_LEN))}
                     placeholder="Ví dụ: TITSMART..."
                     className="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-[13px] font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-colors disabled:bg-slate-50 disabled:cursor-not-allowed"
                   />
@@ -368,36 +374,38 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Slogan / Dòng phụ đề
-                  </label>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Slogan / Dòng phụ đề
+                    </label>
+                    <span className={`text-[11px] font-medium tabular-nums ${inputCompanySlogan.length >= MAX_COMPANY_SLOGAN_LEN ? 'text-amber-600' : 'text-slate-400'}`}>
+                      {inputCompanySlogan.length}/{MAX_COMPANY_SLOGAN_LEN}
+                    </span>
+                  </div>
                   <input
                     type="text"
+                    maxLength={MAX_COMPANY_SLOGAN_LEN}
                     disabled={isSaving}
                     value={inputCompanySlogan}
-                    onChange={(e) => setInputCompanySlogan(e.target.value)}
+                    onChange={(e) => setInputCompanySlogan(e.target.value.slice(0, MAX_COMPANY_SLOGAN_LEN))}
                     placeholder="Ví dụ: Project Manager..."
                     className="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-[13px] font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-colors disabled:bg-slate-50 disabled:cursor-not-allowed"
                   />
                 </div>
 
                 <div className="flex items-center justify-between gap-3 pt-1">
-                  {/* Live Preview nhỏ (logo đặt trần không khung vuông) */}
-                  <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-slate-50/70 border border-slate-200/80 min-w-0 max-w-[230px] overflow-hidden">
-                    <img src={inputCompanyLogo || './logo.png'} alt="Logo" className="w-7 h-7 object-contain shrink-0" />
-                    <div className="min-w-0 flex-1 overflow-hidden">
+                  {/* Live Preview mô phỏng ô đầu Sidebar */}
+                  <div className="w-[220px] h-12 px-2 flex items-center border border-slate-200 rounded-lg bg-white overflow-hidden">
+                    <img src={inputCompanyLogo || './logo.png'} alt="Logo" className="w-6 h-6 object-contain rounded-md shrink-0" />
+                    <div className="min-w-0 flex-1 ml-2.5 overflow-hidden">
                       <span
-                        className={`font-bold text-primary block leading-tight truncate ${
-                          inputCompanyName.length > 20
-                            ? 'text-[11px]'
-                            : inputCompanyName.length > 14
-                            ? 'text-[11px]'
-                            : 'text-xs'
+                        className={`font-extrabold text-primary block leading-tight truncate whitespace-nowrap ${
+                          inputCompanyName.length > 18 ? 'text-xs' : 'text-[13px]'
                         }`}
                       >
                         {inputCompanyName.trim() || 'TITSMART'}
                       </span>
-                      <span className="text-slate-500 font-medium text-[11px] block truncate leading-tight mt-0.5">
+                      <span className="text-slate-500 font-semibold text-[10px] uppercase tracking-wide block truncate whitespace-nowrap leading-tight mt-0.5">
                         {inputCompanySlogan.trim() || 'Project Manager'}
                       </span>
                     </div>
