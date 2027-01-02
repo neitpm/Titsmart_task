@@ -1,4 +1,4 @@
-import { AttendanceGpsLocation, WorkShift } from '../types';
+import { AttendanceGpsLocation, Project, ProjectStation, WorkShift } from '../types';
 
 /**
  * Tính khoảng cách theo đường chim bay giữa 2 tọa độ GPS bằng công thức Haversine (kết quả trả về mét)
@@ -71,6 +71,62 @@ export function findNearestLocation(
     distanceMeters: minDistance,
     isWithinRadius
   };
+}
+
+/** Một điểm có thể chấm công của dự án: vị trí chính (stationId = '') hoặc trạm phụ */
+export interface CheckInPoint {
+  stationId: string;
+  name: string;
+  latitude?: number;
+  longitude?: number;
+  radiusMeters: number;
+  distanceMeters?: number;
+  isWithinRadius: boolean;
+}
+
+/**
+ * Liệt kê các điểm chấm công của dự án kèm khoảng cách tới GPS hiện tại.
+ * Dự án chưa có tọa độ chính nhưng đã có trạm thì chỉ liệt kê các trạm.
+ */
+export function buildCheckInPoints(
+  project: Project,
+  stations: ProjectStation[],
+  gps?: { lat: number; lng: number } | null
+): CheckInPoint[] {
+  const points = stations
+    .filter(s => s.isActive)
+    .map(s => ({ stationId: s.id, name: s.name, latitude: s.lat as number | undefined, longitude: s.lng as number | undefined, radiusMeters: s.radiusM }));
+
+  const hasCenter = project.latitude !== undefined && project.longitude !== undefined;
+  if (hasCenter || points.length === 0) {
+    points.unshift({
+      stationId: '',
+      name: 'Vị trí chính của dự án',
+      latitude: project.latitude,
+      longitude: project.longitude,
+      radiusMeters: project.radiusMeters || 500,
+    });
+  }
+
+  return points.map(p => {
+    const distanceMeters =
+      gps && p.latitude !== undefined && p.longitude !== undefined
+        ? calculateDistanceMeters(gps.lat, gps.lng, p.latitude, p.longitude)
+        : undefined;
+    return {
+      ...p,
+      distanceMeters,
+      isWithinRadius: distanceMeters === undefined || distanceMeters <= p.radiusMeters,
+    };
+  });
+}
+
+/** Điểm nên chọn sẵn: ưu tiên điểm đang trong bán kính, sau đó tới điểm gần nhất */
+export function suggestCheckInPoint(points: CheckInPoint[]): CheckInPoint | null {
+  return [...points].sort((a, b) =>
+    Number(b.isWithinRadius) - Number(a.isWithinRadius) ||
+    (a.distanceMeters ?? Infinity) - (b.distanceMeters ?? Infinity)
+  )[0] || null;
 }
 
 /**

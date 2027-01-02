@@ -498,6 +498,8 @@ export const attendanceApi = {
     userName: string;
     projectId?: string;
     projectName?: string;
+    stationId?: string;
+    stationName?: string;
     checkInImage?: string;
     notes?: string;
     checkInTime?: string;
@@ -510,6 +512,7 @@ export const attendanceApi = {
     checkInLat?: number;
     checkInLng?: number;
     checkInLocationName?: string;
+    checkInAccuracyMeters?: number;
     checkInDistanceMeters?: number;
     checkInWithinRadius?: boolean;
   }) => {
@@ -540,6 +543,8 @@ export const attendanceApi = {
       userName: input.userName,
       projectId: input.projectId || null,
       projectName: input.projectName || null,
+      stationId: input.stationId || null,
+      stationName: input.stationName || null,
       checkInTime: input.checkInTime || new Date().toISOString(),
       checkOutTime: null,
       checkInImage: input.checkInImage || null,
@@ -554,9 +559,12 @@ export const attendanceApi = {
       checkInLat: input.checkInLat || null,
       checkInLng: input.checkInLng || null,
       checkInLocationName: input.checkInLocationName || null,
-      checkInDistanceMeters: input.checkInDistanceMeters || null,
+      checkInAccuracyMeters: input.checkInAccuracyMeters ?? null,
+      checkInDistanceMeters: input.checkInDistanceMeters ?? null,
       checkInWithinRadius:
         input.checkInWithinRadius !== undefined ? input.checkInWithinRadius : null,
+      matchedBy:
+        input.checkInDistanceMeters === undefined ? null : input.stationId ? 'station' : 'center',
     };
     const payload: any = {
       user: input.userName,

@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase';
-import { getProjectPriorityWeight } from '../../types';
+import { getProjectPriorityWeight, ProjectStation, ProjectStationInput } from '../../types';
 import {
   callEdgeService,
   isEdgeProjectTaskEnabled,
@@ -197,7 +197,38 @@ const normalizeTaskResult = (rawTask: any, inputData?: any) => {
   return resCamel;
 };
 
+/** Lưu trạm trực tiếp vào DB khi project-task-service chưa khả dụng (RLS kiểm tra quyền & công ty). */
+const saveProjectStationsDirect = async (projectId: string, stations?: ProjectStationInput[]) => {
+  if (!stations || stations.length === 0) return;
+  const nowIso = new Date().toISOString();
+  const { error } = await supabase.from('project_stations').upsert(
+    stations.map((st) => ({
+      id: st.id || crypto.randomUUID(),
+      project_id: projectId,
+      name: st.name.trim(),
+      address: st.address?.trim() || null,
+      lat: st.lat,
+      lng: st.lng,
+      radius_m: Math.round(st.radiusM),
+      note: st.note?.trim() || null,
+      is_active: st.isActive,
+      updated_at: nowIso,
+    })),
+    { onConflict: 'id' }
+  );
+  if (error) throw new Error(`Lỗi lưu trạm chấm công: ${error.message}`);
+};
+
 export const projectsApi = {
+  /** Danh sách trạm của dự án. Màn hình chấm công dùng `activeOnly` để chỉ lấy trạm đang hoạt động. */
+  getStations: async (projectId: string, activeOnly = false): Promise<ProjectStation[]> => {
+    if (!UUID_RE.test(projectId)) return [];
+    let query = supabase.from('project_stations').select('*').eq('project_id', projectId);
+    if (activeOnly) query = query.eq('is_active', true);
+    const { data, error } = await query.order('created_at', { ascending: true }).order('name');
+    if (error) throw error;
+    return mapArray(data || []) as ProjectStation[];
+  },
   getAll: async () => {
     try {
       const companyId = getCurrentCompanyId();
@@ -226,7 +257,8 @@ export const projectsApi = {
   getById: async (id: string) => {
     const { data, error } = await supabase.from('projects').select('*').eq('id', id).single();
     if (error) throw error;
-    return parseProjectMetadata(toCamelCase(data));
+    const stations = await projectsApi.getStations(id);
+    return { ...parseProjectMetadata(toCamelCase(data)), stations };
   },
   create: async (data: any) => {
     if (isEdgeProjectTaskEnabled()) {
@@ -273,6 +305,7 @@ export const projectsApi = {
     delete payload.latitude;
     delete payload.longitude;
     delete payload.radius_meters;
+    delete payload.stations;
     payload.notes = encodeProjectMetadata(
       payload.notes,
       memberIds,
@@ -312,6 +345,16 @@ export const projectsApi = {
         delete attemptPayload.updated_by;
         delete attemptPayload.updated_at;
         delete attemptPayload.diagram_url;
+      }
+    }
+
+    if (data.stations?.length) {
+      try {
+        await saveProjectStationsDirect(result.id, data.stations);
+      } catch (stationErr) {
+        // Gỡ dự án vừa tạo để người dùng sửa và gửi lại được (không bị báo trùng mã)
+        await supabase.from('projects').delete().eq('id', result.id);
+        throw stationErr;
       }
     }
 
@@ -366,6 +409,7 @@ export const projectsApi = {
     delete payload.latitude;
     delete payload.longitude;
     delete payload.radius_meters;
+    delete payload.stations;
     const hasMetadataFields =
       memberIds !== undefined ||
       category !== undefined ||
@@ -425,6 +469,8 @@ export const projectsApi = {
     } else {
       delete payload.manager_id;
     }
+
+    await saveProjectStationsDirect(id, data.stations);
 
     const attemptPayload = { ...payload };
     for (let attempt = 0; attempt < 5; attempt++) {

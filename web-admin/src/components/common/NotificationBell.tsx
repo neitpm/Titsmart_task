@@ -689,6 +689,8 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
 
   const handleBellClick = (e: React.MouseEvent) => {
     e.stopPropagation();
+    // Vừa kéo chuông xong thì không mở popover
+    if (hasMovedRef.current) return;
     // Kích hoạt xin quyền thông báo khi người dùng bấm vào chuông (Đáp ứng chính sách bắt buộc User Gesture của Apple iOS Safari)
     requestSystemNotificationPermission();
     setShowPopover(prev => !prev);
@@ -1966,6 +1968,8 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
+        // Chặn menu "nhấn giữ" của trình duyệt (Android Chrome): menu này làm trình duyệt hủy thao tác chạm (pointercancel) và kéo bị dừng giữa chừng
+        onContextMenu={(e) => e.preventDefault()}
         style={
           position
             ? { position: 'fixed', left: `${position.x}px`, top: `${position.y}px`, right: 'auto', bottom: 'auto' }

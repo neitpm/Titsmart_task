@@ -34,6 +34,7 @@ import {
   DEFAULT_ATTENDANCE_CONFIG,
   WorkShift,
   AttendanceGpsLocation,
+  ProjectStation,
   WorkLocationType
 } from '../types';
 import { 
@@ -42,7 +43,9 @@ import {
   getGoogleMapsLink, 
   evaluateShiftStatus, 
   suggestBestShift,
-  calculateDistanceMeters
+  calculateDistanceMeters,
+  buildCheckInPoints,
+  suggestCheckInPoint
 } from '../utils/attendanceUtils';
 import { AttendanceConfigModal } from '../components/attendance/AttendanceConfigModal';
 import { GpsMiniMap } from '../components/attendance/GpsMiniMap';
@@ -62,6 +65,8 @@ interface AttendanceLog {
   userName: string;
   projectId?: string;
   projectName?: string;
+  stationId?: string | null; // Trạm đã chấm công; null = vị trí chính của dự án
+  stationName?: string | null;
   checkInTime: string;
   checkOutTime?: string;
   checkInImage?: string;
@@ -81,8 +86,10 @@ interface AttendanceLog {
   checkInLat?: number;
   checkInLng?: number;
   checkInLocationName?: string;
+  checkInAccuracyMeters?: number | null;
   checkInDistanceMeters?: number;
   checkInWithinRadius?: boolean;
+  matchedBy?: 'center' | 'station' | null;
 
   // Định vị GPS khi Check-out
   checkOutLat?: number;
@@ -169,6 +176,10 @@ export const AttendancePage: React.FC = () => {
   const [logs, setLogs] = useState<AttendanceLog[]>(cachedLogs);
   const [loading, setLoading] = useState(!hasFetchedAttendanceData && cachedLogs.length === 0);
   const [selectedProject, setSelectedProject] = useState('');
+  const [projectStations, setProjectStations] = useState<ProjectStation[]>([]);
+  const [isLoadingStations, setIsLoadingStations] = useState(false);
+  // null = tự chọn điểm gần nhất theo GPS; '' = vị trí chính; còn lại = id trạm do nhân viên chọn
+  const [pickedStationId, setPickedStationId] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [tab, setTab] = useState<'my' | 'all'>('my');
@@ -679,6 +690,7 @@ export const AttendancePage: React.FC = () => {
       'Giờ': formatTime(log.checkInTime),
       'Nhân viên': log.userName,
       'Dự án': log.projectName || '',
+      'Trạm / Vị trí': log.stationName || (log.matchedBy === 'center' ? 'Vị trí chính' : ''),
       'Ghi chú': log.notes || '',
     }));
 
@@ -872,7 +884,42 @@ export const AttendancePage: React.FC = () => {
     return list;
   }, [adjustments, tab, user, adjSearchQuery, adjFilterDateFrom, adjFilterDateTo, adjTypeFilter, filterUser, filterAdjStatus, canViewAll]);
 
-  const applyGpsCoordinates = (lat: number, lng: number) => {
+  // Các điểm có thể chấm công của dự án đang chọn, kèm khoảng cách từ GPS hiện tại
+  const checkInProject = projects.find(p => p.id === selectedProject || p.code === selectedProject);
+  const checkInPoints = React.useMemo(
+    () => (checkInProject ? buildCheckInPoints(checkInProject, projectStations, gpsData) : []),
+    [checkInProject, projectStations, gpsData]
+  );
+  const checkInPoint = checkInPoints.find(p => p.stationId === pickedStationId) || suggestCheckInPoint(checkInPoints);
+
+  const checkInProjectId = checkInProject?.id;
+  useEffect(() => {
+    setProjectStations([]);
+    setPickedStationId(null);
+    if (!showCheckInModal || !checkInProjectId) {
+      setIsLoadingStations(false);
+      return;
+    }
+    let isStale = false;
+    setIsLoadingStations(true);
+    api.projects
+      .getStations(checkInProjectId, true)
+      .then(list => {
+        if (!isStale) setProjectStations(list);
+      })
+      .catch(err => {
+        console.warn('[Attendance] Không tải được danh sách trạm:', err);
+        if (!isStale) showToast('Không tải được danh sách trạm của dự án. Vui lòng kiểm tra kết nối mạng.', 'warning');
+      })
+      .finally(() => {
+        if (!isStale) setIsLoadingStations(false);
+      });
+    return () => {
+      isStale = true;
+    };
+  }, [showCheckInModal, checkInProjectId]);
+
+  const applyGpsCoordinates = (lat: number, lng: number, accuracy?: number) => {
     // Ưu tiên đối chiếu với dự án Văn phòng (OFFICE) hoặc dự án đầu tiên có tọa độ
     const officeProj = projects.find(p => (p.code || '').toUpperCase() === 'OFFICE' && p.latitude !== undefined && p.longitude !== undefined)
       || projects.find(p => (p.name || '').toLowerCase().includes('văn phòng') && p.latitude !== undefined && p.longitude !== undefined);
@@ -895,6 +942,7 @@ export const AttendancePage: React.FC = () => {
     setGpsData({
       lat,
       lng,
+      accuracy,
       distanceMeters,
       locationName,
       isWithinRadius,
@@ -922,8 +970,11 @@ export const AttendancePage: React.FC = () => {
     setIsGpsScanning(true);
     setGpsError(null);
 
-    const onGpsSuccessData = (lat: number, lng: number) => {
-      applyGpsCoordinates(lat, lng);
+    // Bỏ tọa độ cũ: chỉ chấm công bằng GPS vừa đọc được từ thiết bị
+    setGpsData(null);
+
+    const onGpsSuccessData = (coords: { latitude: number; longitude: number; accuracy: number }) => {
+      applyGpsCoordinates(coords.latitude, coords.longitude, coords.accuracy);
     };
 
     // 1. NẾU ĐANG CHẠY TRÊN NATIVE (Android APK / iOS app qua Capacitor)
@@ -947,7 +998,7 @@ export const AttendancePage: React.FC = () => {
         });
 
         if (position?.coords) {
-          onGpsSuccessData(position.coords.latitude, position.coords.longitude);
+          onGpsSuccessData(position.coords);
           return;
         }
       } catch (nativeErr: any) {
@@ -960,7 +1011,7 @@ export const AttendancePage: React.FC = () => {
             maximumAge: 60000
           });
           if (fallbackPos?.coords) {
-            onGpsSuccessData(fallbackPos.coords.latitude, fallbackPos.coords.longitude);
+            onGpsSuccessData(fallbackPos.coords);
             return;
           }
         } catch (e: any) {
@@ -985,7 +1036,7 @@ export const AttendancePage: React.FC = () => {
     }
 
     const onGpsSuccess = (pos: GeolocationPosition) => {
-      onGpsSuccessData(pos.coords.latitude, pos.coords.longitude);
+      onGpsSuccessData(pos.coords);
     };
 
     const formatGpsError = (error: GeolocationPositionError) => {
@@ -1000,45 +1051,13 @@ export const AttendancePage: React.FC = () => {
       return errorMsg;
     };
 
-    const onGpsError = async (err: GeolocationPositionError) => {
-      // Nếu lỗi timeout hoặc unavailable trên Desktop / Máy tính bàn không có chip GPS
-      const isDesktop = !Capacitor.isNativePlatform() && (Boolean((window as any).electronAPI) || !('ontouchstart' in window));
-
-      if (isDesktop && (err.code === err.POSITION_UNAVAILABLE || err.code === err.TIMEOUT)) {
-        console.warn('Desktop lacks hardware GPS, attempting IP geolocation fallback...', err);
-        try {
-          const res = await fetch('https://ipapi.co/json/', { signal: AbortSignal.timeout(4000) });
-          if (res.ok) {
-            const data = await res.json();
-            if (data && typeof data.latitude === 'number' && typeof data.longitude === 'number') {
-              onGpsSuccessData(data.latitude, data.longitude);
-              return;
-            }
-          }
-        } catch (ipErr) {
-          console.warn('IP geolocation failed, falling back to office location...', ipErr);
-        }
-
-        // Nếu IP geo không khả dụng hoặc bị chặn, fallback về tọa độ Văn phòng công ty
-        const officeProj = projects.find(p => p.code === 'OFFICE' || p.code === 'VP' || p.name?.toLowerCase().includes('văn phòng'));
-        const fallbackLat = officeProj?.latitude || 10.7769; // Tọa độ mặc định công ty
-        const fallbackLng = officeProj?.longitude || 106.7009;
-        onGpsSuccessData(fallbackLat, fallbackLng);
-        return;
-      }
-
-      // Nếu lỗi timeout hoặc unavailable trên thiết bị khác, thử fallback độ chính xác thấp
+    const onGpsError = (err: GeolocationPositionError) => {
+      // Lỗi timeout hoặc unavailable: thử lại với độ chính xác thấp hơn.
+      // Không dùng vị trí theo IP hay tọa độ văn phòng thay cho GPS của thiết bị.
       if (err.code !== err.PERMISSION_DENIED) {
         navigator.geolocation.getCurrentPosition(
           onGpsSuccess,
-          async (fallbackErr) => {
-            if (isDesktop && (fallbackErr.code === fallbackErr.POSITION_UNAVAILABLE || fallbackErr.code === fallbackErr.TIMEOUT)) {
-              const officeProj = projects.find(p => p.code === 'OFFICE' || p.code === 'VP' || p.name?.toLowerCase().includes('văn phòng'));
-              const fallbackLat = officeProj?.latitude || 10.7769;
-              const fallbackLng = officeProj?.longitude || 106.7009;
-              onGpsSuccessData(fallbackLat, fallbackLng);
-              return;
-            }
+          (fallbackErr) => {
             setIsGpsScanning(false);
             setGpsError(formatGpsError(fallbackErr));
           },
@@ -1739,19 +1758,16 @@ export const AttendancePage: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const proj = projects.find(p => p.id === selectedProject || p.code === selectedProject);
+      const proj = checkInProject;
       const now = new Date();
       const pad2 = (n: number) => String(n).padStart(2, '0');
       const timestampText = `${pad2(now.getDate())}/${pad2(now.getMonth() + 1)}/${now.getFullYear()} ${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
-      const hasProjCoords = proj && proj.latitude !== undefined && proj.longitude !== undefined;
-      const distMeters =
-        hasProjCoords && gpsData?.lat && gpsData?.lng
-          ? calculateDistanceMeters(gpsData.lat, gpsData.lng, proj.latitude!, proj.longitude!)
-          : gpsData?.distanceMeters;
+      const distMeters = checkInPoint?.distanceMeters;
+      const placeName = proj && checkInPoint?.stationId ? `${proj.name} - ${checkInPoint.name}` : proj?.name;
 
       const stampedFile = await stampAttendanceWatermark(file, {
         employeeName: user?.name || user?.username || 'Nhân sự',
-        projectName: proj?.name || gpsData?.locationName,
+        projectName: placeName || gpsData?.locationName,
         timestampText,
         lat: gpsData?.lat,
         lng: gpsData?.lng,
@@ -1776,20 +1792,15 @@ export const AttendancePage: React.FC = () => {
       return;
     }
 
-    const proj = projects.find(p => p.id === selectedProject || p.code === selectedProject);
-    const hasProjectCoords = proj && proj.latitude !== undefined && proj.longitude !== undefined;
-    
-    // So sánh trực tiếp tọa độ vị trí hiện tại với dự án đã chọn
-    let actualDistanceMeters = gpsData?.distanceMeters;
-    let isWithinGeoRadius = true;
-    let allowedRadius = proj?.radiusMeters || 500;
+    const proj = checkInProject;
+    const stationName = checkInPoint?.stationId ? checkInPoint.name : undefined;
+    // Khoảng cách tới đúng điểm đã chọn (trạm hoặc vị trí chính); undefined nếu dự án chưa có tọa độ
+    const actualDistanceMeters = checkInPoint?.distanceMeters;
 
-    if (hasProjectCoords && gpsData?.lat && gpsData?.lng) {
-      actualDistanceMeters = calculateDistanceMeters(gpsData.lat, gpsData.lng, proj.latitude!, proj.longitude!);
-      allowedRadius = proj.radiusMeters || 500;
-      isWithinGeoRadius = actualDistanceMeters <= allowedRadius;
+    if (isLoadingStations) {
+      showToast('Đang tải danh sách trạm, vui lòng đợi trong giây lát...', 'warning');
+      return;
     }
-
     // 1. Bắt buộc phải có vị trí GPS (cả desktop và mobile)
     if (isGpsScanning) {
       showToast('Đang quét tọa độ GPS, vui lòng đợi trong giây lát...', 'warning');
@@ -1799,8 +1810,8 @@ export const AttendancePage: React.FC = () => {
       showToast('Vui lòng bật định vị GPS trên thiết bị / trình duyệt để thực hiện chấm công!', 'error');
       return;
     }
-    if (attendanceConfig.gpsRequirement === 'strict' && hasProjectCoords && !isWithinGeoRadius) {
-      showToast(`Bạn đang ở ngoài bán kính dự án (${formatDistance(actualDistanceMeters || 0)} / cho phép ≤ ${allowedRadius}m)!`, 'error');
+    if (attendanceConfig.gpsRequirement === 'strict' && checkInPoint && !checkInPoint.isWithinRadius) {
+      showToast(`Bạn đang cách ${checkInPoint.name} ${formatDistance(actualDistanceMeters)}, vượt bán kính cho phép ${checkInPoint.radiusMeters}m!`, 'error');
       return;
     }
 
@@ -1815,7 +1826,9 @@ export const AttendancePage: React.FC = () => {
       const detectedWorkLocationType: 'office' | 'field' | 'remote' = 'field';
 
       const baseLocationLabel = proj
-        ? (proj.location ? `${proj.name} (${proj.location})` : proj.name)
+        ? stationName
+          ? `${proj.name} - ${stationName}`
+          : (proj.location ? `${proj.name} (${proj.location})` : proj.name)
         : (gpsData?.locationName || 'Công trình');
       const locationLabel = gpsData?.address
         ? `${baseLocationLabel} — ${gpsData.address}`
@@ -1826,6 +1839,8 @@ export const AttendancePage: React.FC = () => {
         userName: user.name || user.username || 'Unknown',
         projectId: selectedProject,
         projectName: proj?.name,
+        stationId: checkInPoint?.stationId || undefined,
+        stationName,
         checkInImage: checkInImage || undefined,
         notes: notes || undefined,
         attendanceType: 'time',
@@ -1833,8 +1848,9 @@ export const AttendancePage: React.FC = () => {
         checkInLat: gpsData?.lat,
         checkInLng: gpsData?.lng,
         checkInLocationName: locationLabel,
+        checkInAccuracyMeters: gpsData.accuracy !== undefined ? Math.round(gpsData.accuracy) : undefined,
         checkInDistanceMeters: actualDistanceMeters,
-        checkInWithinRadius: isWithinGeoRadius,
+        checkInWithinRadius: actualDistanceMeters !== undefined ? checkInPoint?.isWithinRadius : undefined,
       });
 
       cachedLogs = [result, ...cachedLogs];
@@ -1850,7 +1866,7 @@ export const AttendancePage: React.FC = () => {
       // Gửi thông báo realtime chỉ đến admin
       await addNotification({
         title: 'Chấm công',
-        message: `${user.name} đã chấm công tại ${proj?.name || 'dự án'} lúc ${formatTime(result.checkInTime)}${actualDistanceMeters !== undefined ? ` (${formatDistance(actualDistanceMeters)})` : ''}`,
+        message: `${user.name} đã chấm công tại ${proj?.name || 'dự án'}${stationName ? ` - ${stationName}` : ''} lúc ${formatTime(result.checkInTime)}${actualDistanceMeters !== undefined ? ` (${formatDistance(actualDistanceMeters)})` : ''}`,
         link: '/attendance?tab=attendance&view=all',
         type: 'attendance:::admin',
         icon: 'fingerprint',
@@ -1926,7 +1942,7 @@ export const AttendancePage: React.FC = () => {
       if (deferredSearchQuery.trim()) {
         const q = deferredSearchQuery.toLowerCase().trim();
         const matchUser = l.userName?.toLowerCase().includes(q);
-        const matchProject = l.projectName?.toLowerCase().includes(q);
+        const matchProject = l.projectName?.toLowerCase().includes(q) || l.stationName?.toLowerCase().includes(q);
         const matchNotes = l.notes?.toLowerCase().includes(q);
         const matchDate = formatDate(l.checkInTime)?.toLowerCase().includes(q);
         if (!matchUser && !matchProject && !matchNotes && !matchDate) return false;
@@ -2755,7 +2771,7 @@ export const AttendancePage: React.FC = () => {
                         {log.projectName && (
                           <div className="inline-flex items-center gap-1 text-slate-700 font-medium min-w-0">
                             <span className="material-symbols-outlined text-[14px] text-slate-500 shrink-0">folder</span>
-                            <span className="truncate">{log.projectName}</span>
+                            <span className="truncate">{log.projectName}{log.stationName ? ` · ${log.stationName}` : ''}</span>
                           </div>
                         )}
 
@@ -2912,7 +2928,7 @@ export const AttendancePage: React.FC = () => {
                               className={`inline-flex max-w-full items-center gap-1.5 text-xs font-mono tabular-nums hover:underline ${
                                 log.checkInWithinRadius === false ? 'text-rose-700 font-bold' : 'text-slate-800 font-semibold'
                               }`}
-                              title={`Xem vị trí trên Google Maps (${log.checkInLocationName || ''} - Cách VP ${formatDistance(log.checkInDistanceMeters)})`}
+                              title={`Xem vị trí trên Google Maps (${log.checkInLocationName || ''} - Cách điểm chấm công ${formatDistance(log.checkInDistanceMeters)})`}
                             >
                               <span
                                 className={`w-1.5 h-1.5 rounded-full shrink-0 ${
@@ -2939,8 +2955,9 @@ export const AttendancePage: React.FC = () => {
                             <span className="text-slate-300">—</span>
                           )}
                         </td>
-                        <td className="p-3 text-slate-600 max-w-[200px] truncate" title={log.projectName}>
+                        <td className="p-3 text-slate-600 max-w-[200px] truncate" title={[log.projectName, log.stationName].filter(Boolean).join(' · ')}>
                           {log.projectName || <span className="text-slate-500">—</span>}
+                          {log.stationName && <div className="text-[11px] text-slate-500 truncate">{log.stationName}</div>}
                         </td>
                         <td className="p-3 text-slate-600 max-w-[200px] truncate" title={log.notes}>
                           {log.notes || <span className="text-slate-500">—</span>}
@@ -4338,7 +4355,31 @@ export const AttendancePage: React.FC = () => {
             </CustomSelect>
           </div>
 
-          {/* ĐỊNH VỊ GPS SO SÁNH TRỰC TIẾP VỚI ĐỊA ĐIỂM DỰ ÁN */}
+          {/* CHỌN VỊ TRÍ CHẤM CÔNG: VỊ TRÍ CHÍNH HOẶC TRẠM PHỤ */}
+          {checkInProject && (
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Vị trí chấm công:
+              </label>
+              <CustomSelect
+                value={checkInPoint?.stationId ?? ''}
+                onChange={e => setPickedStationId(e.target.value)}
+                disabled={isLoadingStations}
+                className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm focus:ring-2 focus:ring-primary focus:outline-none bg-white font-medium"
+              >
+                {checkInPoints.map(p => (
+                  <option key={p.stationId || 'center'} value={p.stationId}>
+                    {`${p.name}${p.distanceMeters !== undefined ? ` - cách ${formatDistance(p.distanceMeters)}` : ''}`}
+                  </option>
+                ))}
+              </CustomSelect>
+              {pickedStationId === null && gpsData && checkInPoints.length > 1 && (
+                <p className="text-[11px] text-slate-500 mt-1">Đã chọn sẵn điểm phù hợp nhất theo GPS hiện tại.</p>
+              )}
+            </div>
+          )}
+
+          {/* ĐỊNH VỊ GPS SO SÁNH TRỰC TIẾP VỚI ĐIỂM CHẤM CÔNG ĐÃ CHỌN */}
           <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="text-xs font-bold text-slate-700">
@@ -4361,8 +4402,8 @@ export const AttendancePage: React.FC = () => {
                   <span className="text-xs text-blue-800 font-medium">Đang xác định tọa độ GPS của thiết bị...</span>
                 </div>
               ) : gpsData ? (() => {
-                const currentSelectedProj = projects.find(p => p.id === selectedProject || p.code === selectedProject);
-                if (!currentSelectedProj) {
+                const currentSelectedProj = checkInProject;
+                if (!currentSelectedProj || !checkInPoint) {
                   return (
                     <div className="p-3 rounded-none border border-slate-200 bg-slate-50 text-slate-600 text-xs flex items-center justify-between">
                       <span>Vui lòng chọn Dự án ở trên để đối chiếu khoảng cách GPS.</span>
@@ -4373,16 +4414,9 @@ export const AttendancePage: React.FC = () => {
                   );
                 }
 
-                const hasProjectCoords = currentSelectedProj.latitude !== undefined && currentSelectedProj.longitude !== undefined;
-                const targetRadius = currentSelectedProj.radiusMeters || 500;
-
-                const distanceToTarget = hasProjectCoords
-                  ? calculateDistanceMeters(gpsData.lat, gpsData.lng, currentSelectedProj.latitude!, currentSelectedProj.longitude!)
-                  : null;
-
-                const isWithinRadius = distanceToTarget !== null 
-                  ? distanceToTarget <= targetRadius 
-                  : true; // Nếu dự án chưa có tọa độ, cho phép lưu vết thực địa
+                const targetRadius = checkInPoint.radiusMeters;
+                const distanceToTarget = checkInPoint.distanceMeters ?? null;
+                const isWithinRadius = checkInPoint.isWithinRadius; // Dự án chưa có tọa độ: cho phép lưu vết thực địa
 
                 return (
                   <div className={`p-3 rounded-none border ${
@@ -4396,7 +4430,7 @@ export const AttendancePage: React.FC = () => {
                   }`}>
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-800">
-                        {currentSelectedProj.name}
+                        {checkInPoint.stationId ? `${currentSelectedProj.name} · ${checkInPoint.name}` : currentSelectedProj.name}
                       </span>
                       {distanceToTarget !== null ? (
                         <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
@@ -4417,7 +4451,7 @@ export const AttendancePage: React.FC = () => {
                       <span>Tọa độ của bạn: <b className="font-mono">{gpsData.lat.toFixed(5)}, {gpsData.lng.toFixed(5)}</b></span>
                       {distanceToTarget !== null && (
                         <span className="font-semibold text-slate-600">
-                          (Cách dự án <b>{formatDistance(distanceToTarget)}</b> / bán kính ≤ {targetRadius}m)
+                          (Cách {checkInPoint.stationId ? checkInPoint.name : 'dự án'} <b>{formatDistance(distanceToTarget)}</b> / bán kính ≤ {targetRadius}m)
                         </span>
                       )}
                       <a
@@ -4445,7 +4479,7 @@ export const AttendancePage: React.FC = () => {
                       heightClass="h-52 sm:h-64"
                     />
 
-                    {!hasProjectCoords && (
+                    {distanceToTarget === null && (
                       <div className="text-[10.5px] text-blue-800 mt-1.5 bg-blue-100/70 p-2 rounded flex flex-wrap items-center justify-between gap-2">
                         <span>Dự án này chưa lưu tọa độ GPS cố định. Hệ thống sẽ ghi nhận tọa độ GPS thực tế của bạn.</span>
                         {(isAdmin || canViewAll) && (
@@ -4486,20 +4520,6 @@ export const AttendancePage: React.FC = () => {
                     </div>
                   </div>
                   <div className="flex items-center justify-end gap-2 pt-1 border-t border-amber-200/60">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const officeProj = projects.find(p => p.code === 'OFFICE' || p.code === 'VP' || p.name?.toLowerCase().includes('văn phòng'));
-                        const fallbackLat = officeProj?.latitude || 10.7769;
-                        const fallbackLng = officeProj?.longitude || 106.7009;
-                        applyGpsCoordinates(fallbackLat, fallbackLng);
-                        showToast('Đã áp dụng tọa độ vị trí làm việc!', 'info');
-                      }}
-                      className="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded-md font-bold text-xs flex items-center gap-1 cursor-pointer transition shadow-2xs"
-                    >
-                      <span className="material-symbols-outlined text-[15px]">location_on</span>
-                      <span>Dùng vị trí mặc định</span>
-                    </button>
                     <button
                       type="button"
                       onClick={handleTriggerGpsScan}

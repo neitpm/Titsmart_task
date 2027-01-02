@@ -819,7 +819,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                           {String(d.dayNumber).padStart(2, '0')}/{String(selectedMonth).padStart(2, '0')} ({d.dayOfWeek})
                         </span>
                         <span className="text-xs text-slate-600 truncate font-medium">
-                          {d.projectName || (d.workLocationType === 'office' ? 'Văn phòng' : '—')}
+                          {d.projectName || (d.workLocationType === 'office' ? 'Văn phòng' : '—')}{d.stationName ? ` · ${d.stationName}` : ''}
                         </span>
                       </div>
 
@@ -877,7 +877,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                             {d.checkOutTime ? new Date(d.checkOutTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—'}
                           </td>
                           <td className="p-2 text-slate-600 max-w-[140px] truncate" title={d.projectName || d.notes}>
-                            {d.projectName || (d.workLocationType === 'office' ? 'Văn phòng' : '—')}
+                            {d.projectName || (d.workLocationType === 'office' ? 'Văn phòng' : '—')}{d.stationName ? ` · ${d.stationName}` : ''}
                           </td>
                           <td className="p-2 text-center font-medium text-slate-700">
                             {d.otHours > 0 ? `+${d.otHours}h` : '—'}
