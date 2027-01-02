@@ -264,7 +264,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         size="md"
         requireConfirmOnClose={false}
       >
-        <div className="p-4 sm:p-5 space-y-4 relative font-sans">
+        <div className="p-3 sm:p-3.5 space-y-2.5 relative font-sans">
           {modalLayoutMode === 'enterprise' && (
             <div className="px-3.5 py-2.5 rounded-xl bg-slate-50/80 border border-slate-200 flex items-center justify-between flex-wrap gap-2">
               <StatusTransitionPill fromLabel="Hệ thống" toLabel={isAdmin ? 'Cấu hình Admin' : 'Cài đặt cá nhân'} tone="blue" />
@@ -662,7 +662,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         icon="logout"
         size="md"
       >
-        <div className="p-5 space-y-4 font-sans">
+        <div className="p-3 sm:p-3.5 space-y-2.5 font-sans">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
               <AlertTriangle size={20} strokeWidth={2} />

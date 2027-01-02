@@ -235,7 +235,7 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Lập Yêu cầu Mua hàng (Đa cấp)" size="xl" icon="shopping_cart">
-      <form onSubmit={handleSubmit} className="p-4 space-y-4">
+      <form onSubmit={handleSubmit} className="p-2.5 sm:p-3 space-y-2.5">
         {useUIStore.getState().modalLayoutMode === 'enterprise' && (
           <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
             <StatusTransitionPill
