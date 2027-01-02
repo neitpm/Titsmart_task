@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { StatusDot } from './StatusDot';
 
 export interface TabOverviewKpi {
   id: string;
@@ -141,14 +142,14 @@ export const TabOverview: React.FC<TabOverviewProps> = ({
           ) : (
             <div className="divide-y divide-slate-100 border border-slate-200 rounded-md overflow-hidden">
               {actionItems.slice(0, 8).map((item) => {
-                const badgeCls =
+                const badgeTone =
                   item.badgeTone === 'danger'
-                    ? 'bg-rose-50 text-rose-700 border-rose-200'
+                    ? 'danger'
                     : item.badgeTone === 'warning'
-                    ? 'bg-amber-50 text-amber-700 border-amber-200'
+                    ? 'warning'
                     : item.badgeTone === 'info'
-                    ? 'bg-sky-50 text-sky-700 border-sky-200'
-                    : 'bg-slate-50 text-slate-600 border-slate-200';
+                    ? 'info'
+                    : 'neutral';
                 return (
                   <button
                     key={item.id}
@@ -165,9 +166,7 @@ export const TabOverview: React.FC<TabOverviewProps> = ({
                       )}
                     </div>
                     {item.badge && (
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded border shrink-0 ${badgeCls}`}>
-                        {item.badge}
-                      </span>
+                      <StatusDot status={item.badge} tone={badgeTone} />
                     )}
                   </button>
                 );

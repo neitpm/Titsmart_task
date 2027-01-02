@@ -394,11 +394,11 @@ export const ProjectOverviewTab: React.FC = () => {
   const altOverdue: AltRow[] = overdueTasksTop.map(o => ({ label: o.t.name, value: o.days, color: '#DC2626', display: `${o.days} ngày` }));
 
   if (!project) {
-    return <div className="p-6 text-center text-slate-500">Không tìm thấy thông tin dự án.</div>;
+    return <div className="p-2 sm:p-3 text-center text-slate-500">Không tìm thấy thông tin dự án.</div>;
   }
 
   return (
-    <div className="p-0 m-0 space-y-0 overflow-y-auto bg-slate-50 flex-1 pb-32 w-full">
+    <div className="p-[2px] m-0 space-y-0 overflow-y-auto bg-slate-50 flex-1 pb-32 w-full">
 
       {/* MOBILE (No-Slop) */}
       <div className="md:hidden bg-white pb-24 divide-y divide-slate-200 border-b border-slate-200">
@@ -439,7 +439,7 @@ export const ProjectOverviewTab: React.FC = () => {
         {/* MES TELEMETRY GAUGES (MOBILE) */}
         <div className="p-2 bg-[#F4F6F9]">
           <BentoPanel title="Chỉ số Điều hành Dự án (MES)" subtitle="4 trụ cột tiến độ – tài chính – hồ sơ – kho" bodyClassName="p-2">
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-[2px]">
               <TelemetryRingGauge
                 label="Tiến độ công việc"
                 valuePct={progressPercent}
@@ -564,9 +564,9 @@ export const ProjectOverviewTab: React.FC = () => {
       </div>
 
       {/* DESKTOP */}
-      <div className="hidden md:block w-full bg-[#F4F6F9] p-2 space-y-2">
+      <div className="hidden md:block w-full bg-[#F4F6F9] p-[2px] space-y-[2px]">
         <BentoPanel title="Chỉ số Điều hành Dự án (MES)" subtitle="4 trụ cột tiến độ – tài chính – hồ sơ – kho" bodyClassName="p-2">
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-4 gap-[2px]">
             <TelemetryRingGauge
               label="Tiến độ công việc"
               valuePct={progressPercent}
@@ -630,7 +630,7 @@ export const ProjectOverviewTab: React.FC = () => {
               color: '#002060', bar: null, subRed: unresolvedIssues.length > 0, go: () => navigate(`/projects/${project.id}/field-logs`),
             },
           ].map(k => (
-            <div key={k.key} onClick={k.go} className="px-3 py-2.5 cursor-pointer hover:bg-slate-50 min-w-0 bg-white">
+            <div key={k.key} onClick={k.go} className="px-2.5 py-2 cursor-pointer hover:bg-slate-50 min-w-0 bg-white">
               <div className="text-[11px] font-semibold text-slate-500 truncate">{k.label}</div>
               <div className="text-2xl font-bold leading-tight tabular-nums truncate" style={{ color: k.color }} title={String(k.value)}>{k.value}</div>
               {k.bar !== null && (
@@ -684,28 +684,28 @@ export const ProjectOverviewTab: React.FC = () => {
             <table className="w-full text-xs tabular-nums">
               <thead>
                 <tr className="text-[11px] text-slate-500 border-b border-slate-200">
-                  <th className="text-left font-semibold px-3 py-1">Phân mục</th>
-                  <th className="w-24 px-1 py-1" />
-                  <th className="text-right font-semibold px-3 py-1 w-12">%</th>
+                  <th className="text-left font-semibold px-2.5 py-1.5">Phân mục</th>
+                  <th className="w-24 px-1 py-1.5" />
+                  <th className="text-right font-semibold px-2.5 py-1.5 w-12">%</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {sectionProgressData.length === 0 && (
                   <tr>
-                    <td className="px-3 py-1.5 text-slate-500">—</td>
-                    <td className="px-1"><div className="h-1.5 bg-slate-100" /></td>
-                    <td className="px-3 text-right font-semibold text-slate-500">0%</td>
+                    <td className="px-2.5 py-1.5 text-slate-500">—</td>
+                    <td className="px-1"><div className="h-1 bg-slate-100" /></td>
+                    <td className="px-2.5 text-right font-semibold text-slate-500">0%</td>
                   </tr>
                 )}
                 {sectionProgressData.map((sec, idx) => {
                   const c = sec.progress < 30 ? '#DC2626' : sec.progress <= 80 ? '#D97706' : '#059669';
                   return (
                     <tr key={idx} className="hover:bg-slate-50">
-                      <td className="px-3 py-1.5 text-slate-700 font-medium leading-snug line-clamp-2 break-words" title={sec.fullName}>{sec.fullName}</td>
+                      <td className="px-2.5 py-1.5 text-slate-700 font-medium leading-tight line-clamp-2 break-words" title={sec.fullName}>{sec.fullName}</td>
                       <td className="px-1 w-24">
-                        <div className="w-full h-1.5 bg-slate-100"><div className="h-full" style={{ width: `${Math.min(100, Math.max(0, sec.progress))}%`, background: c }} /></div>
+                        <div className="w-full h-1 bg-slate-100"><div className="h-full" style={{ width: `${Math.min(100, Math.max(0, sec.progress))}%`, background: c }} /></div>
                       </td>
-                      <td className="px-3 text-right font-semibold" style={{ color: c }}>{sec.progress}%</td>
+                      <td className="px-2.5 text-right font-semibold" style={{ color: c }}>{sec.progress}%</td>
                     </tr>
                   );
                 })}
@@ -718,10 +718,10 @@ export const ProjectOverviewTab: React.FC = () => {
             <table className="w-full text-xs tabular-nums">
               <thead>
                 <tr className="text-[11px] text-slate-500 border-b border-slate-200">
-                  <th className="text-left font-semibold px-3 py-1">Chỉ tiêu</th>
-                  <th className="text-right font-semibold px-2 py-1">Giá trị</th>
-                  <th className="w-20 px-1" />
-                  <th className="text-right font-semibold px-3 py-1 w-12">%HĐ</th>
+                  <th className="text-left font-semibold px-2.5 py-1.5">Chỉ tiêu</th>
+                  <th className="text-right font-semibold px-2 py-1.5">Giá trị</th>
+                  <th className="w-20 px-1 py-1.5" />
+                  <th className="text-right font-semibold px-2.5 py-1.5 w-12">%HĐ</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
@@ -730,10 +730,10 @@ export const ProjectOverviewTab: React.FC = () => {
                   const neg = r.val < 0;
                   return (
                     <tr key={r.label} className="hover:bg-slate-50">
-                      <td className="px-3 py-2 font-medium text-slate-700">{r.label}</td>
-                      <td className={`px-2 py-2 text-right font-semibold whitespace-nowrap ${neg ? 'text-[#DC2626]' : 'text-slate-800'}`} title={formatCurrency(r.val)}>{formatShortCurrency(r.val)}</td>
-                      <td className="px-1"><div className="w-full h-1.5 bg-slate-100"><div className="h-full" style={{ width: `${Math.min(100, Math.max(0, Math.abs(pct)))}%`, background: neg ? '#DC2626' : r.color }} /></div></td>
-                      <td className={`px-3 text-right ${neg ? 'text-[#DC2626] font-semibold' : 'text-slate-500'}`}>{pct}%</td>
+                      <td className="px-2.5 py-1.5 font-medium text-slate-700">{r.label}</td>
+                      <td className={`px-2 py-1.5 text-right font-semibold whitespace-nowrap ${neg ? 'text-[#DC2626]' : 'text-slate-800'}`} title={formatCurrency(r.val)}>{formatShortCurrency(r.val)}</td>
+                      <td className="px-1"><div className="w-full h-1 bg-slate-100"><div className="h-full" style={{ width: `${Math.min(100, Math.max(0, Math.abs(pct)))}%`, background: neg ? '#DC2626' : r.color }} /></div></td>
+                      <td className={`px-2.5 text-right ${neg ? 'text-[#DC2626] font-semibold' : 'text-slate-500'}`}>{pct}%</td>
                     </tr>
                   );
                 })}
@@ -824,7 +824,7 @@ export const ProjectOverviewTab: React.FC = () => {
                   <tr key={s.name} className="hover:bg-slate-50">
                     <td className="px-3 py-1.5 text-slate-800 font-medium break-words">
                       {s.name}
-                      {s.total === 0 && <span className="ml-1.5 text-[10px] font-semibold text-slate-500">(Rảnh)</span>}
+                      {s.total === 0 && <span className="ml-1.5 text-[11px] font-semibold text-slate-500">(Rảnh)</span>}
                     </td>
                     <td className="px-1 text-right text-[#002060]">{s.inProgress}</td>
                     <td className={`px-1 text-right ${s.overdue > 0 ? 'text-[#DC2626] font-semibold' : 'text-slate-500'}`}>{s.overdue}</td>

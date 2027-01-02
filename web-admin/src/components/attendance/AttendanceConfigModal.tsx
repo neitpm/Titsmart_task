@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Modal } from '../common/Modal';
 import { StatusTransitionPill } from '../common/EnterpriseModalBlocks';
 import { useUIStore } from '../../services/uiStore';
+import { InfoText } from '@/components/common/StatusDot';
 import { 
   AttendanceConfig, 
   AttendanceMode, 
@@ -70,7 +71,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
               }
               tone="blue"
             />
-            <span className="text-[11px] font-mono text-slate-500">
+            <span className="text-[11px] font-sans tabular-nums text-slate-500">
               {formConfig.shifts?.filter(s => s.isActive).length || 0} ca hoạt động · {formConfig.gpsRequirement === 'strict' ? 'Bắt buộc GPS' : formConfig.gpsRequirement === 'record_only' ? 'Ghi nhận GPS' : 'Không yêu cầu GPS'}
             </span>
           </div>
@@ -113,9 +114,9 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div
                   onClick={() => setFormConfig({ ...formConfig, mode: 'time' })}
-                  className={`p-3.5 rounded-none border-2 cursor-pointer transition-all ${
+                  className={`p-3.5 rounded-lg border-2 cursor-pointer transition-all ${
                     formConfig.mode === 'time'
-                      ? 'border-primary bg-blue-50/70 shadow-xs'
+                      ? 'border-primary bg-blue-50/70'
                       : 'border-slate-200 hover:border-slate-300 bg-white'
                   }`}
                 >
@@ -130,9 +131,9 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
 
                 <div
                   onClick={() => setFormConfig({ ...formConfig, mode: 'shift' })}
-                  className={`p-3.5 rounded-none border-2 cursor-pointer transition-all ${
+                  className={`p-3.5 rounded-lg border-2 cursor-pointer transition-all ${
                     formConfig.mode === 'shift'
-                      ? 'border-primary bg-blue-50/70 shadow-xs'
+                      ? 'border-primary bg-blue-50/70'
                       : 'border-slate-200 hover:border-slate-300 bg-white'
                   }`}
                 >
@@ -147,9 +148,9 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
 
                 <div
                   onClick={() => setFormConfig({ ...formConfig, mode: 'hybrid' })}
-                  className={`p-3.5 rounded-none border-2 cursor-pointer transition-all ${
+                  className={`p-3.5 rounded-lg border-2 cursor-pointer transition-all ${
                     formConfig.mode === 'hybrid'
-                      ? 'border-primary bg-blue-50/70 shadow-xs'
+                      ? 'border-primary bg-blue-50/70'
                       : 'border-slate-200 hover:border-slate-300 bg-white'
                   }`}
                 >
@@ -171,9 +172,9 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div
                   onClick={() => setFormConfig({ ...formConfig, gpsRequirement: 'none' })}
-                  className={`p-3.5 rounded-none border-2 cursor-pointer transition-all ${
+                  className={`p-3.5 rounded-lg border-2 cursor-pointer transition-all ${
                     formConfig.gpsRequirement === 'none'
-                      ? 'border-primary bg-blue-50/70 shadow-xs'
+                      ? 'border-primary bg-blue-50/70'
                       : 'border-slate-200 hover:border-slate-300 bg-white'
                   }`}
                 >
@@ -188,9 +189,9 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
 
                 <div
                   onClick={() => setFormConfig({ ...formConfig, gpsRequirement: 'record_only' })}
-                  className={`p-3.5 rounded-none border-2 cursor-pointer transition-all ${
+                  className={`p-3.5 rounded-lg border-2 cursor-pointer transition-all ${
                     formConfig.gpsRequirement === 'record_only'
-                      ? 'border-primary bg-blue-50/70 shadow-xs'
+                      ? 'border-primary bg-blue-50/70'
                       : 'border-slate-200 hover:border-slate-300 bg-white'
                   }`}
                 >
@@ -205,9 +206,9 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
 
                 <div
                   onClick={() => setFormConfig({ ...formConfig, gpsRequirement: 'strict' })}
-                  className={`p-3.5 rounded-none border-2 cursor-pointer transition-all ${
+                  className={`p-3.5 rounded-lg border-2 cursor-pointer transition-all ${
                     formConfig.gpsRequirement === 'strict'
-                      ? 'border-primary bg-blue-50/70 shadow-xs'
+                      ? 'border-primary bg-blue-50/70'
                       : 'border-slate-200 hover:border-slate-300 bg-white'
                   }`}
                 >
@@ -234,7 +235,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
                   onChange={(e) => setFormConfig({ ...formConfig, requirePhoto: e.target.checked })}
                   className="sr-only peer"
                 />
-                <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                <div /* allow-badge-border */ className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
               </label>
             </div>
 
@@ -252,7 +253,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
                   onChange={(e) => setFormConfig({ ...formConfig, allowFieldWork: e.target.checked })}
                   className="sr-only peer"
                 />
-                <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                <div /* allow-badge-border */ className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
               </label>
             </div>
           </div>
@@ -281,14 +282,14 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
                   });
                   setShowShiftModal(true);
                 }}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-blue-800 text-white rounded-none text-xs font-bold cursor-pointer transition-colors"
+                className="h-9 px-3.5 bg-primary hover:opacity-95 text-white rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-opacity"
               >
                 <span className="material-symbols-outlined text-[16px]">add</span>
                 Thêm ca mới
               </button>
             </div>
 
-            <div className="divide-y divide-slate-100 border border-slate-200 rounded-none overflow-hidden bg-white">
+            <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-white">
               {(formConfig.shifts || []).length === 0 ? (
                 <div className="p-6 text-center text-xs text-slate-500">Chưa có ca làm việc nào. Bấm nút Thêm ca mới để tạo.</div>
               ) : (
@@ -299,12 +300,12 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
                         <span className={`font-bold text-xs sm:text-sm ${shift.isActive ? 'text-slate-800' : 'text-slate-500 line-through'}`}>
                           {shift.name}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-50 text-blue-700 border border-blue-200">
+                        <InfoText subtleBg className="font-semibold text-blue-700">
                           {shift.startTime} - {shift.endTime}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">
+                        </InfoText>
+                        <InfoText>
                           {shift.workWeight} công
-                        </span>
+                        </InfoText>
                       </div>
                       <div className="text-[11px] text-slate-500 mt-0.5 truncate">
                         {shift.description || `Cho phép trễ tối đa: ${shift.lateGraceMinutes} phút`}
@@ -363,7 +364,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-none hover:bg-slate-200 text-xs sm:text-sm cursor-pointer"
+            className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
           >
             Đóng
           </button>
@@ -371,8 +372,9 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
             type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className="flex items-center gap-2 px-5 py-2 bg-primary hover:bg-blue-800 text-white font-bold rounded-none disabled:opacity-50 text-xs sm:text-sm cursor-pointer shadow-sm"
+            className="h-9 px-3.5 rounded-lg bg-primary hover:opacity-95 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50 cursor-pointer"
           >
+            {/* allow-badge-border */}
             {isSaving && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
             Lưu cài đặt
           </button>
@@ -390,51 +392,51 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
         >
           <div className="space-y-3.5">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Tên ca làm việc (*):</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Tên ca làm việc (*):</label>
               <input
                 type="text"
                 value={editingShift.name}
                 onChange={(e) => setEditingShift({ ...editingShift, name: e.target.value })}
                 placeholder="Ví dụ: Ca hành chính, Ca sáng..."
-                className="w-full px-3 py-2 border border-slate-300 rounded-none text-xs font-semibold focus:border-primary focus:outline-none"
+                className="w-full h-9 px-3 border border-slate-200 rounded-lg bg-white text-[13px] font-medium text-slate-900 focus:border-primary focus:ring-2 focus:ring-primary/10 focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Giờ bắt đầu (*):</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Giờ bắt đầu (*):</label>
                 <input
                   type="time"
                   value={editingShift.startTime}
                   onChange={(e) => setEditingShift({ ...editingShift, startTime: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-none text-xs font-semibold focus:border-primary focus:outline-none"
+                  className="w-full h-9 px-3 border border-slate-200 rounded-lg bg-white text-[13px] font-medium text-slate-900 focus:border-primary focus:ring-2 focus:ring-primary/10 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Giờ kết thúc (*):</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Giờ kết thúc (*):</label>
                 <input
                   type="time"
                   value={editingShift.endTime}
                   onChange={(e) => setEditingShift({ ...editingShift, endTime: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-none text-xs font-semibold focus:border-primary focus:outline-none"
+                  className="w-full h-9 px-3 border border-slate-200 rounded-lg bg-white text-[13px] font-medium text-slate-900 focus:border-primary focus:ring-2 focus:ring-primary/10 focus:outline-none"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Cho phép đi trễ (phút):</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Cho phép đi trễ (phút):</label>
                 <input
                   type="number"
                   min="0"
                   max="120"
                   value={editingShift.lateGraceMinutes}
                   onChange={(e) => setEditingShift({ ...editingShift, lateGraceMinutes: Number(e.target.value) })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-none text-xs font-semibold focus:border-primary focus:outline-none"
+                  className="w-full h-9 px-3 border border-slate-200 rounded-lg bg-white text-[13px] font-medium text-slate-900 focus:border-primary focus:ring-2 focus:ring-primary/10 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Số công chuẩn:</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Số công chuẩn:</label>
                 <input
                   type="number"
                   step="0.25"
@@ -442,19 +444,19 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
                   max="3"
                   value={editingShift.workWeight}
                   onChange={(e) => setEditingShift({ ...editingShift, workWeight: Number(e.target.value) })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-none text-xs font-semibold focus:border-primary focus:outline-none"
+                  className="w-full h-9 px-3 border border-slate-200 rounded-lg bg-white text-[13px] font-medium text-slate-900 focus:border-primary focus:ring-2 focus:ring-primary/10 focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Mô tả / Ghi chú ca:</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Mô tả / Ghi chú ca:</label>
               <input
                 type="text"
                 value={editingShift.description || ''}
                 onChange={(e) => setEditingShift({ ...editingShift, description: e.target.value })}
                 placeholder="Nghỉ trưa 12:00 - 13:30..."
-                className="w-full px-3 py-2 border border-slate-300 rounded-none text-xs focus:border-primary focus:outline-none"
+                className="w-full h-9 px-3 border border-slate-200 rounded-lg bg-white text-[13px] font-medium text-slate-900 focus:border-primary focus:ring-2 focus:ring-primary/10 focus:outline-none"
               />
             </div>
 
@@ -462,7 +464,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowShiftModal(false)}
-                className="px-3.5 py-1.5 bg-slate-100 text-slate-700 font-bold rounded-none text-xs cursor-pointer"
+                className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
               >
                 Hủy
               </button>
@@ -484,7 +486,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
                   setFormConfig({ ...formConfig, shifts: updated });
                   setShowShiftModal(false);
                 }}
-                className="px-4 py-1.5 bg-primary text-white font-bold rounded-none text-xs cursor-pointer shadow-xs"
+                className="h-9 px-3.5 rounded-lg bg-primary hover:opacity-95 text-white text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
               >
                 Xác nhận
               </button>

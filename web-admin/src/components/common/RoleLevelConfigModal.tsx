@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Modal } from './Modal';
 import { StatusTransitionPill } from './EnterpriseModalBlocks';
 import { useUIStore } from '../../services/uiStore';
@@ -214,7 +215,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
         {useUIStore((s) => s.modalLayoutMode) === 'enterprise' && (
           <div className="px-3 py-2 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2 shrink-0">
             <StatusTransitionPill fromLabel="Phân quyền" toLabel={isCreating ? 'Tạo cấp mới' : 'Chỉnh sửa'} tone="blue" />
-            <span className="text-[11px] font-mono text-slate-500">{levels.length} cấp phân quyền</span>
+            <span className="text-[11px] font-sans tabular-nums text-slate-500">{levels.length} cấp phân quyền</span>
           </div>
         )}
         <div className="flex flex-col md:flex-row flex-1 min-h-0">
@@ -225,14 +226,14 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
             <button
               type="button"
               onClick={handleStartCreate}
-              className="flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-white bg-primary hover:bg-blue-800 rounded-none shadow-xs transition-colors"
+              className="h-8 px-3 rounded-lg text-xs font-semibold text-white bg-primary hover:opacity-95 inline-flex items-center justify-center gap-1 whitespace-nowrap transition-opacity cursor-pointer"
             >
-              <span className="material-symbols-outlined text-sm">add</span>
+              <Plus size={14} strokeWidth={2.2} />
               <span>Thêm cấp</span>
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-2 space-y-1 custom-scrollbar">
+          <div className="flex-1 overflow-y-auto p-2 space-y-1.5 custom-scrollbar">
             {levels.map((lvl) => {
               const isActive = !isCreating && lvl.id === activeLevelId;
               return (
@@ -245,9 +246,9 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                     }
                     setActiveLevelId(lvl.id);
                   }}
-                  className={`group relative p-2.5 rounded-none border text-left cursor-pointer transition-all ${
+                  className={`group relative p-2.5 rounded-lg border text-left cursor-pointer transition-all ${
                     isActive
-                      ? 'bg-white border-primary/40 shadow-xs ring-1 ring-primary/20'
+                      ? 'bg-white border-primary/40 ring-1 ring-primary/15'
                       : 'bg-white/60 hover:bg-white border-slate-200/80 hover:border-slate-300'
                   }`}
                 >
@@ -260,7 +261,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                         </span>
                       </div>
                       {lvl.defaultRoleName && (
-                        <span className="text-[10px] text-slate-500 font-medium pl-3.5 block truncate">
+                        <span className="text-[11px] text-slate-500 font-medium pl-3.5 block truncate">
                           Chức danh: {lvl.defaultRoleName}
                         </span>
                       )}
@@ -273,14 +274,14 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                           e.stopPropagation();
                           handleDelete(lvl);
                         }}
-                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 text-slate-500 hover:text-red-600 rounded transition-opacity"
+                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 rounded-md transition-opacity cursor-pointer"
                         title="Xóa cấp này"
                       >
-                        <span className="material-symbols-outlined text-sm">delete</span>
+                        <Trash2 size={14} strokeWidth={2} />
                       </button>
                     )}
                   </div>
-                  <div className="mt-1 pl-3.5 text-[10px] text-slate-500 font-mono">
+                  <div className="mt-1 pl-3.5 text-[11px] text-slate-500 font-sans tabular-nums">
                     {lvl.permissions.length} quyền được gán
                   </div>
                 </div>
@@ -311,14 +312,14 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                   <button
                     type="button"
                     onClick={handleCancelForm}
-                    className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-200 rounded-none transition-colors"
+                    className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center justify-center whitespace-nowrap transition-colors cursor-pointer"
                   >
                     Hủy
                   </button>
                   <button
                     type="submit"
                     disabled={saving || !formName.trim()}
-                    className="px-4 py-1.5 text-xs font-bold text-white bg-primary hover:bg-blue-800 rounded-none shadow-xs transition-colors disabled:opacity-50"
+                    className="h-9 px-3.5 rounded-lg text-xs font-semibold text-white bg-primary hover:opacity-95 inline-flex items-center justify-center whitespace-nowrap transition-opacity disabled:opacity-50 cursor-pointer"
                   >
                     {saving ? 'Đang lưu...' : 'Lưu cấp quyền'}
                   </button>
@@ -328,20 +329,20 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
               <div className="p-4 flex-1 overflow-y-auto space-y-4 custom-scrollbar">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Tên cấp phân quyền <span className="text-red-500">*</span>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Tên cấp phân quyền <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="text"
                       value={formName}
                       onChange={(e) => setFormName(e.target.value)}
                       placeholder="VD: Cấp 4 - Kế toán trưởng..."
-                      className="w-full px-3 py-1.5 border border-slate-200 rounded-none text-xs font-bold text-slate-800 focus:ring-2 focus:ring-primary focus:outline-none"
+                      className="w-full h-9 px-3 border border-slate-200 rounded-lg bg-white text-[13px] font-medium text-slate-900 focus:ring-2 focus:ring-primary/10 focus:border-primary focus:outline-none"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                       Chức danh gợi ý (Tùy chọn)
                     </label>
                     <input
@@ -349,13 +350,13 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                       value={formDefaultRole}
                       onChange={(e) => setFormDefaultRole(e.target.value)}
                       placeholder="VD: Kế toán, Quản lý kho, Chỉ huy trưởng..."
-                      className="w-full px-3 py-1.5 border border-slate-200 rounded-none text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-primary focus:outline-none"
+                      className="w-full h-9 px-3 border border-slate-200 rounded-lg bg-white text-[13px] font-medium text-slate-900 focus:ring-2 focus:ring-primary/10 focus:border-primary focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                     Mô tả phạm vi trách nhiệm
                   </label>
                   <input
@@ -363,7 +364,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                     value={formDescription}
                     onChange={(e) => setFormDescription(e.target.value)}
                     placeholder="VD: Phụ trách thu chi, duyệt kế hoạch thanh toán, quản lý hóa đơn..."
-                    className="w-full px-3 py-1.5 border border-slate-200 rounded-none text-xs text-slate-700 focus:ring-2 focus:ring-primary focus:outline-none"
+                    className="w-full h-9 px-3 border border-slate-200 rounded-lg bg-white text-[13px] font-medium text-slate-900 focus:ring-2 focus:ring-primary/10 focus:border-primary focus:outline-none"
                   />
                 </div>
 
@@ -381,7 +382,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                           setFormPermissions(allKeys);
                         }
                       }}
-                      className="text-xs font-bold text-primary hover:underline"
+                      className="text-xs font-semibold text-primary hover:underline cursor-pointer"
                     >
                       {ALL_PERMISSION_GROUPS.flatMap(g => g.items.map(i => i.key)).every(k => formPermissions.includes(k))
                         ? 'Bỏ chọn tất cả'
@@ -391,7 +392,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
 
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                     {ALL_PERMISSION_GROUPS.map((grp) => (
-                      <div key={grp.title} className="p-2.5 rounded-none border border-slate-200/80 bg-slate-50/50 space-y-1.5">
+                      <div key={grp.title} className="p-3 rounded-lg border border-slate-200 bg-slate-50/50 space-y-1.5">
                         <div className="text-[11px] font-bold text-slate-600 uppercase border-b border-slate-200 pb-1">
                           {grp.title}
                         </div>
@@ -429,7 +430,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                     <div className="flex items-center gap-2">
                       <h3 className="text-base font-extrabold text-slate-900">{currentLevel.name}</h3>
                       {currentLevel.isBuiltin && (
-                        <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-100 text-blue-700">
+                        <span className="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-100 text-blue-700">
                           Mặc định
                         </span>
                       )}
@@ -442,9 +443,9 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                     <button
                       type="button"
                       onClick={() => handleStartEdit(currentLevel)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-none shadow-2xs transition-colors"
+                      className="h-9 px-3.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-sm text-primary">edit</span>
+                      <Pencil size={14} strokeWidth={2} className="text-primary" />
                       <span>Chỉnh sửa cấp</span>
                     </button>
                     {onSelectLevel && (
@@ -454,9 +455,9 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                           onSelectLevel(currentLevel);
                           onClose();
                         }}
-                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-primary hover:bg-blue-800 rounded-none shadow-xs transition-colors"
+                        className="h-9 px-3.5 text-xs font-semibold text-white bg-primary hover:opacity-95 rounded-lg inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-opacity cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-sm">check</span>
+                        <Check size={14} strokeWidth={2.2} />
                         <span>Áp dụng vào Form</span>
                       </button>
                     )}
@@ -466,7 +467,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                 <div className="p-4 flex-1 overflow-y-auto space-y-3 custom-scrollbar">
                   <div className="flex items-center justify-between text-xs text-slate-500 pb-2 border-b border-slate-100">
                     <span>
-                      Đang kích hoạt: <strong className="text-primary font-mono">{currentLevel.permissions.length}</strong> quyền
+                      Đang kích hoạt: <strong className="text-primary font-sans tabular-nums">{currentLevel.permissions.length}</strong> quyền
                     </span>
                     {currentLevel.defaultRoleName && (
                       <span>
@@ -481,13 +482,13 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                       return (
                         <div
                           key={grp.title}
-                          className={`p-2.5 rounded-none border ${
-                            activeInGroup.length > 0 ? 'border-blue-100 bg-blue-50/30' : 'border-slate-100 bg-slate-50/30 opacity-60'
+                          className={`p-3 rounded-lg border ${
+                            activeInGroup.length > 0 ? 'border-slate-200 bg-slate-50/60' : 'border-slate-100 bg-slate-50/30 opacity-60'
                           } space-y-1`}
                         >
                           <div className="flex items-center justify-between border-b border-slate-200/70 pb-1 mb-1">
                             <span className="text-[11px] font-bold text-slate-700 uppercase">{grp.title}</span>
-                            <span className="text-[10px] font-mono text-slate-500">
+                            <span className="text-[11px] font-sans tabular-nums text-slate-500">
                               {activeInGroup.length}/{grp.items.length}
                             </span>
                           </div>

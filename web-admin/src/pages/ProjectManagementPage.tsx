@@ -40,6 +40,7 @@ import {
 } from '../components/projects/ProjectStationsEditor';
 import { geocodeAddress, getCurrentDeviceLocation, parseCoordinateInput } from '../utils/geocodingUtils';
 import { useTableColumnResize } from '../services/useTableColumnResize';
+import { RowActionMenu } from '../components/common/RowActionMenu';
 import { ColumnResizeHandle } from '../components/common/ColumnResizeHandle';
 
 const todayStamp = () => new Date().toISOString().split('T')[0];
@@ -212,7 +213,6 @@ export const ProjectManagementPage: React.FC = () => {
   const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
   const [projectToEdit, setProjectToEdit] = useState<Project | null>(null);
   const [notifOpenProjectId, setNotifOpenProjectId] = useState<string | null>(null);
-  const [openActionMenuProjectId, setOpenActionMenuProjectId] = useState<string | null>(null);
   const lastNotifProjectRef = useRef<any>(null);
   const suppressProjectCardNavigationRef = useRef(false);
   const [priorityFilter, setPriorityFilter] = useState<'all' | ProjectPriority>('all');
@@ -433,18 +433,18 @@ export const ProjectManagementPage: React.FC = () => {
   }, [projects, tasks, materialPlans, purchasingPlans, expenses, laborPayrolls, engineers, notifications, currentUser]);
 
   const defaultProjectColWidths = useMemo(() => ({
-    col_priority: 82,
-    col_title: 290,
-    col_type: 140,
-    col_pm: 165,
-    col_progress: 125,
-    col_cost: 135,
-    col_status: 120,
+    col_priority: 68,
+    col_title: 220,
+    col_type: 110,
+    col_pm: 130,
+    col_progress: 100,
+    col_cost: 120,
+    col_status: 114,
     col_actions: 56,
   }), []);
 
   const { widths: colWidths, startResize: startColResize } = useTableColumnResize({
-    tableId: 'table_projects_detailed_v2',
+    tableId: 'table_projects_detailed_v5',
     defaultWidths: defaultProjectColWidths,
   });
 
@@ -749,7 +749,7 @@ export const ProjectManagementPage: React.FC = () => {
           onClick={(e) => e.stopPropagation()}
           className="absolute left-1/2 -translate-x-1/2 top-full mt-1 z-30 w-52 bg-white rounded-none shadow-xl border border-slate-200 p-1.5 flex flex-col gap-1 text-left animate-in fade-in zoom-in-95 duration-100"
         >
-          <div className="px-2 py-1 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+          <div className="px-2 py-1 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
             Đổi mức ưu tiên
           </div>
           {PROJECT_PRIORITY_OPTIONS.map((opt) => (
@@ -764,7 +764,7 @@ export const ProjectManagementPage: React.FC = () => {
               <span className="flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-[15px]">{opt.icon}</span>
                 <span>{opt.shortLabel}</span>
-                <span className="text-[10px] opacity-75">({opt.subLabel})</span>
+                <span className="text-[11px] opacity-75">({opt.subLabel})</span>
               </span>
               {(project.priority || 'normal') === opt.value && (
                 <span className="material-symbols-outlined text-sm text-blue-600">check</span>
@@ -1598,7 +1598,7 @@ export const ProjectManagementPage: React.FC = () => {
         </div>
 
         {/* Filter Trigger Button */}
-        <button
+        <button /* allow-badge-border */
           type="button"
           onClick={() => setIsMobileFilterSheetOpen(true)}
           className={`h-8 px-2.5 rounded-none border text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer ${
@@ -1666,9 +1666,10 @@ export const ProjectManagementPage: React.FC = () => {
             <div>
               <label className="block text-xs font-bold text-[#1E293B] mb-1">Phân loại dự án</label>
               <CustomSelect
+                variant="toolbar"
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className="w-full h-10 rounded-[4px] border border-[#CBD5E1] bg-white px-3 text-xs font-bold text-[#1E293B]"
+                className="w-full h-10 bg-slate-50 hover:bg-slate-100 px-3 text-xs font-bold text-[#1E293B]"
               >
                 <option value="all">-- Tất cả phân loại --</option>
                 {availableCategories.map((cat) => (
@@ -1681,9 +1682,10 @@ export const ProjectManagementPage: React.FC = () => {
             <div>
               <label className="block text-xs font-bold text-[#1E293B] mb-1">Mức độ ưu tiên (Cấp bậc)</label>
               <CustomSelect
+                variant="toolbar"
                 value={priorityFilter}
                 onChange={(e) => setPriorityFilter(e.target.value as any)}
-                className="w-full h-10 rounded-[4px] border border-[#CBD5E1] bg-white px-3 text-xs font-bold text-[#1E293B]"
+                className="w-full h-10 bg-slate-50 hover:bg-slate-100 px-3 text-xs font-bold text-[#1E293B]"
               >
                 <option value="all">-- Tất cả cấp bậc --</option>
                 <option value="urgent">Cấp 1 - Trọng điểm</option>
@@ -1697,22 +1699,22 @@ export const ProjectManagementPage: React.FC = () => {
             <div>
               <label className="block text-xs font-bold text-[#1E293B] mb-1">Khoảng thời gian</label>
               <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <span className="text-[10px] text-[#64748B] font-medium block mb-0.5">Từ ngày</span>
+                <div className="min-w-0">
+                  <span className="text-[11px] text-[#64748B] font-medium block mb-0.5">Từ ngày</span>
                   <input
                     type="date"
                     value={filterDateFrom}
                     onChange={e => setFilterDateFrom(e.target.value)}
-                    className="w-full h-10 px-2 rounded-[4px] border border-[#CBD5E1] text-xs font-bold text-[#1E293B] bg-white"
+                    className="w-full min-w-0 h-10 px-2.5 rounded-md border border-transparent text-xs font-bold text-[#1E293B] bg-slate-50"
                   />
                 </div>
-                <div>
-                  <span className="text-[10px] text-[#64748B] font-medium block mb-0.5">Đến ngày</span>
+                <div className="min-w-0">
+                  <span className="text-[11px] text-[#64748B] font-medium block mb-0.5">Đến ngày</span>
                   <input
                     type="date"
                     value={filterDateTo}
                     onChange={e => setFilterDateTo(e.target.value)}
-                    className="w-full h-10 px-2 rounded-[4px] border border-[#CBD5E1] text-xs font-bold text-[#1E293B] bg-white"
+                    className="w-full min-w-0 h-10 px-2.5 rounded-md border border-transparent text-xs font-bold text-[#1E293B] bg-slate-50"
                   />
                 </div>
               </div>
@@ -1745,7 +1747,7 @@ export const ProjectManagementPage: React.FC = () => {
       )}
 
       {/* DESKTOP FILTER TOOLBAR */}
-      <section className={`hidden md:flex ${isOpsErp ? 'border border-[#D4D4D8] rounded-xl bg-white px-4 py-2.5 mb-3' : 'border-b border-slate-200 bg-white px-3 py-2 pr-14 sm:pr-16'} items-center justify-between gap-2 relative z-40 shrink-0 flex-wrap`}>
+      <section className={`hidden md:flex ${isOpsErp ? (viewMode === 'table' || viewMode === 'table_detailed' ? 'border-b border-[#D4D4D8] bg-white px-3 md:pr-20 py-1.5 min-h-11' : 'border border-[#D4D4D8] rounded-xl bg-white px-4 py-2 mb-2') : 'border-b border-slate-200 bg-white px-3 md:pr-20 py-1.5 min-h-11'} items-center justify-between gap-2 relative z-40 shrink-0 flex-wrap`}>
         <div className="flex items-center gap-1.5 min-w-0 shrink-0">
           <span className={`page-title text-sm md:text-base font-extrabold ${isOpsErp ? 'font-headline text-[#18181B]' : 'text-slate-900 border-l-4 border-primary pl-2'} shrink-0`}>
             Tất cả dự án
@@ -1775,7 +1777,7 @@ export const ProjectManagementPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowFilterPopover((prev) => !prev)}
-                  className={`h-[34px] px-2.5 rounded-none text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  className={`ui-btn-toolbar rounded-md font-bold cursor-pointer transition-colors ${
                     activeCount > 0 || showFilterPopover
                       ? 'bg-blue-50 text-[#002060]'
                       : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -1784,7 +1786,7 @@ export const ProjectManagementPage: React.FC = () => {
                   <span className="material-symbols-outlined text-[16px]">tune</span>
                   Lọc
                   {activeCount > 0 && (
-                    <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                    <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[11px] font-bold">
                       {activeCount}
                     </span>
                   )}
@@ -1817,9 +1819,10 @@ export const ProjectManagementPage: React.FC = () => {
                     <div>
                       <label className="block text-[11px] font-bold text-slate-500 mb-1">Phân loại</label>
                       <CustomSelect
+                        variant="toolbar"
                         value={categoryFilter}
                         onChange={(e) => setCategoryFilter(e.target.value)}
-                        className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-none text-xs font-semibold text-slate-700"
+                        className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                       >
                         <option value="all">-- Phân loại: Tất cả --</option>
                         {availableCategories.map((cat) => (
@@ -1833,9 +1836,10 @@ export const ProjectManagementPage: React.FC = () => {
                     <div>
                       <label className="block text-[11px] font-bold text-slate-500 mb-1">Mức độ ưu tiên</label>
                       <CustomSelect
+                        variant="toolbar"
                         value={priorityFilter}
                         onChange={(e) => setPriorityFilter(e.target.value as any)}
-                        className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-none text-xs font-semibold text-slate-700"
+                        className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                       >
                         <option value="all">-- Ưu tiên: Tất cả --</option>
                         <option value="urgent">Cấp 1 - Trọng điểm</option>
@@ -1847,21 +1851,21 @@ export const ProjectManagementPage: React.FC = () => {
 
                     <div>
                       <label className="block text-[11px] font-bold text-slate-500 mb-1">Khoảng ngày</label>
-                      <div className="flex items-center gap-1.5 border border-slate-200 rounded-none px-2 h-8 bg-white">
-                        <span className="text-slate-500 text-[11px]">Từ</span>
+                      <div className="flex items-center gap-1.5 border border-transparent rounded-md px-2.5 h-8 bg-slate-50 overflow-hidden">
+                        <span className="text-slate-500 text-[11px] shrink-0">Từ</span>
                         <input
                           type="date"
                           value={filterDateFrom}
                           onChange={(e) => setFilterDateFrom(e.target.value)}
-                          className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
+                          className="bg-transparent border-none outline-none text-xs flex-1 min-w-0 w-full text-slate-700 cursor-pointer"
                         />
-                        <span className="text-slate-300">|</span>
-                        <span className="text-slate-500 text-[11px]">Đến</span>
+                        <span className="text-slate-300 shrink-0">|</span>
+                        <span className="text-slate-500 text-[11px] shrink-0">Đến</span>
                         <input
                           type="date"
                           value={filterDateTo}
                           onChange={(e) => setFilterDateTo(e.target.value)}
-                          className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
+                          className="bg-transparent border-none outline-none text-xs flex-1 min-w-0 w-full text-slate-700 cursor-pointer"
                         />
                       </div>
                     </div>
@@ -1881,7 +1885,7 @@ export const ProjectManagementPage: React.FC = () => {
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder={TEXT.searchProject}
-              className="w-full pl-8 pr-7 h-[34px] border border-slate-200 rounded-none text-xs focus:ring-1 focus:ring-primary focus:outline-none bg-slate-50 hover:bg-slate-100/80 focus:bg-white font-medium transition-all"
+              className="w-full pl-8 pr-7 h-9 md:h-8 bg-slate-100 border border-transparent rounded-md text-xs focus:ring-1 focus:ring-primary/30 focus:border-slate-300 focus:outline-none hover:bg-slate-200/60 focus:bg-white font-medium transition-all"
             />
             {searchQuery && (
               <button
@@ -1914,11 +1918,11 @@ export const ProjectManagementPage: React.FC = () => {
                   setIsNewProjectModalOpen(true);
                 }}
                 title={TEXT.createProject}
-                className={`flex items-center justify-center gap-1 ${isOpsErp ? 'bg-[#932616] hover:bg-[#7A1E11] rounded-lg' : 'bg-primary rounded-none hover:opacity-90'} text-white px-3 h-[34px] text-xs font-bold active:scale-95 shadow-xs whitespace-nowrap shrink-0 cursor-pointer`}
+                className={`ui-btn-toolbar rounded-md ${isOpsErp ? 'bg-[#932616] hover:bg-[#7A1E11]' : 'bg-primary hover:opacity-90'} text-white font-bold active:scale-95 shadow-xs cursor-pointer`}
               >
                 <span className="material-symbols-outlined text-[16px]">add</span>
-                <span className="hidden xs:inline">Tạo dự án mới</span>
-                <span className="xs:hidden">Tạo mới</span>
+                <span className="hidden sm:inline">Tạo dự án mới</span>
+                <span className="sm:hidden">Tạo mới</span>
               </button>
           )}
         </div>
@@ -1939,7 +1943,7 @@ export const ProjectManagementPage: React.FC = () => {
       >
         {(isFetchingProjects && projects.length === 0 && tasks.length === 0) ? (
           <div className="text-center py-16 m-2 bg-white border border-dashed border-slate-300 rounded-none flex flex-col items-center justify-center">
-            <div className="w-10 h-10 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
+            <div /* allow-badge-border */ className="w-10 h-10 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
             <h3 className="mt-3 font-bold text-slate-700">Đang tải dữ liệu...</h3>
             <p className="text-slate-500 text-sm mt-1">Vui lòng chờ trong giây lát</p>
           </div>
@@ -2002,14 +2006,14 @@ export const ProjectManagementPage: React.FC = () => {
 
                       {/* Dòng 1: Tên dự án + Badge trạng thái */}
                       <div className="flex items-start justify-between gap-2 pl-1">
-                        <h3 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2 flex-1 min-w-0">
+                        <h3 className="text-sm font-bold text-slate-900 leading-snug line-clamp-2 flex-1 min-w-0">
                           {project.name}
                         </h3>
                         {statusBadge}
                       </div>
 
                       {/* Dòng 2: Ngày bắt đầu */}
-                      <div className="text-[11px] text-slate-500 font-mono mt-0.5 pl-1 truncate">
+                      <div className="text-[11px] text-slate-500 font-sans tabular-nums mt-0.5 pl-1 truncate">
                         {project.startDate
                           ? `Bắt đầu: ${project.startDate.split('-').reverse().join('/')}`
                           : 'Thời gian: Đang cập nhật'}
@@ -2017,7 +2021,7 @@ export const ProjectManagementPage: React.FC = () => {
 
                       {/* Dòng 3: Progress bar full-width + % + Chevron */}
                       <div className="flex items-center justify-between gap-2.5 mt-2 pl-1">
-                        <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
+                        <div /* allow-badge-border */ className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
                           <div
                             className="h-full bg-[#002060] rounded-full transition-all"
                             style={{ width: `${project.progress}%` }}
@@ -2096,13 +2100,13 @@ export const ProjectManagementPage: React.FC = () => {
                               {project.name}
                             </p>
                             {Boolean((project as any).unreadNotifCount && (project as any).unreadNotifCount > 0) && (
-                              <div 
-                                className="inline-flex items-center gap-1 bg-rose-50 text-rose-600 border border-rose-200/80 font-extrabold text-[11px] px-2 py-0.5 rounded-full shadow-2xs shrink-0 self-start mt-0.5 group-hover:hidden"
+                              <span
+                                className="inline-flex items-center gap-1 text-rose-600 font-bold text-[11px] tabular-nums shrink-0 self-start mt-0.5 group-hover:hidden"
                                 title={`Có ${(project as any).unreadNotifCount} cập nhật mới trong dự án`}
                               >
                                 <span className="material-symbols-outlined text-[13px] text-rose-500">notifications</span>
                                 <span>{(project as any).unreadNotifCount}</span>
-                              </div>
+                              </span>
                             )}
                           </div>
                         </div>
@@ -2133,7 +2137,7 @@ export const ProjectManagementPage: React.FC = () => {
                                 onClick={(e) => e.stopPropagation()}
                                 className="absolute left-0 top-full mt-1 z-30 w-52 bg-white rounded-none shadow-xl border border-slate-200 p-1.5 flex flex-col gap-1 text-left animate-in fade-in zoom-in-95 duration-100"
                               >
-                                <div className="px-2 py-1 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                                <div className="px-2 py-1 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                                   Đổi mức ưu tiên
                                 </div>
                                 {PROJECT_PRIORITY_OPTIONS.map((opt) => (
@@ -2148,7 +2152,7 @@ export const ProjectManagementPage: React.FC = () => {
                                     <span className="flex items-center gap-1.5">
                                       <span className="material-symbols-outlined text-[15px]">{opt.icon}</span>
                                       <span>{opt.shortLabel}</span>
-                                      <span className="text-[10px] opacity-75">({opt.subLabel})</span>
+                                      <span className="text-[11px] opacity-75">({opt.subLabel})</span>
                                     </span>
                                     {(project.priority || 'normal') === opt.value && (
                                       <span className="material-symbols-outlined text-sm text-blue-600">check</span>
@@ -2159,7 +2163,7 @@ export const ProjectManagementPage: React.FC = () => {
                             )}
                           </div>
 
-                          <span className={`inline-flex items-center gap-1.5 text-[11.5px] font-semibold ${
+                          <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
                             project.status === 'completed'
                               ? 'text-emerald-700'
                               : project.status === 'on_hold'
@@ -2263,7 +2267,7 @@ export const ProjectManagementPage: React.FC = () => {
                           >
                             <span className="material-symbols-outlined text-[16px]">notifications</span>
                             {Boolean((project as any).unreadNotifCount && (project as any).unreadNotifCount > 0) && (
-                              <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 bg-rose-500 text-white text-[8px] font-bold rounded-full flex items-center justify-center leading-none">
+                              <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 bg-rose-500 text-white text-[11px] font-bold rounded-full flex items-center justify-center leading-none">
                                 {(project as any).unreadNotifCount > 9 ? '9+' : (project as any).unreadNotifCount}
                               </span>
                             )}
@@ -2341,10 +2345,10 @@ export const ProjectManagementPage: React.FC = () => {
                       {/* Hàng 1: Mã dự án & Ưu tiên & Trạng thái & Chuông */}
                       <div className="flex items-center justify-between gap-1 mb-2 pt-0.5">
                         <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                          <span className="font-mono text-[10.5px] font-semibold text-slate-500 truncate">
+                          <span className="font-sans tabular-nums text-[11px] font-semibold text-slate-500 truncate">
                             {project.code || `#${globalIdx + 1}`}
                           </span>
-                          <span className={`inline-flex items-center gap-0.5 text-[10.5px] font-semibold ${
+                          <span className={`inline-flex items-center gap-0.5 text-[11px] font-semibold ${
                             project.priority === 'urgent' ? 'text-rose-700' : project.priority === 'high' ? 'text-amber-700' : project.priority === 'low' ? 'text-slate-500' : 'text-[#002060]'
                           }`} title={prioInfo.label}>
                             <span className="material-symbols-outlined text-[12px]">{prioInfo.icon}</span>
@@ -2359,7 +2363,7 @@ export const ProjectManagementPage: React.FC = () => {
                         </div>
 
                         {Boolean((project as any).unreadNotifCount && (project as any).unreadNotifCount > 0) && (
-                          <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-rose-600 shrink-0">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 shrink-0">
                             <span className="w-1.5 h-1.5 rounded-full bg-rose-600" />
                             {(project as any).unreadNotifCount}
                           </span>
@@ -2372,7 +2376,7 @@ export const ProjectManagementPage: React.FC = () => {
                       </h3>
 
                       {/* Hàng 3: Phân loại / PM */}
-                      <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500 mb-2.5">
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 mb-2.5">
                         <span className="truncate" title={project.category || (project as any).client || 'Dự án'}>
                           📁 {project.category || (project as any).client || 'Chung'}
                         </span>
@@ -2385,7 +2389,7 @@ export const ProjectManagementPage: React.FC = () => {
 
                       {/* Hàng 4: Tiến độ & Việc */}
                       <div className="mt-auto pt-1 border-t border-slate-100 flex flex-col gap-1">
-                        <div className="flex items-center justify-between text-[10px]">
+                        <div className="flex items-center justify-between text-[11px]">
                           <span className="text-slate-500">
                             {project.completedTasks}/{project.totalTasks} việc
                           </span>
@@ -2451,20 +2455,20 @@ export const ProjectManagementPage: React.FC = () => {
 
             {/* Chế độ xem 2: Bảng Danh Sách Gọn (Compact Table View) - Tối ưu 500+ dự án */}
             {viewMode === 'table' && (
-              <div className="bg-white border-b border-slate-200 overflow-hidden shadow-xs">
-                <div className="overflow-x-auto table-scrollbar custom-scrollbar min-h-[calc(100vh-48px)]">
-                  <table className="w-full text-left border-collapse text-xs min-w-[950px]">
+              <div className="bg-white border-b border-slate-200 overflow-hidden">
+                <div className="overflow-x-auto table-scrollbar custom-scrollbar min-h-[calc(100vh-44px)]">
+                  <table className="w-full text-left border-collapse text-xs min-w-[850px]">
                     <thead className="bg-slate-50 text-slate-600 font-bold text-[11px] uppercase border-b border-slate-200 sticky top-0 z-10">
                       <tr>
-                        <th className="py-2.5 px-3 w-12 text-center border-r border-slate-200">STT</th>
-                        <th className="py-2.5 px-3 w-32 border-r border-slate-200">Mã dự án</th>
-                        <th className="py-2.5 px-3 w-28 text-center border-r border-slate-200">Ưu tiên</th>
-                        <th className="py-2.5 px-4 min-w-[200px] border-r border-slate-200">Tên dự án</th>
-                        <th className="py-2.5 px-3 w-36 border-r border-slate-200">Phân loại / CĐT</th>
-                        <th className="py-2.5 px-3 w-48 border-r border-slate-200">Nhân sự</th>
-                        <th className="py-2.5 px-3 w-32 text-center border-r border-slate-200">Tiến độ</th>
-                        <th className="py-2.5 px-3 w-28 text-center border-r border-slate-200">Trạng thái</th>
-                        <th className="py-2.5 px-3 w-28 text-center">Thao tác</th>
+                        <th className="py-2 px-2.5 w-10 text-center border-r border-slate-200">STT</th>
+                        <th className="py-2 px-2.5 w-28 border-r border-slate-200">Mã dự án</th>
+                        <th className="py-2 px-2.5 w-24 text-center border-r border-slate-200">Ưu tiên</th>
+                        <th className="py-2 px-3 w-[245px] border-r border-slate-200">Tên dự án</th>
+                        <th className="py-2 px-2.5 w-32 border-r border-slate-200">Phân loại / CĐT</th>
+                        <th className="py-2 px-2.5 w-36 border-r border-slate-200">Nhân sự</th>
+                        <th className="py-2 px-2.5 w-28 text-center border-r border-slate-200">Tiến độ</th>
+                        <th className="py-2 px-2.5 w-24 text-center border-r border-slate-200">Trạng thái</th>
+                        <th className="py-2 px-2.5 w-24 text-center">Thao tác</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200 font-medium">
@@ -2487,43 +2491,43 @@ export const ProjectManagementPage: React.FC = () => {
                             onClick={() => openProjectTasks(project)}
                             className="hover:bg-blue-50/50 cursor-pointer transition-colors group"
                           >
-                            <td className="py-2.5 px-3 text-center font-mono font-bold text-slate-500 border-r border-slate-200">
+                            <td className="py-1.5 px-2.5 text-center font-sans tabular-nums font-bold text-slate-500 border-r border-slate-200">
                               {String(globalIdx + 1).padStart(2, '0')}
                             </td>
-                            <td className="py-2.5 px-3 border-r border-slate-200 font-mono text-[11px] font-bold text-slate-600 truncate max-w-[130px]">
+                            <td className="py-1.5 px-2.5 border-r border-slate-200 font-sans tabular-nums text-[11px] font-bold text-slate-600 truncate max-w-[115px]">
                               {project.code || '—'}
                             </td>
-                            <td className="py-2.5 px-3 text-center border-r border-slate-200" onClick={(e) => e.stopPropagation()}>
+                            <td className="py-1.5 px-2.5 text-center border-r border-slate-200" onClick={(e) => e.stopPropagation()}>
                               {renderQuickPriorityCell(project, prioInfo)}
                             </td>
-                            <td className="py-2.5 px-4 border-r border-slate-200">
+                            <td className="py-1.5 px-3 border-r border-slate-200 max-w-[240px] xl:max-w-[320px]">
                               <div className="flex items-center gap-2">
-                                <span className="font-bold text-primary hover:underline leading-snug line-clamp-1" title={project.name}>
+                                <span className="font-bold text-primary hover:underline leading-tight line-clamp-1" title={project.name}>
                                   {project.name}
                                 </span>
                               </div>
                               {project.location && (
-                                <div className="text-[11px] text-slate-500 truncate max-w-[280px]">
+                                <div className="text-[11px] text-slate-500 leading-tight truncate">
                                   {project.location}
                                 </div>
                               )}
                             </td>
-                            <td className="py-2.5 px-3 border-r border-slate-200">
+                            <td className="py-1.5 px-2.5 border-r border-slate-200">
                               {project.category ? (
-                                <span className="text-xs font-medium text-slate-700 max-w-[140px] truncate block" title={project.category}>
+                                <span className="text-xs font-medium text-slate-700 max-w-[125px] truncate block" title={project.category}>
                                   {project.category}
                                 </span>
                               ) : (project as any).client ? (
-                                <span className="text-xs font-medium text-slate-700 truncate block" title={(project as any).client}>
+                                <span className="text-xs font-medium text-slate-700 max-w-[125px] truncate block" title={(project as any).client}>
                                   {(project as any).client}
                                 </span>
                               ) : (
                                 <span className="text-slate-500 italic font-normal text-[11px]">—</span>
                               )}
                             </td>
-                            <td className="py-2.5 px-3 border-r border-slate-200">
+                            <td className="py-1.5 px-2.5 border-r border-slate-200">
                               {project.memberNames?.length ? (
-                                <div className="flex items-center gap-1 truncate max-w-[180px]" title={project.memberNames.join(', ')}>
+                                <div className="flex items-center gap-1 truncate max-w-[145px]" title={project.memberNames.join(', ')}>
                                   <span className="font-semibold text-slate-700 truncate text-[11px]">
                                     {project.memberNames[0]}
                                   </span>
@@ -2537,29 +2541,29 @@ export const ProjectManagementPage: React.FC = () => {
                                 <span className="text-slate-500 italic text-[11px] font-normal">Chưa có</span>
                               )}
                             </td>
-                            <td className="py-2.5 px-3 text-center border-r border-slate-200">
-                              <div className="flex flex-col items-center gap-1 w-24 mx-auto">
-                                <span className={`text-[11px] font-extrabold ${
+                            <td className="py-1.5 px-2.5 text-center border-r border-slate-200">
+                              <div className="flex flex-col items-center gap-0.5 w-20 mx-auto">
+                                <span className={`text-[11px] font-extrabold leading-tight ${
                                   project.progress >= 100 ? 'text-emerald-600'
                                   : project.progress >= 60 ? 'text-blue-600'
                                   : project.progress > 0 ? 'text-amber-600' : 'text-slate-500'
                                 }`}>
                                   {project.progress}%
                                 </span>
-                                <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                                <div className="h-1 w-full rounded-full bg-slate-100 overflow-hidden">
                                   <div className={`h-full rounded-full ${barColor}`} style={{ width: `${project.progress}%` }} />
                                 </div>
                               </div>
                             </td>
-                            <td className="py-2.5 px-3 text-center border-r border-slate-200 whitespace-nowrap">
-                              <span className={`inline-flex items-center gap-1.5 text-[11.5px] font-semibold ${
+                            <td className="py-1.5 px-2.5 text-center border-r border-slate-200 whitespace-nowrap">
+                              <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
                                 project.status === 'completed' ? 'text-emerald-700' : project.status === 'on_hold' ? 'text-amber-700' : 'text-[#002060]'
                               }`}>
                                 <span className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
                                 {statusLabel[project.status]}
                               </span>
                             </td>
-                            <td className="py-2.5 px-3 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                            <td className="py-1.5 px-2.5 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                               <div className="flex items-center justify-center gap-1">
                                 <button
                                   type="button"
@@ -2573,7 +2577,7 @@ export const ProjectManagementPage: React.FC = () => {
                                   <span className="relative inline-flex items-center justify-center">
                                     <span className="material-symbols-outlined text-[16px]">notifications</span>
                                     {Boolean((project as any).unreadNotifCount && (project as any).unreadNotifCount > 0) && (
-                                      <span className="absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 inline-flex items-center justify-center text-[9px] font-bold bg-rose-600 text-white rounded-full leading-none">
+                                      <span className="absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 inline-flex items-center justify-center text-[11px] font-bold bg-rose-600 text-white rounded-full leading-none">
                                         {(project as any).unreadNotifCount > 99 ? '99+' : (project as any).unreadNotifCount}
                                       </span>
                                     )}
@@ -2612,12 +2616,12 @@ export const ProjectManagementPage: React.FC = () => {
 
             {/* Chế độ xem 4: Dạng Bảng Chi Tiết (8 Cột Thoáng) */}
             {viewMode === 'table_detailed' && (
-              <div className="bg-white border-b border-slate-200 overflow-hidden shadow-xs">
-                <div className="overflow-x-auto table-scrollbar custom-scrollbar min-h-[calc(100vh-48px)]">
-                  <table className="w-full text-left border-collapse text-xs min-w-[980px]">
+              <div className="bg-white border-b border-slate-200 overflow-hidden">
+                <div className="overflow-x-auto table-scrollbar custom-scrollbar min-h-[calc(100vh-44px)]">
+                  <table className="w-full table-fixed text-left border-collapse text-xs min-w-[880px]">
                     <colgroup>
                       <col style={{ width: colWidths.col_priority }} />
-                      <col className="min-w-[260px]" />
+                      <col style={{ width: colWidths.col_title }} />
                       <col style={{ width: colWidths.col_type }} />
                       <col style={{ width: colWidths.col_pm }} />
                       <col style={{ width: colWidths.col_progress }} />
@@ -2627,35 +2631,35 @@ export const ProjectManagementPage: React.FC = () => {
                     </colgroup>
                     <thead className="bg-slate-50 text-slate-600 font-bold text-[11px] uppercase border-b border-slate-200 sticky top-0 z-10 select-none">
                       <tr>
-                        <th className="py-2.5 px-2.5 w-[82px] text-center border-r border-slate-200 relative group/th whitespace-nowrap">
+                        <th className="py-2 px-2 w-[68px] text-center border-r border-slate-200 relative group/th whitespace-nowrap">
                           <span>Cấp</span>
                           <ColumnResizeHandle colKey="col_priority" onResizeStart={startColResize} />
                         </th>
-                        <th className="py-2.5 px-4 min-w-[260px] border-r border-slate-200 relative group/th">
+                        <th className="py-2 px-3 w-[220px] border-r border-slate-200 relative group/th">
                           <span>Tên dự án &amp; Địa điểm</span>
                           <ColumnResizeHandle colKey="col_title" onResizeStart={startColResize} />
                         </th>
-                        <th className="py-2.5 px-3 w-[140px] border-r border-slate-200 relative group/th whitespace-nowrap">
+                        <th className="py-2 px-2 w-[110px] border-r border-slate-200 relative group/th whitespace-nowrap">
                           <span>Phân loại / CĐT</span>
                           <ColumnResizeHandle colKey="col_type" onResizeStart={startColResize} />
                         </th>
-                        <th className="py-2.5 px-3 w-[165px] border-r border-slate-200 relative group/th whitespace-nowrap">
+                        <th className="py-2 px-2 w-[130px] border-r border-slate-200 relative group/th whitespace-nowrap">
                           <span>Phụ trách</span>
                           <ColumnResizeHandle colKey="col_pm" onResizeStart={startColResize} />
                         </th>
-                        <th className="py-2.5 px-3 w-[125px] text-center border-r border-slate-200 relative group/th whitespace-nowrap">
+                        <th className="py-2 px-2 w-[100px] text-center border-r border-slate-200 relative group/th whitespace-nowrap">
                           <span>Tiến độ</span>
                           <ColumnResizeHandle colKey="col_progress" onResizeStart={startColResize} />
                         </th>
-                        <th className="py-2.5 px-3 w-[135px] text-right border-r border-slate-200 relative group/th whitespace-nowrap">
+                        <th className="py-2 px-2 w-[120px] text-right border-r border-slate-200 relative group/th whitespace-nowrap">
                           <span>Tổng chi phí</span>
                           <ColumnResizeHandle colKey="col_cost" onResizeStart={startColResize} />
                         </th>
-                        <th className="py-2.5 px-3 w-[120px] text-center border-r border-slate-200 relative group/th whitespace-nowrap">
+                        <th className="py-2 px-2 w-[114px] text-center border-r border-slate-200 relative group/th whitespace-nowrap">
                           <span>Trạng thái</span>
                           <ColumnResizeHandle colKey="col_status" onResizeStart={startColResize} />
                         </th>
-                        <th className="py-2.5 px-2 w-[56px] text-center whitespace-nowrap">Thao tác</th>
+                        <th className="py-2 px-1 w-[56px] text-center whitespace-nowrap">Thao tác</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200 font-medium">
@@ -2679,20 +2683,20 @@ export const ProjectManagementPage: React.FC = () => {
                             onClick={() => openProjectTasks(project)}
                             className="hover:bg-blue-50/50 cursor-pointer transition-colors group"
                           >
-                            <td className="py-2.5 px-2.5 text-center border-r border-slate-200 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                            <td className="py-1.5 px-2 text-center border-r border-slate-200 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                               {renderQuickPriorityCell(project, prioInfo)}
                             </td>
-                            <td className="py-2.5 px-4 border-r border-slate-200 min-w-[260px]">
-                              <div className="font-semibold text-[#18181B] hover:text-primary hover:underline leading-snug line-clamp-2" title={project.name}>
+                            <td className="py-1.5 px-3 border-r border-slate-200 overflow-hidden">
+                              <div className="font-semibold text-[#18181B] hover:text-primary hover:underline leading-tight line-clamp-2 break-words" title={project.name}>
                                 {project.name}
                               </div>
                               {project.location && (
-                                <div className="text-[11px] text-slate-500 truncate max-w-[320px] mt-0.5" title={project.location}>
+                                <div className="text-[11px] text-slate-500 leading-tight truncate" title={project.location}>
                                   {project.location}
                                 </div>
                               )}
                             </td>
-                            <td className="py-2.5 px-3 border-r border-slate-200 w-[140px] max-w-[140px]">
+                            <td className="py-1.5 px-2.5 border-r border-slate-200 overflow-hidden">
                               {project.category ? (
                                 <span className="text-xs text-slate-700 truncate block" title={project.category}>
                                   {project.category}
@@ -2705,20 +2709,20 @@ export const ProjectManagementPage: React.FC = () => {
                                 <span className="text-slate-400 italic font-normal text-[11px]">—</span>
                               )}
                             </td>
-                            <td className="py-2.5 px-3 border-r border-slate-200 w-[165px] max-w-[165px]" title={memberTooltip || project.managerName || ''}>
+                            <td className="py-1.5 px-2.5 border-r border-slate-200 overflow-hidden" title={memberTooltip || project.managerName || ''}>
                               {project.managerName ? (
-                                <div className="text-xs font-semibold text-slate-800 truncate">
+                                <div className="text-xs font-semibold text-slate-800 leading-tight truncate">
                                   {project.managerName}
                                 </div>
                               ) : (
-                                <div className="text-[11px] text-slate-400 italic font-normal">Chưa gán</div>
+                                <div className="text-[11px] text-slate-400 italic font-normal leading-tight">Chưa gán</div>
                               )}
-                              <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                              <div className="text-[11px] text-slate-500 leading-tight truncate">
                                 {project.memberNames?.length ? `${project.memberNames.length} nhân sự` : 'Chưa có nhân sự'}
                               </div>
                             </td>
-                            <td className="py-2.5 px-3 border-r border-slate-200 w-[125px]">
-                              <div className="flex items-center justify-between gap-2 text-[11px] mb-1">
+                            <td className="py-1.5 px-2.5 border-r border-slate-200">
+                              <div className="flex items-center justify-between gap-1.5 text-[11px] leading-tight mb-0.5">
                                 <span className={`font-bold tabular-nums ${
                                   project.progress >= 100 ? 'text-emerald-600'
                                   : project.progress >= 60 ? 'text-blue-600'
@@ -2726,95 +2730,53 @@ export const ProjectManagementPage: React.FC = () => {
                                 }`}>
                                   {project.progress}%
                                 </span>
-                                <span className="font-mono tabular-nums text-slate-500">
+                                <span className="font-sans tabular-nums text-slate-500">
                                   {project.completedTasks}/{project.totalTasks}
                                 </span>
                               </div>
-                              <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                              <div className="h-1 w-full rounded-full bg-slate-100 overflow-hidden">
                                 <div className={`h-full rounded-full ${barColor}`} style={{ width: `${project.progress}%` }} />
                               </div>
                             </td>
-                            <td className="py-2.5 px-3 text-right border-r border-slate-200 w-[135px] whitespace-nowrap tabular-nums font-mono text-[11.5px] font-bold text-slate-700">
+                            <td className="py-1.5 px-2.5 text-right border-r border-slate-200 whitespace-nowrap font-sans tabular-nums text-xs font-bold text-slate-700">
                               {project.totalCost > 0 ? `${Math.round(project.totalCost).toLocaleString('vi-VN')} đ` : '—'}
                             </td>
-                            <td className="py-2.5 px-3 text-center border-r border-slate-200 w-[120px] whitespace-nowrap">
-                              <span className={`inline-flex items-center gap-1.5 text-[11.5px] font-semibold ${
+                            <td className="py-1.5 px-2 text-center border-r border-slate-200 whitespace-nowrap">
+                              <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
                                 project.status === 'completed' ? 'text-emerald-700' : project.status === 'on_hold' ? 'text-amber-700' : 'text-[#002060]'
                               }`}>
                                 <span className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
                                 {statusLabel[project.status]}
                               </span>
                             </td>
-                            <td className="py-2.5 px-2 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                              <div className="relative inline-block">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setOpenActionMenuProjectId(openActionMenuProjectId === project.id ? null : project.id);
-                                  }}
-                                  title="Thao tác"
-                                  className="relative w-7 h-7 rounded-full hover:bg-slate-100 inline-flex items-center justify-center text-slate-600 hover:text-slate-900 cursor-pointer transition-colors"
-                                >
-                                  <span className="material-symbols-outlined text-[18px]">more_horiz</span>
-                                  {Boolean((project as any).unreadNotifCount && (project as any).unreadNotifCount > 0) && (
-                                    <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 inline-flex items-center justify-center text-[9px] font-bold bg-rose-600 text-white rounded-full leading-none">
-                                      {(project as any).unreadNotifCount > 99 ? '99+' : (project as any).unreadNotifCount}
-                                    </span>
-                                  )}
-                                </button>
-                                {openActionMenuProjectId === project.id && (
-                                  <div
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="absolute right-0 top-full mt-1 z-30 w-44 bg-white rounded border border-slate-200 py-1 text-left"
-                                  >
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setOpenActionMenuProjectId(null);
-                                        setNotifOpenProjectId(project.id);
-                                      }}
-                                      className="w-full px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center justify-between gap-2 cursor-pointer"
-                                    >
-                                      <span className="flex items-center gap-2">
-                                        <span className="material-symbols-outlined text-[15px] text-amber-500">notifications</span>
-                                        <span>Thông báo</span>
-                                      </span>
-                                      {Boolean((project as any).unreadNotifCount && (project as any).unreadNotifCount > 0) && (
-                                        <span className="px-1.5 py-0.2 text-[9px] font-bold bg-rose-600 text-white rounded-full">
-                                          {(project as any).unreadNotifCount}
-                                        </span>
-                                      )}
-                                    </button>
-                                    {canManageItem(user, project, "EDIT_PROJECTS") && (
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setOpenActionMenuProjectId(null);
-                                          openEditModal(project);
-                                        }}
-                                        className="w-full px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
-                                      >
-                                        <span className="material-symbols-outlined text-[15px] text-blue-600">edit</span>
-                                        <span>Chỉnh sửa dự án</span>
-                                      </button>
-                                    )}
-                                    {canManageItem(user, project, "DELETE_PROJECTS") && (
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setOpenActionMenuProjectId(null);
-                                          setProjectToDelete(project);
-                                        }}
-                                        className="w-full px-3 py-1.5 text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
-                                      >
-                                        <span className="material-symbols-outlined text-[15px]">delete</span>
-                                        <span>Xóa dự án</span>
-                                      </button>
-                                    )}
-                                  </div>
-                                )}
-                              </div>
+                            <td className="py-1.5 px-1 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                              <RowActionMenu
+                                badgeCount={Number((project as any).unreadNotifCount || 0)}
+                                items={[
+                                  {
+                                    key: 'notif',
+                                    label: 'Thông báo',
+                                    icon: 'notifications',
+                                    badgeCount: Number((project as any).unreadNotifCount || 0),
+                                    onClick: () => setNotifOpenProjectId(project.id),
+                                  },
+                                  {
+                                    key: 'edit',
+                                    label: 'Chỉnh sửa dự án',
+                                    icon: 'edit',
+                                    hidden: !canManageItem(user, project, "EDIT_PROJECTS"),
+                                    onClick: () => openEditModal(project),
+                                  },
+                                  {
+                                    key: 'delete',
+                                    label: 'Xóa dự án',
+                                    icon: 'delete',
+                                    danger: true,
+                                    hidden: !canManageItem(user, project, "DELETE_PROJECTS"),
+                                    onClick: () => setProjectToDelete(project),
+                                  },
+                                ]}
+                              />
                             </td>
                           </tr>
                         );
@@ -2879,12 +2841,12 @@ export const ProjectManagementPage: React.FC = () => {
                                   } rounded-none p-3 shadow-2xs hover: hover:border-primary/50 transition-all cursor-pointer flex flex-col gap-2`}
                                 >
                                   {/* Mã dự án + Ưu tiên + Thông báo */}
-                                  <div className="flex items-center justify-between gap-1 text-[10px]">
+                                  <div className="flex items-center justify-between gap-1 text-[11px]">
                                     <div className="flex items-center gap-2 min-w-0">
-                                      <span className="font-mono font-semibold text-slate-500 truncate">
+                                      <span className="font-sans tabular-nums font-semibold text-slate-500 truncate">
                                         {project.code || 'DA'}
                                       </span>
-                                      <span className={`inline-flex items-center gap-0.5 text-[10.5px] font-semibold ${
+                                      <span className={`inline-flex items-center gap-0.5 text-[11px] font-semibold ${
                                         project.priority === 'urgent' ? 'text-rose-700' : project.priority === 'high' ? 'text-amber-700' : project.priority === 'low' ? 'text-slate-500' : 'text-[#002060]'
                                       }`} title={prioInfo.label}>
                                         <span className="material-symbols-outlined text-[12px]">{prioInfo.icon}</span>
@@ -2892,7 +2854,7 @@ export const ProjectManagementPage: React.FC = () => {
                                       </span>
                                     </div>
                                     {Boolean((project as any).unreadNotifCount && (project as any).unreadNotifCount > 0) && (
-                                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-600">
+                                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600">
                                         <span className="w-1.5 h-1.5 rounded-full bg-rose-600" />
                                         {(project as any).unreadNotifCount} mới
                                       </span>
@@ -2905,7 +2867,7 @@ export const ProjectManagementPage: React.FC = () => {
                                   </h4>
 
                                   {/* Phân loại & PM */}
-                                  <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500">
+                                  <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
                                     <span className="truncate">
                                       {project.category || (project as any).client || 'Chung'}
                                     </span>
@@ -2918,7 +2880,7 @@ export const ProjectManagementPage: React.FC = () => {
 
                                   {/* Tiến độ */}
                                   <div className="pt-1.5 border-t border-slate-100 flex flex-col gap-1">
-                                    <div className="flex items-center justify-between text-[10px]">
+                                    <div className="flex items-center justify-between text-[11px]">
                                       <span className="text-slate-500">{project.completedTasks}/{project.totalTasks} việc</span>
                                       <span className="font-extrabold text-slate-700">{project.progress}%</span>
                                     </div>
@@ -3016,7 +2978,7 @@ export const ProjectManagementPage: React.FC = () => {
               Có thể nhập file phụ lục (Excel, PDF, DOCX, Ảnh) để cập nhật thông tin dự án và đồng bộ các đầu mục công việc, vật tư, mua sắm vào dự án.
             </p>
             {editPendingProjectTasks.length > 0 && (
-              <div className="mt-2 rounded-none bg-blue-50 px-3 py-2 text-xs text-primary border border-blue-200 font-semibold space-y-2">
+              <div /* allow-badge-border */ className="mt-2 rounded-none bg-blue-50 px-3 py-2 text-xs text-primary border border-blue-200 font-semibold space-y-2">
                 <div className="flex items-center justify-between">
                   <span>✓ Đã trích xuất {editPendingProjectTasks.length} đầu mục từ phụ lục. Nhấn "Lưu thay đổi" để đồng bộ ngay.</span>
                   <button
@@ -3027,7 +2989,7 @@ export const ProjectManagementPage: React.FC = () => {
                     Hủy
                   </button>
                 </div>
-                <label className="flex items-center gap-2 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1.5 cursor-pointer">
+                <label /* allow-badge-border */ className="flex items-center gap-2 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1.5 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={replaceAllTasksOnEdit}
@@ -3144,7 +3106,7 @@ export const ProjectManagementPage: React.FC = () => {
                     }
                   }}
                   placeholder="VD: 10.9574 hoặc dán lat, lng"
-                  className="w-full px-2.5 py-1.5 border border-slate-300 bg-white rounded-md text-xs font-mono font-medium text-slate-800 min-h-[30px] focus:outline-none focus:border-[#002060]"
+                  className="w-full px-2.5 py-1.5 border border-slate-300 bg-white rounded-md text-xs font-sans tabular-nums font-medium text-slate-800 min-h-[30px] focus:outline-none focus:border-[#002060]"
                 />
               </div>
               <div>
@@ -3155,12 +3117,12 @@ export const ProjectManagementPage: React.FC = () => {
                   value={editProjLongitude}
                   onChange={(e) => setEditProjLongitude(e.target.value)}
                   placeholder="VD: 106.8427"
-                  className="w-full px-2.5 py-1.5 border border-slate-300 bg-white rounded-md text-xs font-mono font-medium text-slate-800 min-h-[30px] focus:outline-none focus:border-[#002060]"
+                  className="w-full px-2.5 py-1.5 border border-slate-300 bg-white rounded-md text-xs font-sans tabular-nums font-medium text-slate-800 min-h-[30px] focus:outline-none focus:border-[#002060]"
                 />
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-500 mb-1">Bán kính hợp lệ (mét)</label>
-                <div className="w-full px-2.5 py-1.5 border border-slate-200 bg-slate-100 rounded-md text-xs font-mono font-medium text-slate-700 select-all flex items-center min-h-[30px]">
+                <div className="w-full px-2.5 py-1.5 border border-slate-200 bg-slate-100 rounded-md text-xs font-sans tabular-nums font-medium text-slate-700 select-all flex items-center min-h-[30px]">
                   {editProjRadiusMeters || 500} m
                 </div>
               </div>
@@ -3220,7 +3182,7 @@ export const ProjectManagementPage: React.FC = () => {
                     <span className="material-symbols-outlined text-[15px]">{opt.icon}</span>
                     <span className="font-extrabold">{opt.shortLabel}</span>
                   </div>
-                  <span className="text-[10px] opacity-80 truncate">{opt.subLabel}</span>
+                  <span className="text-[11px] opacity-80 truncate">{opt.subLabel}</span>
                 </button>
               ))}
             </div>
@@ -3251,7 +3213,7 @@ export const ProjectManagementPage: React.FC = () => {
             <div className="flex justify-between items-center mb-1.5">
               <label className="block font-bold text-slate-700">Nhân sự tham gia dự án</label>
               {engineers.filter(eng => !isTechnicalAdminUser(eng)).length > 0 && (
-                <label className="flex items-center gap-1.5 text-xs font-bold text-primary hover:text-blue-700 cursor-pointer select-none bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded transition-colors border border-blue-200">
+                <label /* allow-badge-border */ className="flex items-center gap-1.5 text-xs font-bold text-primary hover:text-blue-700 cursor-pointer select-none bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded transition-colors border border-blue-200">
                   <input
                     type="checkbox"
                     checked={
@@ -3409,7 +3371,7 @@ export const ProjectManagementPage: React.FC = () => {
                     }
                   }}
                   placeholder="VD: 10.9574 hoặc dán lat, lng"
-                  className="w-full px-2.5 py-1.5 border border-slate-300 bg-white rounded-md text-xs font-mono font-medium text-slate-800 min-h-[30px] focus:outline-none focus:border-[#002060]"
+                  className="w-full px-2.5 py-1.5 border border-slate-300 bg-white rounded-md text-xs font-sans tabular-nums font-medium text-slate-800 min-h-[30px] focus:outline-none focus:border-[#002060]"
                 />
               </div>
               <div>
@@ -3420,12 +3382,12 @@ export const ProjectManagementPage: React.FC = () => {
                   value={newProjLongitude}
                   onChange={(e) => setNewProjLongitude(e.target.value)}
                   placeholder="VD: 106.8427"
-                  className="w-full px-2.5 py-1.5 border border-slate-300 bg-white rounded-md text-xs font-mono font-medium text-slate-800 min-h-[30px] focus:outline-none focus:border-[#002060]"
+                  className="w-full px-2.5 py-1.5 border border-slate-300 bg-white rounded-md text-xs font-sans tabular-nums font-medium text-slate-800 min-h-[30px] focus:outline-none focus:border-[#002060]"
                 />
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-500 mb-1">Bán kính hợp lệ (mét)</label>
-                <div className="w-full px-2.5 py-1.5 border border-slate-200 bg-slate-100 rounded-md text-xs font-mono font-medium text-slate-700 select-all flex items-center min-h-[30px]">
+                <div className="w-full px-2.5 py-1.5 border border-slate-200 bg-slate-100 rounded-md text-xs font-sans tabular-nums font-medium text-slate-700 select-all flex items-center min-h-[30px]">
                   {newProjRadiusMeters || 500} m
                 </div>
               </div>
@@ -3477,7 +3439,7 @@ export const ProjectManagementPage: React.FC = () => {
                     <span className="material-symbols-outlined text-[15px]">{opt.icon}</span>
                     <span className="font-extrabold">{opt.shortLabel}</span>
                   </div>
-                  <span className="text-[10px] opacity-80 truncate">{opt.subLabel}</span>
+                  <span className="text-[11px] opacity-80 truncate">{opt.subLabel}</span>
                 </button>
               ))}
             </div>
@@ -3508,7 +3470,7 @@ export const ProjectManagementPage: React.FC = () => {
             <div className="flex justify-between items-center mb-1.5">
               <label className="block font-bold text-slate-700">Nhân sự tham gia dự án</label>
               {engineers.filter(eng => !isTechnicalAdminUser(eng)).length > 0 && (
-                <label className="flex items-center gap-1.5 text-xs font-bold text-primary hover:text-blue-700 cursor-pointer select-none bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded transition-colors border border-blue-200">
+                <label /* allow-badge-border */ className="flex items-center gap-1.5 text-xs font-bold text-primary hover:text-blue-700 cursor-pointer select-none bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded transition-colors border border-blue-200">
                   <input
                     type="checkbox"
                     checked={
@@ -3540,7 +3502,7 @@ export const ProjectManagementPage: React.FC = () => {
               ))}
             </div>
           </div>
-          <div className="flex items-center justify-between p-2.5 bg-blue-50/70 border border-blue-200 rounded-none text-xs text-slate-700">
+          <div /* allow-badge-border */ className="flex items-center justify-between p-2.5 bg-blue-50/70 border border-blue-200 rounded-none text-xs text-slate-700">
             <span>Nên dùng <strong>Mẫu phụ lục chuẩn</strong> để hệ thống bóc tách đúng 100% đầu mục.</span>
             <button
               type="button"
@@ -3551,7 +3513,7 @@ export const ProjectManagementPage: React.FC = () => {
             </button>
           </div>
           {pendingProjectTasks.length > 0 && (
-            <div className="flex items-center justify-between p-2.5 bg-emerald-50 border border-emerald-200 rounded-none text-xs text-emerald-800 font-semibold">
+            <div /* allow-badge-border */ className="flex items-center justify-between p-2.5 bg-emerald-50 border border-emerald-200 rounded-none text-xs text-emerald-800 font-semibold">
               <span>Hệ thống đã đọc {pendingProjectTasks.length} công việc từ file đính kèm.</span>
               <button
                 type="button"

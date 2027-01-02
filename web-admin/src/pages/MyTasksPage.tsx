@@ -8,6 +8,7 @@ import { Task } from '../types';
 import { TaskDiscussionModal } from '../components/tasks/TaskDiscussionModal';
 import { TaskPaceBadge, TaskProgressReportModal } from '../components/tasks/TaskProgressReportModal';
 import { Toast } from '../components/common/Toast';
+import { RowActionMenu } from '../components/common/RowActionMenu';
 import { appendTaskDiscussion, getLatestDiscussion } from '../utils/taskDiscussion';
 import { isUserTaskAssignee, isUserTaskAssigner, isUserTaskFollower, getTaskFollowerNames, isTaskReadyForAssignment, getTaskDiscussionSenderRole, canUserApproveTask, formatAssigneeDisplayName, getUserRankLevel } from '../utils/taskPermission';
 
@@ -602,7 +603,7 @@ export const MyTasksPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowDesktopFilterPopover((prev) => !prev)}
-                    className={`h-[34px] px-2.5 rounded-none text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    className={`ui-btn-toolbar rounded-md font-bold cursor-pointer transition-colors ${
                       activeCount > 0 || showDesktopFilterPopover
                         ? 'bg-blue-50 text-[#002060]'
                         : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -611,7 +612,7 @@ export const MyTasksPage: React.FC = () => {
                     <span className="material-symbols-outlined text-[16px]">tune</span>
                     <span>Lọc</span>
                     {activeCount > 0 && (
-                      <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                      <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[11px] font-bold">
                         {activeCount}
                       </span>
                     )}
@@ -642,9 +643,10 @@ export const MyTasksPage: React.FC = () => {
                       <div>
                         <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
                         <CustomSelect
+                          variant="toolbar"
                           value={statusFilter}
                           onChange={(e) => setStatusFilter(e.target.value as any)}
-                          className="w-full h-[32px] text-xs font-semibold bg-white border-slate-200"
+                          className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                         >
                           <option value="all">Tất cả ({stats.all})</option>
                           <option value="pending">Chờ nhận ({stats.pending})</option>
@@ -658,11 +660,12 @@ export const MyTasksPage: React.FC = () => {
                         <div>
                           <label className="block text-[11px] font-bold text-slate-500 mb-1">Dự án</label>
                           <CustomSelect
+                            variant="toolbar"
                             value={filterProjectCode}
                             onChange={(e) => setFilterProjectCode(e.target.value)}
                             searchable={true}
                             placeholder="-- Tất cả dự án --"
-                            className="w-full h-[32px] text-xs font-semibold bg-white border-slate-200"
+                            className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                           >
                             <option value="all">-- Tất cả dự án --</option>
                             {myProjects.map((p) => (
@@ -686,7 +689,7 @@ export const MyTasksPage: React.FC = () => {
               placeholder="Tìm công việc, người giao..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-7 py-1.5 bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-200 rounded-none text-xs text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-primary focus:border-primary transition-all font-medium h-[34px]"
+              className="w-full pl-8 pr-7 py-1 bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-200 rounded-none text-xs text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-primary focus:border-primary transition-all font-medium h-9 md:h-8"
             />
             {searchQuery && (
               <button
@@ -733,7 +736,7 @@ export const MyTasksPage: React.FC = () => {
           }`}
         >
           <div className="text-base font-extrabold tabular-nums text-slate-900 leading-tight">{stats.all}</div>
-          <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Tổng việc</div>
+          <div className="text-[11px] font-semibold text-slate-500 truncate mt-0.5">Tổng việc</div>
         </button>
 
         <button
@@ -744,7 +747,7 @@ export const MyTasksPage: React.FC = () => {
           }`}
         >
           <div className="text-base font-extrabold tabular-nums text-[#002060] leading-tight">{stats.inProgress}</div>
-          <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Đang làm</div>
+          <div className="text-[11px] font-semibold text-slate-500 truncate mt-0.5">Đang làm</div>
         </button>
 
         <button
@@ -755,7 +758,7 @@ export const MyTasksPage: React.FC = () => {
           }`}
         >
           <div className="text-base font-extrabold tabular-nums text-emerald-600 leading-tight">{stats.completed}</div>
-          <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Hoàn thành</div>
+          <div className="text-[11px] font-semibold text-slate-500 truncate mt-0.5">Hoàn thành</div>
         </button>
 
         <button
@@ -766,7 +769,7 @@ export const MyTasksPage: React.FC = () => {
           }`}
         >
           <div className="text-base font-extrabold tabular-nums text-rose-600 leading-tight">{stats.overdue}</div>
-          <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Quá hạn</div>
+          <div className="text-[11px] font-semibold text-slate-500 truncate mt-0.5">Quá hạn</div>
         </button>
       </div>
 
@@ -874,15 +877,15 @@ export const MyTasksPage: React.FC = () => {
                   {!isCollapsed && (
                     <div className="hidden md:block bg-white border border-slate-200 overflow-x-auto">
                       <table className="w-full text-xs text-left border-collapse">
-                        <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] border-b border-slate-200 whitespace-nowrap">
+                        <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200 whitespace-nowrap">
                           <tr>
-                            <th className="py-2 px-3 text-center w-10">STT</th>
+                            <th className="py-2 px-2 text-center w-10">STT</th>
                             <th className="py-2 px-3">Công việc</th>
-                            <th className="py-2 px-3 w-36">Người giao</th>
-                            <th className="py-2 px-3 w-36">Người nhận</th>
-                            <th className="py-2 px-3 w-28 text-right">Khối lượng</th>
-                            <th className="py-2 px-3 w-32 text-center">Trạng thái</th>
-                            <th className="py-2 px-3 w-44 text-right">Thao tác</th>
+                            <th className="py-2 px-2.5 w-32">Người giao</th>
+                            <th className="py-2 px-2.5 w-32">Người nhận</th>
+                            <th className="py-2 px-2.5 w-24 text-right">Khối lượng</th>
+                            <th className="py-2 px-2.5 w-28 text-center">Trạng thái</th>
+                            <th className="py-2 px-1.5 w-[48px] text-center">Thao tác</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -897,17 +900,17 @@ export const MyTasksPage: React.FC = () => {
                             const assignerLabel = (t.assignerName ? String(t.assignerName).split('|')[0].trim() : '') || rawAssignerFromNote || assignerFromId || 'Quản lý';
                             return (
                               <tr key={t.id} className="hover:bg-slate-50/80 transition-colors">
-                                <td className="py-2 px-3 text-center text-slate-500 font-mono">{idx + 1}</td>
-                                <td className="py-2 px-3">
-                                  <div className="font-bold text-slate-800 line-clamp-2">{t.name}</div>
-                                  {t.category && <div className="text-[10px] text-slate-500 uppercase mt-0.5">{t.category}</div>}
+                                <td className="py-1.5 px-2 text-center text-slate-500 font-sans tabular-nums">{idx + 1}</td>
+                                <td className="py-1.5 px-3">
+                                  <div className="font-bold text-slate-800 leading-tight line-clamp-2">{t.name}</div>
+                                  {t.category && <div className="text-[11px] text-slate-500 uppercase leading-tight">{t.category}</div>}
                                 </td>
-                                <td className="py-2 px-3 text-slate-600 truncate max-w-[140px]">{assignerLabel}</td>
-                                <td className="py-2 px-3 font-medium text-slate-700 truncate max-w-[140px]">{assigneeLabel}</td>
-                                <td className="py-2 px-3 text-right font-mono text-slate-600 whitespace-nowrap">
+                                <td className="py-1.5 px-2.5 text-slate-600 truncate max-w-[130px]">{assignerLabel}</td>
+                                <td className="py-1.5 px-2.5 font-medium text-slate-700 truncate max-w-[130px]">{assigneeLabel}</td>
+                                <td className="py-1.5 px-2.5 text-right font-sans tabular-nums text-slate-600 whitespace-nowrap">
                                   {t.volume ? `${t.volume} ${t.unit || ''}` : '—'}
                                 </td>
-                                <td className="py-2 px-3 text-center whitespace-nowrap">
+                                <td className="py-1.5 px-2.5 text-center whitespace-nowrap">
                                   <span className={`text-[11px] font-bold ${
                                     isCompleted ? 'text-emerald-700' :
                                     isDoing ? 'text-blue-700' :
@@ -917,35 +920,31 @@ export const MyTasksPage: React.FC = () => {
                                     {t.status}
                                   </span>
                                 </td>
-                                <td className="py-2 px-3 text-right whitespace-nowrap">
-                                  <div className="inline-flex items-center gap-1.5">
-                                    <button
-                                      type="button"
-                                      onClick={() => setDiscussionTask(t)}
-                                      className="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-semibold cursor-pointer"
-                                      title="Xem trao đổi / Thắc mắc"
-                                    >
-                                      Trao đổi
-                                    </button>
-                                    {isAssignee && isWaiting && (
-                                      <button
-                                        type="button"
-                                        onClick={() => handleAcceptTask(t)}
-                                        className="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"
-                                      >
-                                        Nhận việc
-                                      </button>
-                                    )}
-                                    {isAssignee && isDoing && (
-                                      <button
-                                        type="button"
-                                        onClick={() => setProgressReportTask(t)}
-                                        className="px-2 py-1 rounded bg-[#002060] hover:bg-blue-900 text-white text-[11px] font-bold cursor-pointer"
-                                      >
-                                        Báo cáo
-                                      </button>
-                                    )}
-                                  </div>
+                                <td className="py-1.5 px-1.5 text-center w-[48px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                  <RowActionMenu
+                                    items={[
+                                      {
+                                        key: 'discussion',
+                                        label: 'Trao đổi / Thắc mắc',
+                                        icon: 'forum',
+                                        onClick: () => setDiscussionTask(t),
+                                      },
+                                      {
+                                        key: 'accept',
+                                        label: 'Nhận việc',
+                                        icon: 'task_alt',
+                                        hidden: !(isAssignee && isWaiting),
+                                        onClick: () => handleAcceptTask(t),
+                                      },
+                                      {
+                                        key: 'report',
+                                        label: 'Báo cáo tiến độ',
+                                        icon: 'trending_up',
+                                        hidden: !(isAssignee && isDoing),
+                                        onClick: () => setProgressReportTask(t),
+                                      },
+                                    ]}
+                                  />
                                 </td>
                               </tr>
                             );
@@ -992,7 +991,7 @@ export const MyTasksPage: React.FC = () => {
                                     navigate(`/projects/${encodeURIComponent(t.projectCode)}/tasks?taskId=${encodeURIComponent(t.id)}&highlight=${encodeURIComponent(t.name)}`);
                                   }
                                 }}
-                                className={`text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2 w-full ${
+                                className={`text-sm font-bold text-slate-900 leading-snug line-clamp-2 w-full ${
                                   t.projectCode && t.projectCode !== 'COMPANY' ? 'hover:text-[#002060] hover:underline cursor-pointer' : ''
                                 }`}
                               >
@@ -1015,7 +1014,7 @@ export const MyTasksPage: React.FC = () => {
                               )}
 
                               <div className="inline-flex items-center gap-1.5 shrink-0">
-                                <div className="w-20 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
+                                <div /* allow-badge-border */ className="w-20 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
                                   <div className="h-full bg-[#002060] rounded-full transition-all" style={{ width: `${pct}%` }} />
                                 </div>
                                 <span className="text-[11px] font-bold tabular-nums text-slate-700">
@@ -1172,10 +1171,11 @@ export const MyTasksPage: React.FC = () => {
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Dự án</label>
                 <CustomSelect
+                  variant="toolbar"
                   value={filterProjectCode}
                   onChange={(e) => setFilterProjectCode(e.target.value)}
                   searchable={true}
-                  className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-none cursor-pointer"
+                  className="w-full h-9 text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-800 cursor-pointer"
                 >
                   <option value="all">Toàn bộ Dự án ({myProjects.length})</option>
                   {myProjects.map(p => (

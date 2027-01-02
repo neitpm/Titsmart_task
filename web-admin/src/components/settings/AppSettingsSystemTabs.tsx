@@ -163,7 +163,7 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
             icon="schedule"
             title="Lần đồng bộ thủ công gần nhất"
             description="Thời điểm tải lại toàn bộ store dữ liệu trên phiên làm việc hiện tại."
-            control={<span className="text-xs font-mono text-slate-600">{lastSyncAt || 'Tự động khi mở ứng dụng'}</span>}
+            control={<span className="text-xs font-sans tabular-nums text-slate-600">{lastSyncAt || 'Tự động khi mở ứng dụng'}</span>}
           />
           <FlatSettingRow
             icon="queue"
@@ -181,7 +181,7 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
             recentConfigEvents.map((ev, idx) => (
               <div key={ev.id || idx} className="px-4 py-2 flex items-center justify-between gap-3 text-xs">
                 <span className="text-slate-700 truncate">{ev.action}</span>
-                <span className="text-[11px] text-slate-500 font-mono shrink-0">{ev.user} • {ev.timestamp}</span>
+                <span className="text-[11px] text-slate-500 font-sans tabular-nums shrink-0">{ev.user} • {ev.timestamp}</span>
               </div>
             ))
           )}
@@ -526,7 +526,7 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
               <div key={log.id || idx} className="p-3 text-xs space-y-1 active:bg-[#F9FAFB] transition-colors">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-[#18181B]">{log.user || 'Hệ thống'}</span>
-                  <span className="font-mono tabular-nums text-[10.5px] text-[#52525B] shrink-0">{log.timestamp}</span>
+                  <span className="font-sans tabular-nums text-[11px] text-[#52525B] shrink-0">{log.timestamp}</span>
                 </div>
                 <div className="text-[#18181B] font-medium line-clamp-2">{log.action}</div>
                 <div className="text-[11px] text-[#52525B] font-medium truncate">
@@ -550,7 +550,7 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
               <tbody className="divide-y divide-[#E4E4E7]">
                 {auditPagination.displayedItems.map((log: any, idx: number) => (
                   <tr key={log.id || idx} className="hover:bg-[#F9FAFB]">
-                    <td className="py-2 px-3 font-mono tabular-nums text-[#52525B] whitespace-nowrap">{log.timestamp}</td>
+                    <td className="py-2 px-3 font-sans tabular-nums text-[#52525B] whitespace-nowrap">{log.timestamp}</td>
                     <td className="py-2 px-3 font-semibold text-[#18181B] whitespace-nowrap">{log.user || 'Hệ thống'}</td>
                     <td className="py-2 px-3 text-[#52525B] truncate max-w-[180px]">{log.project || 'Toàn hệ thống'}</td>
                     <td className="py-2 px-3 text-[#18181B]">{log.action}</td>

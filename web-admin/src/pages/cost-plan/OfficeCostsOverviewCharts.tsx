@@ -134,7 +134,7 @@ export const OfficeCostsOverviewCharts: React.FC<OfficeCostsOverviewChartsProps>
   }, [fundRequests]);
 
   return (
-    <div className="space-y-3 min-w-0 max-w-full overflow-hidden">
+    <div className="space-y-2.5 min-w-0 max-w-full overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
         <div className="min-w-0 max-w-full">
           <h3 className="text-xs font-extrabold text-slate-900 uppercase tracking-wide flex items-center gap-1.5">
@@ -173,9 +173,9 @@ export const OfficeCostsOverviewCharts: React.FC<OfficeCostsOverviewChartsProps>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 min-w-0">
         {/* Biểu đồ 1: Quỹ nhận vs Thực chi theo tháng */}
-        <div className={`lg:col-span-7 bg-white border ${cardBorderCls} p-3 min-w-0 overflow-hidden`}>
+        <div className={`lg:col-span-7 bg-white border ${cardBorderCls} p-2.5 sm:p-3 min-w-0 overflow-hidden`}>
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2 min-w-0">
             <span className="text-xs font-bold text-slate-800">Quỹ nhận &amp; Thực chi theo tháng</span>
             <div className="flex items-center gap-3 text-[11px] text-slate-600 shrink-0">
@@ -225,11 +225,11 @@ export const OfficeCostsOverviewCharts: React.FC<OfficeCostsOverviewChartsProps>
         </div>
 
         {/* Biểu đồ 2: Cơ cấu theo danh mục + Thống kê luồng phiếu */}
-        <div className={`lg:col-span-5 bg-white border ${cardBorderCls} p-3 flex flex-col justify-between gap-3 min-w-0 overflow-hidden`}>
+        <div className={`lg:col-span-5 bg-white border ${cardBorderCls} p-2.5 sm:p-3 flex flex-col justify-between gap-2.5 min-w-0 overflow-hidden`}>
           <div className="min-w-0">
             <div className="flex items-center justify-between mb-2 gap-2">
               <span className="text-xs font-bold text-slate-800 truncate">Tỷ trọng theo Loại chi phí</span>
-              <span className="text-[11px] font-mono text-slate-500 shrink-0">Top {categoryBreakdown.length}</span>
+              <span className="text-[11px] font-sans tabular-nums text-slate-500 shrink-0">Top {categoryBreakdown.length}</span>
             </div>
             {categoryBreakdown.length === 0 ? (
               <div className="py-8 text-center text-xs text-slate-500">Chưa có khoản chi nào trong kỳ.</div>
@@ -239,7 +239,7 @@ export const OfficeCostsOverviewCharts: React.FC<OfficeCostsOverviewChartsProps>
                   <div key={item.name} className="space-y-1 min-w-0">
                     <div className="flex items-center justify-between text-[11px] gap-2 min-w-0">
                       <span className="font-semibold text-slate-800 truncate min-w-0 flex-1">{item.name}</span>
-                      <span className="font-mono font-bold text-slate-900 tabular-nums shrink-0">
+                      <span className="font-sans font-bold text-slate-900 tabular-nums shrink-0">
                         {item.amount.toLocaleString('vi-VN')} đ ({item.percent}%)
                       </span>
                     </div>
@@ -258,13 +258,13 @@ export const OfficeCostsOverviewCharts: React.FC<OfficeCostsOverviewChartsProps>
           <div className={`pt-2.5 border-t ${cardBorderCls} grid grid-cols-2 gap-2 text-[11px] min-w-0`}>
             <div className={`p-2 ${subtleBgCls} border ${cardBorderCls} min-w-0 overflow-hidden`}>
               <div className="text-slate-500 font-medium truncate">Phiếu Tự chi (&lt; 5tr)</div>
-              <div className="mt-0.5 font-mono font-bold text-slate-900 tabular-nums break-words">
+              <div className="mt-0.5 font-sans font-bold text-slate-900 tabular-nums break-words">
                 {requestStats.selfPaidCount} phiếu · {requestStats.selfPaidAmount.toLocaleString('vi-VN')} đ
               </div>
             </div>
             <div className={`p-2 ${subtleBgCls} border ${cardBorderCls} min-w-0 overflow-hidden`}>
               <div className="text-slate-500 font-medium truncate">Kế toán &amp; UNC (&ge; 5tr)</div>
-              <div className={`mt-0.5 font-mono font-bold ${isOpsErp ? 'text-[#932616]' : 'text-[#002060]'} tabular-nums break-words`}>
+              <div className={`mt-0.5 font-sans font-bold ${isOpsErp ? 'text-[#932616]' : 'text-[#002060]'} tabular-nums break-words`}>
                 {requestStats.over5mCount} phiếu · {requestStats.over5mAmount.toLocaleString('vi-VN')} đ
               </div>
             </div>

@@ -34,7 +34,7 @@ export const GpsMiniMap: React.FC<GpsMiniMapProps> = ({
             >
               −
             </button>
-            <span className="px-1.5 py-0.5 text-[10px] font-mono text-slate-500 border-x border-slate-200">
+            <span className="px-1.5 py-0.5 text-[11px] font-sans tabular-nums text-slate-500 border-x border-slate-200">
               {zoom}x
             </span>
             <button

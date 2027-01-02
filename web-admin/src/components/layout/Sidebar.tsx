@@ -80,25 +80,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
   const nameLength = activeCompanyName.length;
   const sloganLength = activeCompanySlogan.length;
 
-  const nameFontSizeClass =
-    nameLength > 24
-      ? 'text-[10px]'
-      : nameLength > 18
-      ? 'text-[11px]'
-      : nameLength > 12
-      ? 'text-[12px]'
-      : nameLength > 8
-      ? 'text-[13px]'
-      : 'text-[15px]';
-
-  const sloganFontSizeClass =
-    sloganLength > 26
-      ? 'text-[6px] tracking-[0.03em]'
-      : sloganLength > 18
-      ? 'text-[7px] tracking-[0.06em]'
-      : sloganLength > 13
-      ? 'text-[7.5px] tracking-[0.08em]'
-      : 'text-[8px] tracking-[0.15em]';
+  const nameFontSizeClass = nameLength > 18 ? 'text-xs' : 'text-[13px]';
+  const sloganFontSizeClass = 'text-[10px] tracking-wide';
 
   const handleLogout = async () => {
     try {
@@ -802,10 +785,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
             </div>
             
             <div className={`min-w-0 flex-1 flex flex-col justify-center ml-2.5 transition-opacity duration-200 overflow-hidden ${isExpanded ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-              <h1 className={`font-extrabold ${nameFontSizeClass} ${isSystemAdminUser ? 'text-[#18181B]' : 'text-[#002060]'} leading-tight tracking-tight`} title={activeCompanyName}>
+              <h1 className={`font-extrabold ${nameFontSizeClass} ${isSystemAdminUser ? 'text-[#18181B]' : 'text-[#002060]'} truncate whitespace-nowrap leading-tight tracking-tight`} title={activeCompanyName}>
                 {activeCompanyName}
               </h1>
-              <p className={`${sloganFontSizeClass} ${isSystemAdminUser ? 'text-[#52525B]' : 'text-slate-500'} font-bold uppercase mt-0.5 leading-none`} title={activeCompanySlogan}>
+              <p className={`${sloganFontSizeClass} ${isSystemAdminUser ? 'text-[#52525B]' : 'text-slate-500'} font-semibold uppercase truncate whitespace-nowrap mt-0.5 leading-tight`} title={activeCompanySlogan}>
                 {activeCompanySlogan}
               </p>
             </div>
@@ -1062,7 +1045,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
               title={!isExpanded ? (isSystemAdminUser ? "Tổng quan Admin Console" : "Cài đặt & Tài khoản") : undefined}
               className="flex items-center rounded-none transition-colors overflow-hidden h-10 w-full px-1 gap-2 hover:bg-slate-100 cursor-pointer"
             >
-              <div className="w-8 h-8 flex-shrink-0 flex items-center justify-center text-slate-500 rounded-full overflow-hidden border border-slate-200 bg-slate-50">
+          <div /* allow-badge-border */ className="w-8 h-8 flex-shrink-0 flex items-center justify-center text-slate-500 rounded-full overflow-hidden border border-slate-200 bg-slate-50">
                 {userAvatarUrl && !avatarLoadFailed ? (
                   <img 
                     src={userAvatarUrl} 
@@ -1078,7 +1061,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                 <span className="block font-bold text-xs text-slate-800 truncate" title={user?.name}>
                   {user?.name ? user.name.trim().split(' ').pop() : (isSystemAdminUser ? 'Admin' : 'Nhân sự')}
                 </span>
-                <span className="block text-[10px] text-slate-500 truncate" title={user?.title}>{user?.title || (isSystemAdminUser ? 'Quản trị hệ thống' : 'Nhân viên')}</span>
+                <span className="block text-[11px] text-slate-500 truncate" title={user?.title}>{user?.title || (isSystemAdminUser ? 'Quản trị hệ thống' : 'Nhân viên')}</span>
               </div>
               {isExpanded && (
                 <span className="material-symbols-outlined text-base text-slate-500 hover:text-primary shrink-0 mr-1">
@@ -1106,11 +1089,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                 <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center p-1 shadow-2xs shrink-0">
                   <img src={activeCompanyLogo} alt={activeCompanyName} className="w-full h-full object-contain" />
                 </div>
-                <div className="min-w-0">
-                  <div className={`font-extrabold text-primary tracking-tight leading-none truncate ${nameFontSizeClass}`}>
+                <div className="min-w-0 flex-1 overflow-hidden">
+                  <div className={`font-extrabold text-primary tracking-tight leading-tight truncate whitespace-nowrap ${nameFontSizeClass}`}>
                     {activeCompanyName}
                   </div>
-                  <div className={`font-bold text-slate-500 tracking-[0.12em] uppercase truncate mt-0.5 ${sloganFontSizeClass}`}>
+                  <div className="text-[10px] font-semibold text-slate-500 tracking-wide uppercase truncate whitespace-nowrap mt-0.5 leading-tight">
                     {activeCompanySlogan}
                   </div>
                 </div>
@@ -1164,7 +1147,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                                           ? 'border-l-[#932616] bg-[#F9FAFB] text-[#932616]'
                                           : item.label === 'Công việc'
                                             ? 'bg-blue-50/90 text-[#002060]'
-                                            : 'bg-blue-50 text-primary border border-blue-200/80 shadow-2xs'
+                                            // allow-badge-border
+                      : 'bg-blue-50 text-primary border border-blue-200/80 shadow-2xs'
                                         : isSystemAdminUser || appThemeMode === 'ops_erp'
                                           ? 'border-l-transparent text-[#52525B] hover:bg-[#F3F4F6] hover:text-[#18181B] font-medium'
                                           : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
@@ -1178,7 +1162,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                                           ? 'border-l-[#932616] bg-[#F9FAFB] text-[#932616]'
                                           : item.label === 'Công việc'
                                             ? 'bg-blue-50/90 text-[#002060]'
-                                            : 'bg-blue-50 text-primary border border-blue-200/80 shadow-2xs'
+                                            // allow-badge-border
+                      : 'bg-blue-50 text-primary border border-blue-200/80 shadow-2xs'
                                         : isSystemAdminUser || appThemeMode === 'ops_erp'
                                           ? 'border-l-transparent text-[#52525B] hover:bg-[#F3F4F6] hover:text-[#18181B] font-medium'
                                           : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
@@ -1219,7 +1204,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                                   <NavLink
                                     to={child.path}
                                   onClick={() => setIsMobileDrawerOpen(false)}
-                                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-none text-[11.5px] transition-colors border-l-[3px] ${
+                                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-none text-xs transition-colors border-l-[3px] ${
                                     active
                                       ? appThemeMode === 'ops_erp' || isSystemAdminUser
                                         ? 'border-l-[#932616] bg-[#F9FAFB] text-[#932616] font-semibold'
@@ -1248,7 +1233,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
             {user && (
               <div className="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-2.5 overflow-hidden min-w-0 flex-1">
-                  <div className="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
+        <div /* allow-badge-border */ className="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
                     {userAvatarUrl && !avatarLoadFailed ? (
                       <img
                         src={userAvatarUrl}
@@ -1262,7 +1247,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                   </div>
                   <div className="truncate">
                     <div className="text-xs font-bold text-slate-800 truncate">{user.name || user.username}</div>
-                    <div className="text-[10px] text-slate-500 font-medium truncate">{user.title || (isSystemAdminUser ? 'Quản trị hệ thống' : 'Giám đốc')}</div>
+                    <div className="text-[11px] text-slate-500 font-medium truncate">{user.title || (isSystemAdminUser ? 'Quản trị hệ thống' : 'Giám đốc')}</div>
                   </div>
                 </div>
 

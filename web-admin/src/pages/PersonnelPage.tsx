@@ -1,9 +1,10 @@
 import { printCurrentView } from '../utils/nativeFileUtils';
-import { getMissingFields, isNonEmptyString } from '../utils/formValidation';
+import { getMissingFields, isNonEmptyString, translateDbError } from '../utils/formValidation';
 import { Permission, Engineer } from '../types';
 import { getDefaultPermissions, hasPermission, isDirector } from '../services/authStore';
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { StatusDot, InfoText } from '@/components/common/StatusDot';
 import * as XLSX from 'xlsx';
 import { exportToStyledExcel } from '../utils/excelExportUtils';
 import { useRealtimeStore } from '../services/realtimeStore';
@@ -28,6 +29,7 @@ import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 
 import { isHighestLevelPerson, getUserRankLevel, isTechnicalAdminUser } from '../utils/taskPermission';
 import { ViewModeToolbar, resolveViewMode, AppViewMode } from '../components/common/ViewModeToolbar';
 import { StatusKanbanBoard } from '../components/common/StatusKanbanBoard';
+import { RowActionMenu } from '../components/common/RowActionMenu';
 import { PersonnelOverviewModal } from '../components/personnel/PersonnelOverviewModal';
 import { DepartmentManagementView } from '../components/personnel/DepartmentManagementView';
 import { DepartmentTransferModal } from '../components/personnel/DepartmentTransferModal';
@@ -178,20 +180,20 @@ export const PersonnelPage: React.FC = () => {
 
   // Cột cho bảng Personnel (Chi tiết)
   const defaultPersonnelColWidths = useMemo(() => ({
-    col_name: 180,
-    col_code: 90,
-    col_username: 120,
-    col_auth: 160,
-    col_role: 140,
-    col_projects: 140,
-    col_kpi: 130,
-    col_phone: 110,
-    col_status: 100,
-    col_actions: 90,
+    col_name: 165,
+    col_code: 78,
+    col_username: 110,
+    col_auth: 140,
+    col_role: 130,
+    col_projects: 125,
+    col_kpi: 115,
+    col_phone: 100,
+    col_status: 96,
+    col_actions: 48,
   }), []);
 
   const { widths: colWidths, startResize: startColResize } = useTableColumnResize({
-    tableId: 'table_personnel_detailed',
+    tableId: 'table_personnel_detailed_v2',
     defaultWidths: defaultPersonnelColWidths,
   });
 
@@ -919,8 +921,9 @@ export const PersonnelPage: React.FC = () => {
       await fetchEngineers();
       closeForm();
     } catch (e: any) {
+      const translated = translateDbError(e?.response?.data || e, 'Không xác định');
       triggerToast(
-        `${editingPersonId ? 'Lỗi khi cập nhật nhân sự: ' : 'Lỗi khi thêm nhân sự: '}${e?.response?.data?.error || e.message || 'Không xác định'}`,
+        `${editingPersonId ? 'Lỗi khi cập nhật nhân sự: ' : 'Lỗi khi thêm nhân sự: '}${translated}`,
         'warning'
       );
     } finally {
@@ -996,7 +999,7 @@ export const PersonnelPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setShowPersonnelFilterPopover((prev) => !prev)}
-                        className={`h-8 px-2.5 rounded-none text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                        className={`ui-btn-toolbar rounded-md font-bold cursor-pointer transition-colors ${
                           activeCount > 0 || showPersonnelFilterPopover
                             ? 'bg-blue-50 text-[#002060]'
                             : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -1005,7 +1008,7 @@ export const PersonnelPage: React.FC = () => {
                         <span className="material-symbols-outlined text-[16px]">tune</span>
                         <span>Lọc</span>
                         {activeCount > 0 && (
-                          <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                          <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[11px] font-bold">
                             {activeCount}
                           </span>
                         )}
@@ -1037,10 +1040,11 @@ export const PersonnelPage: React.FC = () => {
                           <div>
                             <label className="block text-[11px] font-bold text-slate-500 mb-1">Phòng ban</label>
                             <CustomSelect
+                              variant="toolbar"
                               value={selectedDepartmentFilter}
                               onChange={(e) => setSelectedDepartmentFilter(e.target.value)}
                               searchable={true}
-                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                              className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                             >
                               <option value="all">-- Tất cả phòng ban ({engineers.length}) --</option>
                               {departments.map((dept) => {
@@ -1062,10 +1066,11 @@ export const PersonnelPage: React.FC = () => {
                           <div>
                             <label className="block text-[11px] font-bold text-slate-500 mb-1">Vai trò / Chức danh</label>
                             <CustomSelect
+                              variant="toolbar"
                               value={filterRole}
                               onChange={(e) => setFilterRole(e.target.value)}
                               searchable={true}
-                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                              className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                             >
                               <option value="all">-- Tất cả chức danh --</option>
                               {uniqueRoles.map((r) => (
@@ -1077,9 +1082,10 @@ export const PersonnelPage: React.FC = () => {
                           <div>
                             <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
                             <CustomSelect
+                              variant="toolbar"
                               value={filterPersonStatus}
                               onChange={(e) => setFilterPersonStatus(e.target.value)}
-                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                              className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                             >
                               <option value="all">Tất cả trạng thái</option>
                               <option value="active">Đang hoạt động</option>
@@ -1102,14 +1108,14 @@ export const PersonnelPage: React.FC = () => {
                   placeholder="Tìm nhân sự..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-none pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all h-8 md:h-[34px]"
+                  className="w-full bg-slate-100 border border-transparent rounded-md pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-slate-300 focus:bg-white transition-all h-9 md:h-8"
                 />
               </div>
             )}
 
             {activeTab !== 'overview' && (
               <>
-                <span className="h-8 md:h-[34px] px-2.5 md:px-3 rounded-none flex items-center bg-blue-50 text-primary text-xs font-bold border border-blue-100 shrink-0 order-2">
+                <span className="h-8 px-2 flex items-center text-primary text-xs font-bold whitespace-nowrap shrink-0 order-2">
                   {activeTab === 'department'
                     ? `${departments.length} phòng ban`
                     : `${engineers.filter(e => !isTechnicalAdminUser(e)).length} nhân sự`
@@ -1134,7 +1140,7 @@ export const PersonnelPage: React.FC = () => {
                   type="button"
                   onClick={() => setShowAllDeptHistory(true)}
                   title="Lịch sử điều chuyển phòng ban"
-                  className="order-4 h-8 md:h-[34px] px-2.5 md:px-3 rounded-none border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs shrink-0 cursor-pointer"
+                  className="order-4 ui-btn-toolbar rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold shadow-2xs cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[15px] text-primary">history</span>
                   <span className="hidden md:inline">Lịch sử điều chuyển</span>
@@ -1147,7 +1153,7 @@ export const PersonnelPage: React.FC = () => {
               <button
                 onClick={openCreateModal}
                 title="Thêm nhân sự"
-                className="order-4 bg-primary text-white h-8 md:h-[34px] w-8 md:w-auto px-2 md:px-3.5 rounded-none text-xs font-bold hover:opacity-90 flex items-center justify-center gap-1.5 shadow-xs shrink-0 cursor-pointer"
+                className="order-4 bg-primary text-white ui-btn-toolbar w-9 md:w-auto px-0 md:px-3.5 rounded-md font-bold hover:opacity-90 shadow-xs cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[14px]">add</span>
                 <span className="hidden md:inline">Thêm nhân sự</span>
@@ -1158,7 +1164,7 @@ export const PersonnelPage: React.FC = () => {
       </section>
 
       {isOpsErp && (
-        <div className="hidden md:flex items-center gap-1 px-4 bg-white border-b border-[#D4D4D8] overflow-x-auto no-scrollbar shrink-0">
+        <div className="hidden md:flex ui-tab-bar px-4 border-[#D4D4D8] shrink-0">
           {([
             { key: 'overview', label: 'Tổng quan', icon: 'analytics' },
             { key: 'department', label: 'Phòng ban', icon: 'corporate_fare' },
@@ -1175,10 +1181,10 @@ export const PersonnelPage: React.FC = () => {
                   next.set('tab', t.key);
                   setSearchParams(next, { replace: true });
                 }}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                className={`ui-tab-btn ${
                   isTabActive
                     ? 'border-[#932616] text-[#932616] font-bold'
-                    : 'border-transparent text-[#52525B] hover:text-[#18181B] font-semibold'
+                    : 'border-transparent text-[#52525B] hover:text-[#18181B]'
                 }`}
               >
                 <span className="material-symbols-outlined text-[15px]">{t.icon}</span>
@@ -1333,7 +1339,7 @@ export const PersonnelPage: React.FC = () => {
                       {/* Row 1: Avatar + Name + Role/Department + Status */}
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                          <div className="w-9 h-9 rounded-full bg-[#002060] text-white font-bold text-xs flex items-center justify-center uppercase shrink-0 border border-slate-200 shadow-2xs">
+                          <div /* allow-badge-border */ className="w-9 h-9 rounded-full bg-[#002060] text-white font-bold text-xs flex items-center justify-center uppercase shrink-0 border border-slate-200 shadow-2xs">
                             {(person as any).avatar ? (
                               <img src={(person as any).avatar} alt="" className="w-full h-full object-cover rounded-full" />
                             ) : (
@@ -1341,20 +1347,17 @@ export const PersonnelPage: React.FC = () => {
                             )}
                           </div>
                           <div className="min-w-0 flex-1">
-                            <h4 className="text-[13.5px] font-bold text-slate-900 truncate leading-snug">{person.name}</h4>
+                            <h4 className="text-sm font-bold text-slate-900 truncate leading-snug">{person.name}</h4>
                             <span className="text-[11px] text-slate-500 font-medium block truncate">
                               {person.title || person.role || 'Kỹ sư'} {person.departmentName ? `• ${person.departmentName}` : ''}
                             </span>
                           </div>
                         </div>
 
-                        <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
-                          person.isLocked
-                            ? 'bg-rose-50 text-rose-700 border-rose-200'
-                            : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        }`}>
-                          {person.isLocked ? 'Đã khóa' : 'Hoạt động'}
-                        </span>
+                        <StatusDot
+                          status={person.isLocked ? 'Đã khóa' : 'Hoạt động'}
+                          tone={person.isLocked ? 'danger' : 'success'}
+                        />
                       </div>
 
                       {/* Row 2: Metadata (Mail, Phone, Code, Projects — NO EMOJIS) */}
@@ -1373,7 +1376,7 @@ export const PersonnelPage: React.FC = () => {
                         )}
                         <span className="inline-flex items-center gap-1 shrink-0">
                           <span className="material-symbols-outlined text-[14px] text-slate-500 shrink-0">badge</span>
-                          <span>Mã: <b className="font-mono text-[#002060]">{person.code || person.username}</b></span>
+                          <span>Mã: <b className="font-sans tabular-nums text-[#002060]">{person.code || person.username}</b></span>
                         </span>
                         <span className="inline-flex items-center gap-1 shrink-0">
                           <span className="material-symbols-outlined text-[14px] text-slate-500 shrink-0">folder</span>
@@ -1410,6 +1413,7 @@ export const PersonnelPage: React.FC = () => {
                               onClick={() => toggleLock(person)}
                               className={`h-8 px-2.5 rounded-md border text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs ${
                                 (person.isLocked ?? person.locked)
+                                  // allow-badge-border
                                   ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                                   : 'border-slate-200 bg-slate-50 text-slate-700'
                               }`}
@@ -1423,6 +1427,7 @@ export const PersonnelPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setDeletingPerson({ id: person.id, name: person.name })}
+                              // allow-badge-border
                               className="h-8 px-2.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
                               title="Xóa nhân sự"
                             >
@@ -1452,13 +1457,14 @@ export const PersonnelPage: React.FC = () => {
                       key={person.id}
                       onClick={() => setViewingOverviewPerson(person)}
                       className={`p-4 rounded-none border bg-white shadow-2xs hover: transition-all flex flex-col justify-between cursor-pointer hover:border-primary/50 group ${
+                        // allow-badge-border
                         person.locked ? 'border-red-200 bg-red-50/20' : 'border-slate-200'
                       }`}
                     >
                       <div>
                         <div className="flex items-start justify-between gap-2 mb-3">
                           <div className="flex items-center gap-3">
-                            <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-slate-100 flex items-center justify-center">
+                            <div /* allow-badge-border */ className="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-slate-100 flex items-center justify-center">
                               {(person as any).avatar ? (
                                 <img src={(person as any).avatar} alt="" className="h-full w-full object-cover" />
                               ) : (
@@ -1470,14 +1476,13 @@ export const PersonnelPage: React.FC = () => {
                                 {person.name}
                               </h3>
                               <div className="text-[11px] font-medium text-slate-500 truncate">{person.role}</div>
-                              <span className="text-[10px] font-mono text-primary font-semibold">{person.code}</span>
+                              <span className="text-[11px] font-sans tabular-nums text-primary font-semibold">{person.code}</span>
                             </div>
                           </div>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                            person.locked ? 'bg-red-50 text-red-700 border-red-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          }`}>
-                            {person.locked ? 'Bị khóa' : 'Hoạt động'}
-                          </span>
+                          <StatusDot
+                            status={person.locked ? 'Bị khóa' : 'Hoạt động'}
+                            tone={person.locked ? 'danger' : 'success'}
+                          />
                         </div>
 
                         <div className="space-y-1.5 py-2 border-t border-slate-100 text-[11px] text-slate-600">
@@ -1500,7 +1505,7 @@ export const PersonnelPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setViewingOverviewPerson(person)}
-                          className="px-2.5 py-1 rounded-md text-[10.5px] font-bold bg-primary/10 hover:bg-primary text-primary hover:text-white transition-all flex items-center gap-1 shadow-2xs"
+                          className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-primary/10 hover:bg-primary text-primary hover:text-white transition-all flex items-center gap-1 shadow-2xs"
                         >
                           <span className="material-symbols-outlined text-[13px]">dashboard</span>
                           <span>Tổng quan</span>
@@ -1511,7 +1516,8 @@ export const PersonnelPage: React.FC = () => {
                               {canLockOrDeleteTargetPerson(person) && (
                                 <button
                                   onClick={() => toggleLock(person)}
-                                  className={`px-2 py-1 rounded text-[10px] font-bold border transition-all ${
+                                  className={`px-2 py-1 rounded text-[11px] font-bold border transition-all ${
+                                    // allow-badge-border
                                     (person.isLocked ?? person.locked) ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-700 border-slate-200'
                                   }`}
                                 >
@@ -1520,14 +1526,15 @@ export const PersonnelPage: React.FC = () => {
                               )}
                               <button
                                 onClick={() => openEditModal(person)}
-                                className="px-2 py-1 rounded text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200"
+                                className="px-2 py-1 rounded text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200"
                               >
                                 Sửa
                               </button>
                               <button
                                 onClick={() => setTransferringPerson(person)}
                                 title="Điều chuyển phòng ban"
-                                className="px-2 py-1 rounded text-[10px] font-bold bg-blue-50 hover:bg-blue-100 text-primary border border-blue-200"
+                                // allow-badge-border
+                                className="px-2 py-1 rounded text-[11px] font-bold bg-blue-50 hover:bg-blue-100 text-primary border border-blue-200"
                               >
                                 Chuyển phòng
                               </button>
@@ -1551,10 +1558,11 @@ export const PersonnelPage: React.FC = () => {
                       key={person.id}
                       onClick={() => setViewingOverviewPerson(person)}
                       className={`p-2.5 rounded-none border bg-white shadow-2xs hover:shadow-xs transition-all flex items-center gap-2.5 cursor-pointer hover:border-primary/50 group ${
+                        // allow-badge-border
                         person.locked ? 'border-red-200 bg-red-50/10' : 'border-slate-200'
                       }`}
                     >
-                      <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-slate-100 flex items-center justify-center">
+                      <div /* allow-badge-border */ className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-slate-100 flex items-center justify-center">
                         {(person as any).avatar ? (
                           <img src={(person as any).avatar} alt="" className="h-full w-full object-cover" />
                         ) : (
@@ -1565,7 +1573,7 @@ export const PersonnelPage: React.FC = () => {
                         <div className="text-xs font-bold text-slate-800 truncate" title={person.name}>
                           {person.name}
                         </div>
-                        <div className="text-[10px] text-slate-500 truncate">{person.role}</div>
+                        <div className="text-[11px] text-slate-500 truncate">{person.role}</div>
                       </div>
                       <span className={`w-2 h-2 rounded-full shrink-0 ${person.locked ? 'bg-red-500' : 'bg-emerald-500'}`} />
                     </div>
@@ -1578,7 +1586,7 @@ export const PersonnelPage: React.FC = () => {
             {viewMode === 'table' && (
               <div className="overflow-x-auto table-scrollbar custom-scrollbar">
                 <table className="w-full text-[11px] sm:text-xs text-left border-collapse min-w-[700px]">
-                <thead className="sticky top-0 z-20 bg-slate-50 text-slate-700 font-semibold text-[10px] sm:text-[11px] border-b border-slate-200">
+                <thead className="sticky top-0 z-20 bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-[11px] border-b border-slate-200">
                   <tr>
                     <th className="p-2 sm:p-2.5 bg-slate-50">Họ tên</th>
                     <th className="p-2 sm:p-2.5 bg-slate-50">Tài khoản</th>
@@ -1598,17 +1606,17 @@ export const PersonnelPage: React.FC = () => {
                       >
                         <td className="p-2 sm:p-2.5 font-semibold text-slate-900">
                           <div className="flex items-center gap-2">
-                            <div className="h-6 w-6 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-slate-100 flex items-center justify-center">
+                            <div /* allow-badge-border */ className="h-6 w-6 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-slate-100 flex items-center justify-center">
                               {(person as any).avatar ? <img src={(person as any).avatar} alt="" className="h-full w-full object-cover" /> : <span className="material-symbols-outlined text-sm text-slate-500">person</span>}
                             </div>
                             <span>{person.name}</span>
                           </div>
                         </td>
-                        <td className="p-2 sm:p-2.5 text-slate-600 font-mono text-[11px]">{person.username || '-'}</td>
+                        <td className="p-2 sm:p-2.5 text-slate-600 font-sans tabular-nums text-[11px]">{person.username || '-'}</td>
                         <td className="p-2 sm:p-2.5 text-slate-700">{person.role}</td>
                         <td className="p-2 sm:p-2.5 text-slate-600">{formatPhoneNumber(person.phone)}</td>
                         <td className="p-2 sm:p-2.5 text-center">
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${person.locked ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}`}>
+                          <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${person.locked ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}`}>
                             {person.locked ? 'Bị khóa' : 'Hoạt động'}
                           </span>
                         </td>
@@ -1634,30 +1642,30 @@ export const PersonnelPage: React.FC = () => {
                       <col style={{ width: colWidths.col_actions }} />
                     )}
                   </colgroup>
-                  <thead className="sticky top-0 z-20 bg-slate-50 text-slate-700 font-semibold text-[10px] sm:text-[11px] shadow-[0_1px_2px_rgba(0,0,0,0.05)] border-b border-slate-200 select-none">
+                  <thead className="sticky top-0 z-20 bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-[11px] shadow-[0_1px_2px_rgba(0,0,0,0.05)] border-b border-slate-200 select-none">
                     <tr>
-                      <th className="text-left p-2 sm:p-3 bg-slate-50 relative group/th">
+                      <th className="text-left py-2 px-3 bg-slate-50 relative group/th">
                         <span>Họ tên</span>
                         <ColumnResizeHandle colKey="col_name" onResizeStart={startColResize} />
                       </th>
-                      <th className="text-left p-2 sm:p-3 bg-slate-50 relative group/th">
+                      <th className="text-left py-2 px-2.5 bg-slate-50 relative group/th">
                         <span>Tài khoản</span>
                         <ColumnResizeHandle colKey="col_username" onResizeStart={startColResize} />
                       </th>
-                      <th className="text-left p-2 sm:p-3 bg-slate-50 relative group/th">
+                      <th className="text-left py-2 px-2.5 bg-slate-50 relative group/th">
                         <span>Tài khoản Auth</span>
                         <ColumnResizeHandle colKey="col_auth" onResizeStart={startColResize} />
                       </th>
-                      <th className="text-left p-2 sm:p-3 bg-slate-50 relative group/th">
+                      <th className="text-left py-2 px-2.5 bg-slate-50 relative group/th">
                         <span>Vai trò / Chức danh</span>
                         <ColumnResizeHandle colKey="col_role" onResizeStart={startColResize} />
                       </th>
-                      <th className="text-left p-2 sm:p-3 bg-slate-50 relative group/th">
+                      <th className="text-left py-2 px-2.5 bg-slate-50 relative group/th">
                         <span>Trạng thái</span>
                         <ColumnResizeHandle colKey="col_status" onResizeStart={startColResize} />
                       </th>
                       {(hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS')) && (
-                        <th className="text-left p-2 sm:p-3 bg-slate-50 whitespace-nowrap">Chức năng</th>
+                        <th className="text-center py-2 px-1.5 bg-slate-50 w-[48px] whitespace-nowrap">Thao tác</th>
                       )}
                     </tr>
                   </thead>
@@ -1671,17 +1679,17 @@ export const PersonnelPage: React.FC = () => {
                         className="cursor-pointer hover:bg-slate-50 transition-colors"
                         onClick={() => setViewingOverviewPerson(person)}
                       >
-                        <td className="p-2 sm:p-3 text-xs sm:text-sm font-semibold text-slate-900 tracking-tight min-w-[160px] whitespace-nowrap">
+                        <td className="py-1.5 px-3 text-xs font-semibold text-slate-900 tracking-tight min-w-[155px] whitespace-nowrap">
                           <div className="flex items-center gap-2">
-                            <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-slate-100 flex items-center justify-center">
-                              {(person as any).avatar ? <img src={(person as any).avatar} alt="" className="h-full w-full object-cover" /> : <span className="material-symbols-outlined text-lg text-slate-500">person</span>}
+                            <div /* allow-badge-border */ className="h-7 w-7 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-slate-100 flex items-center justify-center">
+                              {(person as any).avatar ? <img src={(person as any).avatar} alt="" className="h-full w-full object-cover" /> : <span className="material-symbols-outlined text-base text-slate-500">person</span>}
                             </div>
                             <span>{person.name}</span>
                           </div>
                         </td>
   
-                        <td className="p-2 sm:p-3 text-slate-700 font-semibold max-w-[110px] truncate whitespace-nowrap text-[10px] sm:text-xs" title={person.username || '-'}>{person.username || '-'}</td>
-                        <td className="p-2 sm:p-3 whitespace-nowrap">
+                        <td className="py-1.5 px-2.5 text-slate-700 font-semibold max-w-[110px] truncate whitespace-nowrap text-[11px] sm:text-xs" title={person.username || '-'}>{person.username || '-'}</td>
+                        <td className="py-1.5 px-2.5 whitespace-nowrap">
                           {(() => {
                             const status = (person as any).accountStatus || (person as any).account_status || ((person as any).auth_user_id || (person as any).authUserId ? 'ACTIVE' : 'NOT_CREATED');
                             if (status === 'ACTIVE') {
@@ -1719,7 +1727,7 @@ export const PersonnelPage: React.FC = () => {
                                           setSyncingId(null);
                                         }
                                       }}
-                                      className="p-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10px] font-bold transition-all cursor-pointer"
+                                      className="p-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-800 text-[11px] font-bold transition-all cursor-pointer"
                                       title="Thử lại đồng bộ tài khoản"
                                     >
                                       <span className="material-symbols-outlined text-[13px]">{syncingId === person.id ? 'sync' : 'refresh'}</span>
@@ -1759,7 +1767,8 @@ export const PersonnelPage: React.FC = () => {
                                         setSyncingId(null);
                                       }
                                     }}
-                                    className="px-2 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[10px] font-bold transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
+                                    // allow-badge-border
+                                    className="px-2 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
                                     title="Kích hoạt tài khoản đăng nhập Supabase Auth"
                                   >
                                     <span className="material-symbols-outlined text-[12px]">{syncingId === person.id ? 'sync' : 'bolt'}</span>
@@ -1770,37 +1779,45 @@ export const PersonnelPage: React.FC = () => {
                             );
                           })()}
                         </td>
-                        <td className="p-2 sm:p-3 whitespace-nowrap">
-                          <span className="text-[10px] sm:text-[11px] font-medium text-slate-700">
+                        <td className="py-1.5 px-2.5 whitespace-nowrap">
+                          <span className="text-[11px] sm:text-[11px] font-medium text-slate-700">
                             {person.role}
                           </span>
                         </td>
-                      <td className="p-2 sm:p-3 whitespace-nowrap"><span className={`text-[10px] sm:text-[11px] font-bold ${(person.isLocked ?? person.locked) ? 'text-red-700' : 'text-emerald-700'}`}>{(person.isLocked ?? person.locked) ? 'Bị khóa' : 'Đang hoạt động'}</span></td>
+                      <td className="py-1.5 px-2.5 whitespace-nowrap"><span className={`text-[11px] sm:text-[11px] font-bold ${(person.isLocked ?? person.locked) ? 'text-red-700' : 'text-emerald-700'}`}>{(person.isLocked ?? person.locked) ? 'Bị khóa' : 'Đang hoạt động'}</span></td>
                       {(hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS')) && (
-                        <td className="p-2 sm:p-3 whitespace-nowrap w-28" onClick={(e) => e.stopPropagation()}>
-                          <div className="w-full min-w-[96px]">
-                            <CustomSelect
-                              value=""
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                if (val === 'edit') openEditModal(person);
-                                else if (val === 'transfer') setTransferringPerson(person);
-                                else if (val === 'lock') toggleLock(person);
-                                else if (val === 'delete') setDeletingPerson({ id: person.id, name: person.name });
-                              }}
-                              className="w-full h-7 text-[11px] font-bold bg-white border-slate-200 text-slate-700 px-2"
-                            >
-                              <option value="" disabled hidden>Thao tác</option>
-                              <option value="edit">Chỉnh sửa hồ sơ</option>
-                              <option value="transfer">Chuyển phòng</option>
-                              {canLockOrDeleteTargetPerson(person) && (
-                                <option value="lock">{(person.isLocked ?? person.locked) ? 'Mở khóa' : 'Khóa'}</option>
-                              )}
-                              {canLockOrDeleteTargetPerson(person) && (
-                                <option value="delete">Xóa</option>
-                              )}
-                            </CustomSelect>
-                          </div>
+                        <td className="py-1.5 px-1.5 text-center w-[48px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                          <RowActionMenu
+                            items={[
+                              {
+                                key: 'edit',
+                                label: 'Chỉnh sửa hồ sơ',
+                                icon: 'edit',
+                                onClick: () => openEditModal(person),
+                              },
+                              {
+                                key: 'transfer',
+                                label: 'Chuyển phòng',
+                                icon: 'swap_horiz',
+                                onClick: () => setTransferringPerson(person),
+                              },
+                              {
+                                key: 'lock',
+                                label: (person.isLocked ?? person.locked) ? 'Mở khóa tài khoản' : 'Khóa tài khoản',
+                                icon: (person.isLocked ?? person.locked) ? 'lock_open' : 'lock',
+                                hidden: !canLockOrDeleteTargetPerson(person),
+                                onClick: () => toggleLock(person),
+                              },
+                              {
+                                key: 'delete',
+                                label: 'Xóa nhân sự',
+                                icon: 'delete',
+                                danger: true,
+                                hidden: !canLockOrDeleteTargetPerson(person),
+                                onClick: () => setDeletingPerson({ id: person.id, name: person.name }),
+                              },
+                            ]}
+                          />
                         </td>
                       )}
                     </tr>
@@ -1832,7 +1849,7 @@ export const PersonnelPage: React.FC = () => {
                         className="p-3 rounded-none border bg-white shadow-2xs hover:shadow-xs transition-all cursor-pointer hover:border-primary/50 group"
                       >
                         <div className="flex items-center gap-2.5 mb-2">
-                          <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-slate-100 flex items-center justify-center">
+                          <div /* allow-badge-border */ className="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-slate-100 flex items-center justify-center">
                             {(person as any).avatar ? (
                               <img src={(person as any).avatar} alt="" className="h-full w-full object-cover" />
                             ) : (
@@ -1841,11 +1858,11 @@ export const PersonnelPage: React.FC = () => {
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="text-xs font-bold text-slate-800 truncate">{person.name}</div>
-                            <div className="text-[10px] font-mono text-primary font-semibold">{person.code}</div>
+                            <div className="text-[11px] font-sans tabular-nums text-primary font-semibold">{person.code}</div>
                           </div>
                           <span className={`w-2 h-2 rounded-full ${person.locked ? 'bg-red-500' : 'bg-emerald-500'}`} />
                         </div>
-                        <div className="text-[10.5px] text-slate-500 flex items-center justify-between pt-1.5 border-t border-slate-100">
+                        <div className="text-[11px] text-slate-500 flex items-center justify-between pt-1.5 border-t border-slate-100">
                           <span>{person.assignedProjects.length} dự án</span>
                           <span>{formatPhoneNumber(person.phone)}</span>
                         </div>
@@ -2004,7 +2021,7 @@ export const PersonnelPage: React.FC = () => {
                           {lvl.name}
                         </span>
                         {lvl.description && (
-                          <span className="text-[10px] text-slate-500 block truncate">
+                          <span className="text-[11px] text-slate-500 block truncate">
                             {lvl.description}
                           </span>
                         )}
@@ -2061,7 +2078,7 @@ export const PersonnelPage: React.FC = () => {
       Phân quyền Dự án <span className="text-red-500">*</span>
     </label>
     {projects.length > 0 && (
-      <label className="flex items-center gap-1.5 text-xs font-bold text-primary hover:text-blue-700 cursor-pointer select-none bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded transition-colors border border-blue-200">
+      <label /* allow-badge-border */ className="flex items-center gap-1.5 text-xs font-bold text-primary hover:text-blue-700 cursor-pointer select-none bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded transition-colors border border-blue-200">
         <input
           type="checkbox"
           checked={
@@ -2106,7 +2123,7 @@ export const PersonnelPage: React.FC = () => {
 
               <div className="flex justify-between items-center mb-2">
                 <h3 className="text-[13px] font-bold text-slate-700 uppercase">Phân quyền chi tiết</h3>
-                <label className="flex items-center gap-1.5 text-xs font-bold text-primary hover:text-blue-700 cursor-pointer select-none bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded transition-colors border border-blue-200">
+                <label /* allow-badge-border */ className="flex items-center gap-1.5 text-xs font-bold text-primary hover:text-blue-700 cursor-pointer select-none bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded transition-colors border border-blue-200">
                   <input
                     type="checkbox"
                     checked={ALL_AVAILABLE_PERMISSIONS.every(p => permissions.includes(p))}
@@ -2208,7 +2225,7 @@ export const PersonnelPage: React.FC = () => {
             <p className="mb-3 text-sm font-medium text-slate-700">
               Bạn chắc chắn muốn xóa nhân sự <strong>"{deletingPerson.name}"</strong>?
             </p>
-            <p className="mb-6 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-none p-2.5">
+            <p /* allow-badge-border */ className="mb-6 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-none p-2.5">
               Lưu ý: Nếu nhân sự đã tham gia dự án hoặc công việc, bạn nên ưu tiên <strong>Khóa tài khoản</strong> thay vì Xóa để giữ nguyên lịch sử dữ liệu.
             </p>
             <div className="flex justify-end gap-3 border-t pt-4">
@@ -2230,11 +2247,11 @@ export const PersonnelPage: React.FC = () => {
           <div className="flex items-center justify-between text-xs text-slate-500 pb-2.5 border-b border-slate-100">
             <div className="flex items-center gap-2">
               <span className="font-bold text-slate-700">Mã NV:</span>
-              <span className="font-mono font-bold text-primary">{viewingProjectsPerson?.code}</span>
+              <span className="font-sans tabular-nums font-bold text-primary">{viewingProjectsPerson?.code}</span>
             </div>
-            <span className="px-2.5 py-1 rounded-full bg-blue-50 text-primary font-bold text-xs border border-blue-100">
+            <InfoText subtleBg className="font-bold text-primary">
               {viewingProjectsPerson?.assignedProjects?.length || 0} dự án
-            </span>
+            </InfoText>
           </div>
 
           {(viewingProjectsPerson?.assignedProjects?.length || 0) > 4 && (
@@ -2262,6 +2279,7 @@ export const PersonnelPage: React.FC = () => {
                 return (
                   <div
                     key={p.code || idx}
+                    // allow-badge-border
                     className="flex items-center justify-between gap-3 p-2.5 rounded-none border border-slate-200/80 bg-white hover:bg-blue-50/40 hover:border-blue-300 transition-all shadow-2xs"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -2273,7 +2291,7 @@ export const PersonnelPage: React.FC = () => {
                           {p.name}
                         </p>
                         {p.code && p.code !== 'COMPANY' && (
-                          <span className="text-[10px] font-mono font-semibold text-slate-500">
+                          <span className="text-[11px] font-sans tabular-nums font-semibold text-slate-500">
                             Mã: {p.code}
                           </span>
                         )}
@@ -2286,6 +2304,7 @@ export const PersonnelPage: React.FC = () => {
                           setViewingProjectsPerson(null);
                           window.location.href = `#/projects/${matchedProject.id}/overview`;
                         }}
+                        // allow-badge-border
                         className="px-2.5 py-1 rounded-none bg-blue-50 hover:bg-primary hover:text-white text-primary border border-blue-200 text-[11px] font-bold whitespace-nowrap shrink-0 active:scale-95 transition-all shadow-2xs flex items-center gap-1 cursor-pointer"
                         title="Đi đến dự án này"
                       >
@@ -2352,15 +2371,15 @@ export const PersonnelPage: React.FC = () => {
           return (
             <div className="space-y-4 text-slate-800 p-1">
               {/* Info Header */}
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-blue-50/70 border border-blue-100 rounded-none p-3">
+              <div /* allow-badge-border */ className="flex flex-wrap items-center justify-between gap-3 bg-blue-50/70 border border-blue-100 rounded-none p-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-primary/10 text-primary font-black flex items-center justify-center text-sm border border-primary/20 shrink-0">
+                  <div /* allow-badge-border */ className="w-10 h-10 rounded-full bg-primary/10 text-primary font-black flex items-center justify-center text-sm border border-primary/20 shrink-0">
                     {viewingKpiPerson.name?.charAt(0)?.toUpperCase() || 'N'}
                   </div>
                   <div>
                     <h3 className="text-sm font-extrabold text-slate-900">{viewingKpiPerson.name}</h3>
                     <div className="flex items-center gap-2 text-xs text-slate-600 font-medium">
-                      <span className="font-mono text-primary font-bold">{viewingKpiPerson.code}</span>
+                      <span className="font-sans tabular-nums text-primary font-bold">{viewingKpiPerson.code}</span>
                       <span>•</span>
                       <span>{viewingKpiPerson.role}</span>
                       {viewingKpiPerson.phone && (
@@ -2377,6 +2396,7 @@ export const PersonnelPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleExportIndividualKpi(viewingKpiPerson, kpi)}
+                    // allow-badge-border
                     className="px-3 py-1.5 rounded-none border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 shadow-2xs cursor-pointer"
                     title="Xuất file Excel báo cáo KPI"
                   >
@@ -2391,9 +2411,9 @@ export const PersonnelPage: React.FC = () => {
                 {/* Tabs trạng thái + Bộ lọc thời gian */}
                 <div className="flex flex-wrap items-center gap-2 overflow-x-auto custom-scrollbar">
                   {/* Bộ lọc khoảng ngày */}
-                  <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-none px-2 py-1 text-xs shrink-0">
-                    <span className="text-slate-500 font-bold text-[11px]">Ngày:</span>
-                    <div className="flex items-center gap-1 text-[11px]">
+                  <div className="flex items-center gap-1.5 bg-slate-50 border border-transparent rounded-md px-2.5 h-8 text-xs shrink-0 overflow-hidden">
+                    <span className="text-slate-500 font-bold text-[11px] shrink-0">Ngày:</span>
+                    <div className="flex items-center gap-1 text-[11px] min-w-0">
                       <input
                         type="date"
                         value={kpiCustomStart}
@@ -2401,9 +2421,9 @@ export const PersonnelPage: React.FC = () => {
                           setKpiCustomStart(e.target.value);
                           setKpiPeriodType(e.target.value || kpiCustomEnd ? 'custom' : 'all');
                         }}
-                        className="border-0 p-0 text-[11px] outline-none bg-transparent cursor-pointer"
+                        className="border-0 p-0 text-[11px] outline-none bg-transparent min-w-0 cursor-pointer"
                       />
-                        <span className="text-slate-500">→</span>
+                        <span className="text-slate-500 shrink-0">→</span>
                         <input
                           type="date"
                           value={kpiCustomEnd}
@@ -2411,7 +2431,7 @@ export const PersonnelPage: React.FC = () => {
                             setKpiCustomEnd(e.target.value);
                             setKpiPeriodType(kpiCustomStart || e.target.value ? 'custom' : 'all');
                           }}
-                          className="border-0 p-0 text-[11px] outline-none bg-transparent cursor-pointer"
+                          className="border-0 p-0 text-[11px] outline-none bg-transparent min-w-0 cursor-pointer"
                         />
                       </div>
                   </div>
@@ -2457,7 +2477,7 @@ export const PersonnelPage: React.FC = () => {
               {/* Task Table */}
               <div className="border border-slate-200 rounded-none overflow-hidden shadow-2xs max-h-[42vh] overflow-y-auto overflow-x-auto custom-scrollbar">
                 <table className="w-full text-left text-xs border-collapse min-w-[820px]">
-                  <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] sticky top-0 border-b border-slate-200 shadow-xs z-10">
+                  <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-[11px] sticky top-0 border-b border-slate-200 shadow-xs z-10">
                     <tr>
                       <th className="p-2 text-center w-10">STT</th>
                       <th className="p-2 w-28">Dự án</th>
@@ -2466,7 +2486,7 @@ export const PersonnelPage: React.FC = () => {
                       <th className="p-2 whitespace-nowrap w-24">Trạng thái</th>
                       <th className="p-2 whitespace-nowrap w-36">Thời gian</th>
                       <th className="p-2 whitespace-nowrap w-28">Người giao</th>
-                      <th className="p-2 text-center w-16 sticky right-0 bg-slate-50 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)] z-20">Thao tác</th>
+                      <th className="p-2 text-center w-[56px] sticky right-0 bg-slate-50 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)] z-20">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -2486,15 +2506,15 @@ export const PersonnelPage: React.FC = () => {
 
                         return (
                           <tr key={t.id} className="hover:bg-slate-50 transition-colors">
-                            <td className="p-2 text-center text-slate-500 font-mono font-bold">{idx + 1}</td>
+                            <td className="p-2 text-center text-slate-500 font-sans tabular-nums font-bold">{idx + 1}</td>
                             <td className="p-2">
-                              <span className="px-2 py-0.5 rounded font-bold text-[10px] bg-slate-100 text-slate-700 inline-block max-w-[120px] truncate" title={t.projectName || t.projectCode}>
+                              <span className="px-2 py-0.5 rounded font-bold text-[11px] bg-slate-100 text-slate-700 inline-block max-w-[120px] truncate" title={t.projectName || t.projectCode}>
                                 {t.projectCode || t.projectName || '-'}
                               </span>
                             </td>
                             <td className="p-2">
                               <div className="font-bold text-slate-900 leading-snug">{t.name}</div>
-                              {displayNote && <div className="text-[10px] text-slate-500 truncate max-w-xs">{displayNote}</div>}
+                              {displayNote && <div className="text-[11px] text-slate-500 truncate max-w-xs">{displayNote}</div>}
                             </td>
                             <td className="p-2 text-center">
                               <div className="flex items-center gap-1.5 justify-center">
@@ -2505,13 +2525,10 @@ export const PersonnelPage: React.FC = () => {
                               </div>
                             </td>
                             <td className="p-2 whitespace-nowrap">
-                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                isDone ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
-                                progVal > 0 ? 'bg-blue-50 text-blue-700 border border-blue-200' :
-                                'bg-slate-100 text-slate-600 border border-slate-200'
-                              }`}>
-                                {t.status || (isDone ? 'Hoàn thành' : 'Chưa làm')}
-                              </span>
+                              <StatusDot
+                                status={t.status || (isDone ? 'Hoàn thành' : 'Chưa làm')}
+                                tone={isDone ? 'success' : progVal > 0 ? 'info' : 'neutral'}
+                              />
                             </td>
                             <td className="p-2 whitespace-nowrap">
                               {(() => {
@@ -2532,12 +2549,12 @@ export const PersonnelPage: React.FC = () => {
                                       )
                                     )}
                                     {t.dueDate ? (
-                                      <span className={`text-[10.5px] flex items-center gap-1 ${isOverdue ? 'font-bold text-rose-600' : 'text-slate-500'}`}>
+                                      <span className={`text-[11px] flex items-center gap-1 ${isOverdue ? 'font-bold text-rose-600' : 'text-slate-500'}`}>
                                         {isOverdue && <span className="material-symbols-outlined text-[12px]">warning</span>}
                                         Hạn: {formatDate(t.dueDate)}
                                       </span>
                                     ) : (
-                                      <span className="text-slate-500 text-[10px]">Hạn: Chưa đặt</span>
+                                      <span className="text-slate-500 text-[11px]">Hạn: Chưa đặt</span>
                                     )}
                                   </div>
                                 );
@@ -2546,20 +2563,22 @@ export const PersonnelPage: React.FC = () => {
                             <td className="p-2 whitespace-nowrap text-slate-600 text-xs font-medium">
                               {t.assignerName || '-'}
                             </td>
-                            <td className="p-2 text-center sticky right-0 bg-white group-hover:bg-slate-50 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)] z-10">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setViewingKpiPerson(null);
-                                  const targetProj = projects.find(p => p.code === t.projectCode || p.name === t.projectName);
-                                  const pId = targetProj ? targetProj.id : t.projectCode;
-                                  window.location.href = `#/projects/${encodeURIComponent(pId)}/tasks?taskId=${encodeURIComponent(t.id)}&highlight=${encodeURIComponent(t.name)}`;
-                                }}
-                                className="inline-flex items-center justify-center p-1 rounded-none bg-blue-50 hover:bg-primary hover:text-white text-primary border border-blue-200 transition-all active:scale-95 shadow-2xs cursor-pointer"
-                                title="Mở chi tiết trên tab công việc"
-                              >
-                                <span className="material-symbols-outlined text-[15px]">open_in_new</span>
-                              </button>
+                            <td className="p-2 text-center w-[56px] sticky right-0 bg-white group-hover:bg-slate-50 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)] z-10">
+                              <RowActionMenu
+                                items={[
+                                  {
+                                    key: 'open_task',
+                                    label: 'Mở chi tiết công việc',
+                                    icon: 'open_in_new',
+                                    onClick: () => {
+                                      setViewingKpiPerson(null);
+                                      const targetProj = projects.find(p => p.code === t.projectCode || p.name === t.projectName);
+                                      const pId = targetProj ? targetProj.id : t.projectCode;
+                                      window.location.href = `#/projects/${encodeURIComponent(pId)}/tasks?taskId=${encodeURIComponent(t.id)}&highlight=${encodeURIComponent(t.name)}`;
+                                    },
+                                  },
+                                ]}
+                              />
                             </td>
                           </tr>
                         );
@@ -2592,11 +2611,11 @@ export const PersonnelPage: React.FC = () => {
         title={`Giao việc nhanh cho: ${assigningToPerson?.name || ''}`}
       >
         <form onSubmit={handleSaveQuickTask} className="space-y-3 p-1 text-xs">
-          <div className="p-3 bg-blue-50 border border-blue-100 rounded-none text-slate-800">
+          <div /* allow-badge-border */ className="p-3 bg-blue-50 border border-blue-100 rounded-none text-slate-800">
             <div className="flex items-center gap-2">
               <span className="font-bold text-slate-500">Người nhận việc:</span>
               <span className="font-extrabold text-primary text-sm">{assigningToPerson?.name}</span>
-              <span className="font-mono text-slate-500 font-semibold">({assigningToPerson?.code})</span>
+              <span className="font-sans tabular-nums text-slate-500 font-semibold">({assigningToPerson?.code})</span>
             </div>
             <div className="text-[11px] text-slate-500 mt-1">
               Người giao: <span className="font-bold text-slate-700">{user?.name || user?.username || 'Quản trị viên'}</span>
@@ -2772,10 +2791,11 @@ export const PersonnelPage: React.FC = () => {
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Phòng ban trực thuộc</label>
               <CustomSelect
+                variant="toolbar"
                 value={selectedDepartmentFilter}
                 onChange={(e) => setSelectedDepartmentFilter(e.target.value)}
                 searchable={true}
-                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-none cursor-pointer"
+                className="w-full h-9 text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-800 cursor-pointer"
               >
                 <option value="all">Toàn bộ Phòng ban ({engineers.length})</option>
                 {departments.map((dept) => {

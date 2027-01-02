@@ -3,6 +3,7 @@ import React, { useState, useMemo } from 'react';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useNavigate } from 'react-router-dom';
 import * as XLSX from 'xlsx';
+import { InfoText } from '@/components/common/StatusDot';
 import { exportToStyledExcel } from '../utils/excelExportUtils';
 import { ImportExportDropdown } from '../components/common/ImportExportDropdown';
 import { useRealtimeStore } from '../services/realtimeStore';
@@ -11,6 +12,7 @@ import { Modal } from '../components/common/Modal';
 import { PullToRefresh } from '../components/common/PullToRefresh';
 import { getLogNavigatePath, formatAuditDetail } from '../components/common/AuditInfoCell';
 import { useUIStore } from '../services/uiStore';
+import { CustomSelect } from '../components/common/CustomSelect';
 import { ViewModeToolbar, resolveViewMode, AppViewMode } from '../components/common/ViewModeToolbar';
 
 const parseDateKey = (timestamp: string): string => {
@@ -263,13 +265,13 @@ export const ActivityLogPage: React.FC = () => {
             <MobileMenuTrigger />
             <h1 className="page-title text-base md:text-lg font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">Nhật ký hoạt động</h1>
           </div>
-          <span className="flex items-center justify-center px-2 py-0.5 rounded-none bg-blue-50 text-primary text-[11px] font-bold border border-blue-100 whitespace-nowrap md:hidden">
+          <InfoText className="md:hidden text-primary font-bold">
             {filteredLogs.length} thao tác
-          </span>
+          </InfoText>
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto justify-end">
-          <span className="hidden md:flex items-center justify-center px-3 h-8 rounded-none bg-blue-50 text-primary text-xs font-bold border border-blue-100 whitespace-nowrap">
+          <span className="hidden md:flex items-center px-2 h-8 text-primary text-xs font-bold whitespace-nowrap">
             {filteredLogs.length} thao tác
           </span>
           
@@ -280,14 +282,15 @@ export const ActivityLogPage: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm hành động, nhân sự..."
-              className="w-full pl-8 pr-2 h-8 bg-slate-50 border border-slate-200 rounded-none text-xs focus:ring-1 focus:ring-primary focus:bg-white focus:outline-none transition-all"
+              className="w-full pl-8 pr-2 h-8 bg-slate-100 border border-transparent rounded-md text-xs focus:ring-1 focus:ring-primary/30 focus:border-slate-300 focus:bg-white focus:outline-none transition-all"
             />
           </div>
 
-          <select
+          <CustomSelect
+            variant="toolbar"
             value={moduleFilter}
             onChange={(e) => setModuleFilter(e.target.value as ActivityModule)}
-            className="h-8 rounded-none border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-primary"
+            className="h-8 text-xs font-semibold text-slate-700"
             title="Lọc theo phân hệ"
           >
             <option value="all">Tất cả phân hệ</option>
@@ -298,7 +301,7 @@ export const ActivityLogPage: React.FC = () => {
             <option value="library">Thư viện</option>
             <option value="inventory">Kho</option>
             <option value="documents">Hồ sơ</option>
-          </select>
+          </CustomSelect>
 
           <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto">
             <div className="flex-1 sm:flex-none flex items-center justify-between bg-white border border-slate-200 rounded-none px-2 h-8 focus-within:ring-1 focus-within:ring-primary transition-all">
@@ -324,7 +327,7 @@ export const ActivityLogPage: React.FC = () => {
                 type="button"
                 onClick={clearFilters}
                 title="Xóa lọc"
-                className="flex items-center justify-center gap-1 px-2.5 h-8 border border-slate-200 bg-white rounded-none text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-xs transition-colors shrink-0"
+                className="ui-btn-toolbar border border-slate-200 bg-white rounded-md font-bold text-slate-700 hover:bg-slate-50 shadow-xs transition-colors cursor-pointer"
               >
                 <span className="material-symbols-outlined text-sm">filter_alt_off</span>
                 <span className="hidden sm:inline">Xóa lọc</span>
@@ -412,7 +415,7 @@ export const ActivityLogPage: React.FC = () => {
               <div className="flex items-center gap-2 px-1 text-xs font-extrabold text-slate-700 uppercase tracking-wider">
                 <span className="material-symbols-outlined text-primary text-base">calendar_month</span>
                 <span>{dateLabel}</span>
-                <span className="px-1.5 py-0.2 rounded bg-slate-200 text-slate-600 text-[10px] font-mono">
+                <span className="px-1.5 py-0.2 rounded bg-slate-200 text-slate-600 text-[11px] font-sans tabular-nums">
                   {logs.length}
                 </span>
               </div>
@@ -438,12 +441,12 @@ export const ActivityLogPage: React.FC = () => {
                       {/* Row 1: Avatar + Name + Time */}
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2 min-w-0">
-                          <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] flex items-center justify-center uppercase shrink-0">
+                          <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-700 font-bold text-[11px] flex items-center justify-center uppercase shrink-0">
                             {log.user ? log.user.charAt(0) : 'U'}
                           </div>
                           <span className="text-xs font-bold text-slate-900 truncate">{log.user}</span>
                         </div>
-                        <span className="text-[10.5px] font-mono text-slate-500 shrink-0">
+                        <span className="text-[11px] font-sans tabular-nums text-slate-500 shrink-0">
                           🕐 {parseTime(log.timestamp || '')}
                         </span>
                       </div>
@@ -455,7 +458,7 @@ export const ActivityLogPage: React.FC = () => {
 
                       {/* Row 3: Project Info */}
                       {log.project && log.project !== 'COMPANY' && log.project !== 'Hệ thống' && (
-                        <div className="text-[10.5px] text-slate-500 font-medium font-mono pt-0.5 border-t border-slate-100 truncate">
+                        <div className="text-[11px] text-slate-500 font-medium font-sans tabular-nums pt-0.5 border-t border-slate-100 truncate">
                           📁 Dự án: <b>{getProjectName(log.project)}</b>
                         </div>
                       )}
@@ -476,11 +479,11 @@ export const ActivityLogPage: React.FC = () => {
               <table className="w-full text-xs text-left border-collapse">
                 <thead className="sticky top-0 z-20 bg-slate-50 text-slate-500 uppercase text-[11px] shadow-[0_1px_2px_rgba(0,0,0,0.05)] border-b border-slate-200">
                   <tr>
-                    <th className="text-left p-3 bg-slate-50 w-40">Thời gian</th>
-                    <th className="text-left p-3 bg-slate-50 w-48">Nhân sự</th>
+                    <th className="text-left py-2 px-2.5 bg-slate-50 w-36">Thời gian</th>
+                    <th className="text-left py-2 px-2.5 bg-slate-50 w-44">Nhân sự</th>
                     
-                    <th className="text-left p-3 bg-slate-50 w-64">Dự án</th>
-                    <th className="text-left p-3 bg-slate-50">Thao tác</th>
+                    <th className="text-left py-2 px-2.5 bg-slate-50 w-56">Dự án</th>
+                    <th className="text-left py-2 px-3 bg-slate-50">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -497,13 +500,13 @@ export const ActivityLogPage: React.FC = () => {
                     Object.entries(groupedLogs).map(([dateLabel, logs]) => (
                       <React.Fragment key={dateLabel}>
                         <tr className="bg-slate-50/80 border-t-2 border-slate-200 group">
-                          <td colSpan={4} className="py-2 px-4">
+                          <td colSpan={4} className="py-1.5 px-3">
                             <div className="flex items-center gap-2">
                               <span className="material-symbols-outlined text-primary/70 text-[18px]">calendar_month</span>
                               <span className="text-xs font-extrabold text-slate-700">{dateLabel}</span>
-                              <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-slate-500 shadow-xs">
+                              <InfoText>
                                 {logs.filter(log => log.icon !== 'ATTENDANCE_SESSION').length} thao tác
-                              </span>
+                              </InfoText>
                             </div>
                           </td>
                         </tr>
@@ -514,30 +517,30 @@ export const ActivityLogPage: React.FC = () => {
 
                           return (
                             <tr key={log.id} onClick={() => setSelectedLog(log)} className="cursor-pointer hover:bg-slate-50 transition-colors border-t border-slate-100">
-                              <td className="p-3 whitespace-nowrap">
+                              <td className="py-1.5 px-2.5 whitespace-nowrap">
                                 <span className="font-bold text-slate-600 flex items-center gap-2">
                                   <span className="material-symbols-outlined text-[14px]">schedule</span>
                                   {timeStr}
                                 </span>
                               </td>
-                              <td className="p-3 whitespace-nowrap">
-                                <span className="inline-flex items-center gap-2.5 text-slate-700 font-bold">
+                              <td className="py-1.5 px-2.5 whitespace-nowrap">
+                                <span className="inline-flex items-center gap-2 text-slate-700 font-bold">
                                   <span className="material-symbols-outlined text-[13px] text-slate-500">person</span>
                                   {log.user}
                                 </span>
                               </td>
                               
-                              <td className="p-3 font-semibold text-slate-700 whitespace-nowrap">
+                              <td className="py-1.5 px-2.5 font-semibold text-slate-700 whitespace-nowrap">
                                 {log.project === 'COMPANY' || !log.project || log.project === 'Hệ thống' ? (
                                   <span className="text-slate-500">-</span>
                                 ) : (
-                                  <span className="inline-flex items-center gap-2.5 text-indigo-700 font-bold">
+                                  <span className="inline-flex items-center gap-2 text-indigo-700 font-bold">
                                     <span className="material-symbols-outlined text-[13px]">business_center</span>
                                     {getProjectName(log.project || "")}
                                   </span>
                                 )}
                               </td>
-                              <td className="p-3">
+                              <td className="py-1.5 px-3">
                                 <span className={`inline-block text-[13px] font-bold ${actionInfo.color} leading-relaxed`}>
                                   {renderActionText(log.action)}
                                 </span>
@@ -559,7 +562,7 @@ export const ActivityLogPage: React.FC = () => {
         {selectedLog && (
           <div className="space-y-4 text-sm mt-2">
             <div className="flex flex-col gap-2 border-b pb-3 border-slate-100">
-              <span className="text-slate-500 font-bold text-[10px] uppercase tracking-wider">Thời gian</span>
+              <span className="text-slate-500 font-bold text-[11px] uppercase tracking-wider">Thời gian</span>
               <span className="font-bold text-slate-800">
                   {(() => {
                     const d = new Date(selectedLog.timestamp);
@@ -577,7 +580,7 @@ export const ActivityLogPage: React.FC = () => {
                 </span>
             </div>
             <div className="flex flex-col gap-2 border-b pb-3 border-slate-100">
-              <span className="text-slate-500 font-bold text-[10px] uppercase tracking-wider">Nhân sự</span>
+              <span className="text-slate-500 font-bold text-[11px] uppercase tracking-wider">Nhân sự</span>
               <span className="font-bold text-slate-800 flex items-center gap-2">
                 <span className="material-symbols-outlined text-base text-slate-500">person</span>
                 {selectedLog.user}
@@ -586,7 +589,7 @@ export const ActivityLogPage: React.FC = () => {
             
             {selectedLog.project && selectedLog.project !== 'COMPANY' && selectedLog.project !== 'Hệ thống' && (
               <div className="flex flex-col gap-2 border-b pb-3 border-slate-100">
-                <span className="text-slate-500 font-bold text-[10px] uppercase tracking-wider">Dự án</span>
+                <span className="text-slate-500 font-bold text-[11px] uppercase tracking-wider">Dự án</span>
                 <div className="mt-1">
                   <span className="inline-flex items-center gap-2.5 text-indigo-700 font-bold">
                     <span className="material-symbols-outlined text-[13px]">business_center</span>
@@ -596,7 +599,7 @@ export const ActivityLogPage: React.FC = () => {
               </div>
             )}
             <div className="flex flex-col gap-2">
-              <span className="text-slate-500 font-bold text-[10px] uppercase tracking-wider">Thao tác / Nội dung chi tiết</span>
+              <span className="text-slate-500 font-bold text-[11px] uppercase tracking-wider">Thao tác / Nội dung chi tiết</span>
               <div className="mt-1 p-4 bg-slate-50 rounded-none border border-slate-200 text-slate-700 font-medium leading-relaxed">
                 {renderActionText(selectedLog.action, true)}
               </div>

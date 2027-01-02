@@ -33,7 +33,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className="h-9 px-4 border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 text-xs font-semibold rounded-none transition-colors cursor-pointer"
+          className="h-9 px-3.5 border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
         >
           {cancelText}
         </button>
@@ -43,10 +43,10 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             onConfirm();
             onClose();
           }}
-          className={`h-9 px-4 text-xs font-semibold rounded-none text-white transition-colors cursor-pointer ${
+          className={`h-9 px-3.5 text-xs font-semibold rounded-lg text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-opacity cursor-pointer ${
             isDestructive
-              ? 'bg-[#DC2626] hover:bg-red-700'
-              : 'bg-[#002060] hover:bg-[#00184A]'
+              ? 'bg-rose-600 hover:bg-rose-700'
+              : 'bg-primary hover:opacity-95'
           }`}
         >
           {confirmText}

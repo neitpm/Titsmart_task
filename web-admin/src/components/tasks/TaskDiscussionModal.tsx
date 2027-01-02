@@ -6,6 +6,7 @@ import { useAuthStore } from '../../services/authStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { Modal } from '../common/Modal';
 import { StatusTransitionPill } from '../common/EnterpriseModalBlocks';
+import { StatusDot, InfoText } from '@/components/common/StatusDot';
 import { useUIStore } from '../../services/uiStore';
 import { deleteStorageFiles, uploadAttachment } from '../../utils/fileUploadHelper';
 import { isUserTaskAssignee, isUserTaskAssigner, isUserTaskFollower, getTaskDiscussionSenderRole, isDiscussionSenderAssignee, canUserApproveTask } from '../../utils/taskPermission';
@@ -295,19 +296,17 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
               toLabel={`${Math.min(100, Math.round(Number(task.progress || 0) <= 1 && Number(task.progress || 0) > 0 ? Number(task.progress) * 100 : Number(task.progress || 0)))}%`}
               tone="blue"
             />
-            {task.dueDate && <span className="font-mono text-[11px] text-slate-500">Hạn: {String(task.dueDate).slice(0, 10)}</span>}
+            {task.dueDate && <span className="font-sans tabular-nums text-[11px] text-slate-500">Hạn: {String(task.dueDate).slice(0, 10)}</span>}
           </div>
         )}
         {/* THẺ TÓM TẮT THÔNG TIN CÔNG VIỆC */}
-        <div className="bg-surface-container-low/80 border border-outline-variant/60 rounded-none p-4 space-y-3">
+        <div className="bg-surface-container-low/80 border border-outline-variant/60 rounded-lg p-4 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-mono font-bold text-xs text-primary px-2.5 py-1 bg-white rounded-md border border-blue-200 shadow-2xs">
+              <InfoText subtleBg className="font-bold text-primary">
                 {task.projectCode || 'DỰ ÁN'}
-              </span>
-              <span className="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                {task.status || 'Chưa làm'}
-              </span>
+              </InfoText>
+              <StatusDot status={task.status || 'Chưa làm'} />
             </div>
 
             <div className="flex items-center gap-3 text-xs text-slate-600">
@@ -354,15 +353,13 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                 Luồng trao đổi & Hướng dẫn ({discussions.length})
               </label>
               {task.status === 'Có thắc mắc' && (
-                <span className="text-[11px] font-bold text-orange-700 bg-orange-50 px-2 py-0.5 rounded border border-orange-200">
-                  Đang chờ phản hồi giải đáp
-                </span>
+                <StatusDot status="Chờ xử lý" customText="Đang chờ phản hồi giải đáp" tone="warning" />
               )}
             </div>
 
             <div 
               ref={scrollContainerRef}
-              className="border border-slate-200 rounded-none p-3.5 bg-slate-50/50 space-y-3 min-h-[140px] max-h-[460px] overflow-y-auto scrollbar-thin scrollbar-thumb-slate-300 hover:scrollbar-thumb-slate-400"
+              className="border border-slate-200 rounded-lg p-3.5 bg-slate-50/50 space-y-3 min-h-[140px] max-h-[460px] overflow-y-auto scrollbar-thin scrollbar-thumb-slate-300 hover:scrollbar-thumb-slate-400"
             >
               {discussions.map((msg, idx) => {
                 const isMsgFromMe = (msg.senderId && activeUserId && msg.senderId.toLowerCase() === activeUserId.toLowerCase()) ||
@@ -393,42 +390,36 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                         
                         if (displayRole) {
                           return (
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
-                              displayRole === 'Người theo dõi'
-                                ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                                : displayRole === 'Người giao việc'
-                                  ? 'bg-blue-50 text-blue-700 border-blue-200'
-                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            }`}>
+                            <InfoText subtleBg className="font-semibold text-slate-700">
                               {displayRole}
-                            </span>
+                            </InfoText>
                           );
                         }
 
                         return (
                           <>
                             {isAssignNote && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 bg-blue-100 text-blue-800 rounded">
+                              <span className="text-[11px] font-bold px-2 py-0.5 bg-blue-100 text-blue-800 rounded">
                                 Ghi chú giao việc
                               </span>
                             )}
                             {isQuestion && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 bg-orange-100 text-orange-800 rounded">
+                              <span className="text-[11px] font-bold px-2 py-0.5 bg-orange-100 text-orange-800 rounded">
                                 Thắc mắc
                               </span>
                             )}
                             {isReply && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 bg-purple-100 text-purple-800 rounded">
+                              <span className="text-[11px] font-bold px-2 py-0.5 bg-purple-100 text-purple-800 rounded">
                                 Phản hồi hướng dẫn
                               </span>
                             )}
                           </>
                         );
                       })()}
-                      <span className="text-[11px] text-slate-500 font-mono">{formattedTime}</span>
+                      <span className="text-[11px] text-slate-500 font-sans tabular-nums">{formattedTime}</span>
                     </div>
 
-                    <div className={`p-3 rounded-none max-w-[92%] text-xs leading-relaxed shadow-2xs ${
+                    <div /* allow-badge-border */ className={`p-3 rounded-lg max-w-[92%] text-xs leading-relaxed ${
                       isQuestion
                         ? 'bg-orange-50 border border-orange-200 text-orange-950 font-medium'
                         : isReply
@@ -447,7 +438,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                               src={msg.fileUrl}
                               alt={msg.fileName || 'Ảnh đính kèm'}
                               onClick={() => setPreviewImage(msg.fileUrl || null)}
-                              className="max-w-full max-h-[180px] rounded-none object-contain border border-slate-200/80 bg-white cursor-pointer hover:opacity-95 transition-opacity shadow-xs"
+                              className="max-w-full max-h-[180px] rounded-lg object-contain border border-slate-200/80 bg-white cursor-pointer hover:opacity-95 transition-opacity"
                             />
                           ) : (
                             <a
@@ -456,7 +447,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                               target="_blank"
                               rel="noreferrer"
                               onClick={openLinkNativeAware}
-                              className={`flex items-center gap-2 p-2 rounded-none border transition-all ${isMsgFromMe ? 'bg-blue-800/80 hover:bg-blue-800 border-blue-700 text-white' : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800'}`}
+                              className={`flex items-center gap-2 p-2 rounded-lg border transition-all ${isMsgFromMe ? 'bg-blue-800/80 hover:bg-blue-800 border-blue-700 text-white' : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800'}`}
                             >
                               <span className="material-symbols-outlined text-[22px] text-amber-500 shrink-0">
                                 {msg.fileName?.endsWith('.pdf') ? 'picture_as_pdf' :
@@ -469,7 +460,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                                 <p className="font-semibold text-[11px] truncate leading-tight">
                                   {msg.fileName || 'Tệp đính kèm'}
                                 </p>
-                                <span className={`text-[10px] ${isMsgFromMe ? 'text-blue-200' : 'text-slate-500'}`}>Nhấn để tải về / xem</span>
+                                <span className={`text-[11px] ${isMsgFromMe ? 'text-blue-200' : 'text-slate-500'}`}>Nhấn để tải về / xem</span>
                               </div>
                               <span className="material-symbols-outlined text-[16px] opacity-75 shrink-0">download</span>
                             </a>
@@ -490,7 +481,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
           <div className="space-y-2 pt-2 border-t border-slate-100 relative">
             {/* Thẻ xem trước File đang đính kèm */}
             {selectedFile && (
-              <div className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-none text-[11px] text-blue-900 border border-blue-100">
+              <div /* allow-badge-border */ className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-lg text-[11px] text-blue-900 border border-blue-100">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="material-symbols-outlined text-[16px] text-blue-700 shrink-0">
                     {selectedFile.type === 'image' ? 'image' : 'attach_file'}
@@ -505,14 +496,14 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
             {showAttachMenu && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setShowAttachMenu(false)} />
-                <div className="absolute bottom-16 left-2 z-50 bg-white rounded-none shadow-2xl border border-slate-200 p-1.5 flex flex-col gap-1 min-w-[170px] animate-in fade-in zoom-in-95 duration-150">
+                <div className="absolute bottom-16 left-2 z-50 bg-white rounded-xl shadow-lg border border-slate-200 p-1.5 flex flex-col gap-1 min-w-[170px] animate-in fade-in zoom-in-95 duration-150">
                   <button
                     type="button"
                     onClick={() => {
                       setShowAttachMenu(false);
                       cameraInputRef.current?.click();
                     }}
-                    className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-none transition-colors text-left cursor-pointer"
+                    className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-primary rounded-lg transition-colors text-left cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-emerald-600 text-[18px]">photo_camera</span>
                     <span>Chụp ảnh mới</span>
@@ -523,7 +514,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                       setShowAttachMenu(false);
                       imageInputRef.current?.click();
                     }}
-                    className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-none transition-colors text-left cursor-pointer"
+                    className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-primary rounded-lg transition-colors text-left cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-blue-600 text-[18px]">image</span>
                     <span>Thư viện ảnh</span>
@@ -534,7 +525,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                       setShowAttachMenu(false);
                       fileInputRef.current?.click();
                     }}
-                    className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-none transition-colors text-left cursor-pointer"
+                    className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-primary rounded-lg transition-colors text-left cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-amber-500 text-[18px]">folder_open</span>
                     <span>Tệp tài liệu</span>
@@ -559,16 +550,16 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                     ? 'Phản hồi hướng dẫn / Ghi chú:'
                     : 'Ghi chú / Trao đổi thêm:'}
               </label>
-              <span className="text-[10px] text-slate-500 font-medium italic">
+              <span className="text-[11px] text-slate-500 font-medium italic">
                 Enter để gửi, Shift + Enter xuống dòng
               </span>
             </div>
 
             <div className="flex items-start gap-2">
-              <button
+              <button /* allow-badge-border */
                 type="button"
                 onClick={() => setShowAttachMenu(!showAttachMenu)}
-                className={`p-2 rounded-none border transition-colors shrink-0 mt-0.5 cursor-pointer ${showAttachMenu ? 'bg-blue-100 border-blue-300 text-blue-900' : 'bg-slate-50 hover:bg-slate-100 border-slate-300 text-slate-600 hover:text-blue-900'}`}
+                className={`h-9 w-9 flex items-center justify-center rounded-lg border transition-colors shrink-0 mt-0.5 cursor-pointer ${showAttachMenu ? 'bg-blue-50 border-blue-300 text-primary' : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-600 hover:text-primary'}`}
                 title="Đính kèm ảnh / máy ảnh / tệp tin"
               >
                 <span className="material-symbols-outlined text-[20px]">attach_file</span>
@@ -598,7 +589,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                 }}
                 placeholder={isFollower ? "Người theo dõi trao đổi, góp ý hoặc đính kèm tài liệu/ảnh..." : "Nhập nội dung trao đổi, đính kèm ảnh hoặc tệp tin..."}
                 rows={2}
-                className="flex-1 text-xs p-2.5 border border-slate-300 rounded-none focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white text-slate-800 resize-none font-medium"
+                className="flex-1 text-[13px] font-medium p-2.5 border border-slate-200 rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 bg-white text-slate-800 resize-none"
               />
             </div>
           </div>
@@ -620,7 +611,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
               <img
                 src={previewImage}
                 alt="Preview"
-                className="max-w-full max-h-[85vh] object-contain rounded-none shadow-2xl border border-white/20"
+                className="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl border border-white/20"
                 onClick={e => e.stopPropagation()}
               />
             </div>
@@ -634,7 +625,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
               <button 
                 type="button"
                 onClick={onClose} 
-                className="px-4 py-2.5 rounded-none text-xs font-bold border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
+                className="h-9 px-3.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 transition-colors inline-flex items-center justify-center cursor-pointer"
               >
                 Đóng
               </button>
@@ -642,7 +633,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                 type="button"
                 onClick={handleQuestionSubmit}
                 disabled={isSubmitting || (!inputText.trim() && !selectedFile)}
-                className="px-5 py-2.5 rounded-none text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 disabled:opacity-50 shadow-sm hover: transition-all flex items-center gap-1.5 cursor-pointer"
+                className="h-9 px-3.5 rounded-lg text-xs font-semibold text-white bg-orange-600 hover:bg-orange-700 disabled:opacity-50 transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
                 <span className="material-symbols-outlined text-base">send</span>
                 {isSubmitting ? 'Đang gửi...' : 'Gửi thắc mắc'}
@@ -654,7 +645,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                     onAcceptTask(task);
                     onClose();
                   }} 
-                  className="px-5 py-2.5 rounded-none text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm hover: transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="h-9 px-3.5 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-base">check_circle</span>
                   Xác nhận nhận việc
@@ -666,7 +657,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
               <button 
                 type="button"
                 onClick={onClose} 
-                className="px-4 py-2.5 rounded-none text-xs font-bold border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
+                className="h-9 px-3.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 transition-colors inline-flex items-center justify-center cursor-pointer"
               >
                 Đóng
               </button>
@@ -674,7 +665,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                 type="button"
                 onClick={handleReplySubmit}
                 disabled={isSubmitting || (!inputText.trim() && !selectedFile)}
-                className="px-5 py-2.5 rounded-none text-xs font-bold text-white bg-primary hover:bg-primary/90 disabled:opacity-50 shadow-sm hover: transition-all flex items-center gap-1.5 cursor-pointer"
+                className="h-9 px-3.5 rounded-lg text-xs font-semibold text-white bg-primary hover:opacity-95 disabled:opacity-50 transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
                 <span className="material-symbols-outlined text-base">send</span>
                 {isSubmitting ? 'Đang gửi...' : (hasQuestion ? 'Phản hồi & Giao lại việc' : 'Lưu ghi chú')}
@@ -685,7 +676,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
               <button 
                 type="button"
                 onClick={onClose} 
-                className="px-4 py-2.5 rounded-none text-xs font-bold border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
+                className="h-9 px-3.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 transition-colors inline-flex items-center justify-center cursor-pointer"
               >
                 Đóng
               </button>
@@ -694,7 +685,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                   type="button"
                   onClick={handleGenericSubmit}
                   disabled={isSubmitting}
-                  className="px-5 py-2.5 rounded-none text-xs font-bold text-white bg-primary hover:bg-primary/90 disabled:opacity-50 shadow-sm hover: transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="h-9 px-3.5 rounded-lg text-xs font-semibold text-white bg-primary hover:opacity-95 disabled:opacity-50 transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-base">send</span>
                   {isSubmitting ? 'Đang gửi...' : 'Gửi trao đổi'}
@@ -706,7 +697,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                   await onApproveTask(task);
                   onClose();
                 }} 
-                className="px-5 py-2.5 rounded-none text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 shadow-sm hover: transition-all flex items-center gap-1.5 cursor-pointer"
+                className="h-9 px-3.5 rounded-lg text-xs font-semibold text-white bg-purple-600 hover:bg-purple-700 transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
                 Nghiệm thu hoàn thành
               </button>
@@ -719,7 +710,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                     onClose();
                   }}
                   disabled={isSubmitting || (!inputText.trim() && !selectedFile)}
-                  className="px-5 py-2.5 rounded-none text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 shadow-sm hover: transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="h-9 px-3.5 rounded-lg text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                   title="Nhập yêu cầu bổ sung trước khi từ chối nghiệm thu"
                 >
                   {isSubmitting ? 'Đang gửi...' : 'Từ chối nghiệm thu'}
@@ -731,7 +722,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
               <button 
                 type="button"
                 onClick={onClose} 
-                className="px-4 py-2.5 rounded-none text-xs font-bold border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
+                className="h-9 px-3.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 transition-colors inline-flex items-center justify-center cursor-pointer"
               >
                 Đóng
               </button>
@@ -739,7 +730,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                 type="button"
                 onClick={handleGenericSubmit}
                 disabled={isSubmitting || (!inputText.trim() && !selectedFile)}
-                className="px-5 py-2.5 rounded-none text-xs font-bold text-white bg-primary hover:bg-primary/90 disabled:opacity-50 shadow-sm hover: transition-all flex items-center gap-1.5 cursor-pointer"
+                className="h-9 px-3.5 rounded-lg text-xs font-semibold text-white bg-primary hover:opacity-95 disabled:opacity-50 transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
                 <span className="material-symbols-outlined text-base">send</span>
                 {isSubmitting ? 'Đang gửi...' : 'Gửi trao đổi'}
@@ -750,7 +741,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
               <button 
                 type="button"
                 onClick={onClose} 
-                className="px-4 py-2.5 rounded-none text-xs font-bold border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
+                className="h-9 px-3.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 transition-colors inline-flex items-center justify-center cursor-pointer"
               >
                 Đóng
               </button>
@@ -759,7 +750,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                   type="button"
                   onClick={handleQuestionSubmit}
                   disabled={isSubmitting || (!inputText.trim() && !selectedFile)}
-                  className="px-5 py-2.5 rounded-none text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 disabled:opacity-50 shadow-sm hover: transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="h-9 px-3.5 rounded-lg text-xs font-semibold text-white bg-orange-600 hover:bg-orange-700 disabled:opacity-50 transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-base">send</span>
                   {isSubmitting ? 'Đang gửi...' : 'Gửi thắc mắc'}
@@ -769,7 +760,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                   type="button"
                   onClick={handleGenericSubmit}
                   disabled={isSubmitting || (!inputText.trim() && !selectedFile)}
-                  className="px-5 py-2.5 rounded-none text-xs font-bold text-white bg-primary hover:bg-primary/90 disabled:opacity-50 shadow-sm hover: transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="h-9 px-3.5 rounded-lg text-xs font-semibold text-white bg-primary hover:opacity-95 disabled:opacity-50 transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-base">send</span>
                   {isSubmitting ? 'Đang gửi...' : 'Gửi trao đổi'}

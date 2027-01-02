@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Modal } from '../common/Modal';
+import { AlertCircle, Send } from 'lucide-react';
 import { CustomSelect } from '../common/CustomSelect';
 import { StatusTransitionPill } from '../common/EnterpriseModalBlocks';
 import { useUIStore } from '../../services/uiStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
+import { StatusDot, InfoText } from '@/components/common/StatusDot';
 import { PurchaseRequest, PurchaseRequestItem, ProjectMaterialPlan, Engineer } from '../../types';
 import { isHighestLevelPerson, isTechnicalAdminUser, getHighestRankLeader } from '../../utils/taskPermission';
 
@@ -241,23 +243,19 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
               toLabel="Gửi phê duyệt (Submitted)"
               tone="blue"
             />
-            <span
-              className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${
-                priority === 'urgent'
-                  ? 'bg-rose-50 text-rose-700 border-rose-200'
-                  : 'bg-slate-100 text-slate-600 border-slate-200'
-              }`}
-            >
-              Mức độ: {priority === 'urgent' ? 'Khẩn cấp' : 'Bình thường'} · {selectedItems.length} mục
-            </span>
+            <StatusDot
+              status={priority === 'urgent' ? 'Khẩn cấp' : 'Bình thường'}
+              customText={`Mức độ: ${priority === 'urgent' ? 'Khẩn cấp' : 'Bình thường'} · ${selectedItems.length} mục`}
+              tone={priority === 'urgent' ? 'danger' : 'neutral'}
+            />
           </div>
         )}
         {/* Banner thông tin dự án */}
-        <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-none flex items-center justify-between text-xs text-blue-900">
+        <div /* allow-badge-border */ className="p-3 bg-blue-50/70 border border-blue-200 rounded-lg flex items-center justify-between text-xs text-blue-900">
           <div>
             <span className="font-semibold text-slate-500">Dự án: </span>
             <span className="font-bold">{projectName || projectCode}</span>
-            <span className="font-mono text-slate-500 ml-1.5">({projectCode})</span>
+            <span className="font-sans tabular-nums text-slate-500 ml-1.5">({projectCode})</span>
           </div>
           <div>
             <span className="font-semibold text-slate-500">Người lập: </span>
@@ -271,7 +269,7 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
             <label className="block text-xs font-bold text-slate-700">
               Danh sách vật tư đề nghị mua ({selectedItems.length} mục) <span className="text-rose-500">*</span>
             </label>
-            <div className="text-xs font-bold text-[#002060] font-mono tabular-nums">
+            <div className="text-xs font-bold text-[#002060] font-sans tabular-nums">
               Tổng dự kiến:{' '}
               {selectedItems
                 .reduce((sum, item) => {
@@ -284,7 +282,7 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
               đ
             </div>
           </div>
-          <div className="border border-slate-200 rounded-none overflow-x-auto max-h-56 custom-scrollbar">
+          <div className="border border-slate-200 rounded-lg overflow-x-auto max-h-56 custom-scrollbar">
             <table className="w-full text-xs text-left">
               <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                 <tr>
@@ -313,17 +311,17 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
 
                   return (
                     <tr key={item.id} className="hover:bg-slate-50">
-                      <td className="py-2 px-2 text-center font-mono font-bold text-slate-500">{item.stt || idx + 1}</td>
+                      <td className="py-2 px-2 text-center font-sans tabular-nums font-bold text-slate-500">{item.stt || idx + 1}</td>
                       <td className="py-2 px-2 font-medium text-slate-800">
                         <span>{item.jobContent}</span>
                         {isSupplementItem(item) && (
-                          <span className="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold whitespace-nowrap">
+                          <InfoText subtleBg className="ml-1.5 text-amber-700">
                             Mua bổ sung
-                          </span>
+                          </InfoText>
                         )}
                       </td>
                       <td className="py-2 px-2 text-center text-slate-600 font-semibold">{item.unit || '-'}</td>
-                      <td className="py-2 px-2 text-right font-mono font-bold text-slate-600">
+                      <td className="py-2 px-2 text-right font-sans tabular-nums font-bold text-slate-600">
                         {planQty.toLocaleString('vi-VN')}
                       </td>
                       <td className="py-2 px-2 text-right">
@@ -336,10 +334,11 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
                             const val = parseFloat(e.target.value) || 0;
                             setQuantities(prev => ({ ...prev, [item.id]: val }));
                           }}
-                          className={`w-20 px-2 py-1 border rounded text-right font-mono font-bold outline-none transition-all ${
+                          className={`w-20 px-2 py-1 border rounded text-right font-sans tabular-nums font-bold outline-none transition-all ${
                             diff > 0 
                               ? 'border-amber-400 bg-amber-50/50 text-amber-900 focus:ring-1 focus:ring-amber-500' 
                               : diff < 0 
+                                // allow-badge-border
                                 ? 'border-sky-300 bg-sky-50/40 text-sky-900 focus:ring-1 focus:ring-sky-500' 
                                 : 'border-slate-300 bg-white text-slate-800 focus:ring-1 focus:ring-primary'
                           }`}
@@ -355,40 +354,40 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
                           onChange={(e) => {
                             setUnitPrices(prev => ({ ...prev, [item.id]: e.target.value }));
                           }}
-                          className="w-28 px-2 py-1 border border-slate-300 bg-white rounded text-right font-mono font-semibold text-slate-800 focus:ring-1 focus:ring-primary outline-none"
+                          className="w-28 px-2 py-1 border border-slate-300 bg-white rounded text-right font-sans tabular-nums font-semibold text-slate-800 focus:ring-1 focus:ring-primary outline-none"
                         />
                       </td>
                       <td className="py-2 px-2 text-center">
-                        <select
+                        <CustomSelect
                           value={vatNum}
                           onChange={(e) => {
                             const val = Number(e.target.value) || 0;
                             setVatRates(prev => ({ ...prev, [item.id]: val }));
                           }}
-                          className="w-16 px-1 py-1 border border-slate-300 bg-white rounded text-center font-mono text-xs text-slate-700 outline-none focus:ring-1 focus:ring-primary"
+                          className="w-16 h-8 mx-auto px-1.5 rounded-lg border border-slate-200 bg-white text-center font-sans tabular-nums text-xs font-medium text-slate-800"
                         >
                           {vatChoices.map(v => (
                             <option key={v} value={v}>{v}%</option>
                           ))}
-                        </select>
+                        </CustomSelect>
                       </td>
-                      <td className="py-2 px-2 text-right font-mono font-bold text-[#002060] whitespace-nowrap">
+                      <td className="py-2 px-2 text-right font-sans tabular-nums font-bold text-[#002060] whitespace-nowrap">
                         {lineTotal > 0 ? `${lineTotal.toLocaleString('vi-VN')} đ` : '-'}
                       </td>
                       <td className="py-2 px-2 text-center">
                         {diff === 0 ? (
-                          <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-500">
+                          <span className="inline-block px-1.5 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-500">
                             Chuẩn KH
                           </span>
                         ) : diff > 0 ? (
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800" title={`Vượt ${diff.toLocaleString('vi-VN')} so với kế hoạch (${diffPercent}%)`}>
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800" title={`Vượt ${diff.toLocaleString('vi-VN')} so với kế hoạch (${diffPercent}%)`}>
                             <span>▲ +{diff.toLocaleString('vi-VN')}</span>
-                            <span className="text-[9px] opacity-80">(+{diffPercent}%)</span>
+                            <span className="text-[11px] opacity-80">(+{diffPercent}%)</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800" title={`Thấp hơn ${Math.abs(diff).toLocaleString('vi-VN')} so với kế hoạch (${diffPercent}%)`}>
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-bold bg-sky-100 text-sky-800" title={`Thấp hơn ${Math.abs(diff).toLocaleString('vi-VN')} so với kế hoạch (${diffPercent}%)`}>
                             <span>▼ {diff.toLocaleString('vi-VN')}</span>
-                            <span className="text-[9px] opacity-80">({diffPercent}%)</span>
+                            <span className="text-[11px] opacity-80">({diffPercent}%)</span>
                           </span>
                         )}
                       </td>
@@ -417,7 +416,7 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
                 if (formError) setFormError(null);
               }}
               searchable={true}
-              className="w-full border border-slate-300 rounded-none p-2 text-xs bg-white"
+              className="w-full h-9 border border-slate-200 rounded-lg px-3 text-[13px] font-medium bg-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
             >
               <option value="">-- Chọn Người kiểm tra --</option>
               {checkerOptions.map(eng => {
@@ -443,7 +442,7 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
                 if (formError) setFormError(null);
               }}
               searchable={true}
-              className="w-full border border-slate-300 rounded-none p-2 text-xs bg-white"
+              className="w-full h-9 border border-slate-200 rounded-lg px-3 text-[13px] font-medium bg-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
             >
               <option value="">-- Chọn Lãnh đạo phê duyệt --</option>
               {reviewerOptions.map(eng => (
@@ -466,7 +465,7 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
               required
               value={neededDate}
               onChange={e => setNeededDate(e.target.value)}
-              className="w-full border border-slate-300 rounded-none p-2 text-xs focus:ring-1 focus:ring-primary outline-none"
+              className="w-full h-9 border border-slate-200 rounded-lg px-3 text-[13px] font-medium focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
             />
           </div>
 
@@ -477,7 +476,7 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
             <CustomSelect
               value={priority}
               onChange={e => setPriority(e.target.value as any)}
-              className="w-full border border-slate-300 rounded-none p-2 text-xs bg-white"
+              className="w-full h-9 border border-slate-200 rounded-lg px-3 text-[13px] font-medium bg-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
             >
               <option value="normal">Bình thường (Tiêu chuẩn)</option>
               <option value="urgent">Khẩn cấp / Tiến độ gấp</option>
@@ -496,7 +495,7 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
             value={reason}
             onChange={e => setReason(e.target.value)}
             placeholder="Nêu rõ lý do mua hàng, phục vụ giai đoạn nào của công trình..."
-            className="w-full border border-slate-300 rounded-none p-2 text-xs focus:ring-1 focus:ring-primary outline-none resize-none"
+            className="w-full border border-slate-200 rounded-lg p-2.5 text-[13px] font-medium focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 resize-none"
           />
         </div>
 
@@ -508,13 +507,13 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
             value={note}
             onChange={e => setNote(e.target.value)}
             placeholder="Yêu cầu kỹ thuật đặc biệt, hãng đề xuất, nhà cung cấp gợi ý..."
-            className="w-full border border-slate-300 rounded-none p-2 text-xs focus:ring-1 focus:ring-primary outline-none"
+            className="w-full h-9 border border-slate-200 rounded-lg px-3 text-[13px] font-medium bg-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
           />
         </div>
 
         {formError && (
-          <div className="px-3 py-2 rounded-none border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 flex items-center gap-1.5">
-            <span className="material-symbols-outlined text-[16px]">error</span>
+          <div /* allow-badge-border */ className="px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 flex items-center gap-1.5">
+            <AlertCircle size={15} strokeWidth={2} className="shrink-0" />
             <span>{formError}</span>
           </div>
         )}
@@ -524,19 +523,19 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 border border-slate-200 rounded-none text-xs font-bold text-slate-600 hover:bg-slate-50 transition-colors"
+            className="h-9 px-3.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
           >
             Hủy
           </button>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="px-5 py-2 bg-primary hover:bg-blue-800 text-white rounded-none text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="h-9 px-3.5 bg-primary hover:opacity-95 text-white rounded-lg text-xs font-semibold transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
           >
             {isSubmitting ? (
-              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+              <span /* allow-badge-border */ className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
             ) : (
-              <span className="material-symbols-outlined text-base">send</span>
+              <Send size={15} strokeWidth={1.85} />
             )}
             <span>Gửi Yêu Cầu Mua Hàng</span>
           </button>

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { StatusDot } from '@/components/common/StatusDot';
 import { useParams } from 'react-router-dom';
 import {
   ResponsiveContainer,
@@ -677,7 +678,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
               ].filter(Boolean).length;
               return (
                 <>
-                  <button
+                  <button /* allow-badge-border */
                     type="button"
                     onClick={() => setShowFilterPopover((prev) => !prev)}
                     className={`h-[32px] px-2.5 rounded-none text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors border ${
@@ -689,7 +690,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
                     <span className="material-symbols-outlined text-[16px]">tune</span>
                     <span>Lọc</span>
                     {activeCount > 0 && (
-                      <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                      <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[11px] font-bold">
                         {activeCount}
                       </span>
                     )}
@@ -720,10 +721,11 @@ export const ProjectWorkPlanTab: React.FC = () => {
                       <div>
                         <label className="block text-[11px] font-bold text-slate-500 mb-1">Nhân sự phụ trách</label>
                         <CustomSelect
+                          variant="toolbar"
                           value={assigneeFilter}
                           onChange={(e) => setAssigneeFilter(e.target.value)}
                           searchable={true}
-                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                          className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                         >
                           <option value="all">Tất cả nhân sự</option>
                           {projectEngineers.map((eng) => (
@@ -737,9 +739,10 @@ export const ProjectWorkPlanTab: React.FC = () => {
                       <div>
                         <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
                         <CustomSelect
+                          variant="toolbar"
                           value={statusFilter}
                           onChange={(e) => setStatusFilter(e.target.value as any)}
-                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                          className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                         >
                           <option value="all">Tất cả trạng thái</option>
                           <option value="in_progress">Đang làm</option>
@@ -816,7 +819,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
 
           {/* View Mode Toggle + Chart Icon */}
           <div className="flex items-center gap-1 shrink-0">
-            <div className="inline-flex rounded-md border border-slate-200 bg-slate-100 p-0.5 text-[10.5px] font-bold h-[28px] items-center">
+            <div className="inline-flex rounded-md border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-bold h-[28px] items-center">
               <button
                 type="button"
                 onClick={() => setViewMode('month')}
@@ -846,7 +849,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
               </button>
             </div>
 
-            <button
+            <button /* allow-badge-border */
               type="button"
               onClick={() => setShowChart(!showChart)}
               className={`w-6 h-[28px] flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
@@ -901,7 +904,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
                     <span className="material-symbols-outlined text-[16px]">tune</span>
                     <span>Lọc</span>
                     {activeCount > 0 && (
-                      <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                      <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[11px] font-bold">
                         {activeCount}
                       </span>
                     )}
@@ -932,10 +935,11 @@ export const ProjectWorkPlanTab: React.FC = () => {
                       <div>
                         <label className="block text-[11px] font-bold text-slate-500 mb-1">Nhân sự phụ trách</label>
                         <CustomSelect
+                          variant="toolbar"
                           value={assigneeFilter}
                           onChange={(e) => setAssigneeFilter(e.target.value)}
                           searchable={true}
-                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                          className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                         >
                           <option value="all">Tất cả nhân sự</option>
                           {projectEngineers.map((eng) => (
@@ -949,9 +953,10 @@ export const ProjectWorkPlanTab: React.FC = () => {
                       <div>
                         <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
                         <CustomSelect
+                          variant="toolbar"
                           value={statusFilter}
                           onChange={(e) => setStatusFilter(e.target.value as any)}
-                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                          className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                         >
                           <option value="all">Tất cả trạng thái</option>
                           <option value="in_progress">Đang làm</option>
@@ -1017,7 +1022,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
           )}
 
           {/* Nút bật/tắt biểu đồ */}
-          <button
+          <button /* allow-badge-border */
             type="button"
             onClick={() => setShowChart(!showChart)}
             className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors cursor-pointer h-[30px] ${
@@ -1103,7 +1108,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
 
           {/* Mini Calendar Grid (Month or Week) */}
           <div className="bg-white rounded-none border border-slate-200 p-1.5 shadow-2xs">
-            <div className="grid grid-cols-7 text-center font-bold text-[10.5px] py-1 border-b border-slate-100 text-slate-500">
+            <div className="grid grid-cols-7 text-center font-bold text-[11px] py-1 border-b border-slate-100 text-slate-500">
               <div>T2</div>
               <div>T3</div>
               <div>T4</div>
@@ -1134,7 +1139,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
                           : 'hover:bg-slate-100 text-slate-700 font-medium'
                       }`}
                     >
-                      <span className="text-[10px] opacity-75">{col.displayDate.split('/')[0]}</span>
+                      <span className="text-[11px] opacity-75">{col.displayDate.split('/')[0]}</span>
                       {col.tasks.length > 0 && (
                         <div className="flex items-center gap-0.5 mt-0.5">
                           {hasOverdue && <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />}
@@ -1281,33 +1286,36 @@ export const ProjectWorkPlanTab: React.FC = () => {
                               </button>
                               <div className="min-w-0 flex-1">
                                 {task.stt && (
-                                  <span className="font-mono text-[10.5px] font-bold text-slate-500 block mb-0.5">
+                                  <span className="font-sans tabular-nums text-[11px] font-bold text-slate-500 block mb-0.5">
                                     #{task.stt}
                                   </span>
                                 )}
-                                <h4 className={`text-[13.5px] font-bold text-slate-900 leading-snug ${task.isDone ? 'line-through text-slate-500' : ''}`}>
+                                <h4 className={`text-sm font-bold text-slate-900 leading-snug ${task.isDone ? 'line-through text-slate-500' : ''}`}>
                                   {task.name}
                                 </h4>
                               </div>
                             </div>
 
-                            <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
-                              task.isDone
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                : task.isOverdue
-                                ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                : task.isToday
-                                ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                : 'bg-blue-50 text-[#002060] border-blue-200'
-                            }`}>
-                              {task.isDone
-                                ? 'Hoàn thành'
-                                : task.isOverdue
-                                ? 'Quá hạn'
-                                : task.isToday
-                                ? 'Đến hạn hôm nay'
-                                : task.status || 'Chờ làm'}
-                            </span>
+                            <StatusDot
+                              status={
+                                task.isDone
+                                  ? 'Hoàn thành'
+                                  : task.isOverdue
+                                  ? 'Quá hạn'
+                                  : task.isToday
+                                  ? 'Đến hạn hôm nay'
+                                  : task.status || 'Chờ làm'
+                              }
+                              tone={
+                                task.isDone
+                                  ? 'success'
+                                  : task.isOverdue
+                                  ? 'danger'
+                                  : task.isToday
+                                  ? 'warning'
+                                  : 'info'
+                              }
+                            />
                           </div>
 
                           {/* Row 2: Metadata (Assignee, Due Date, Progress %) */}
@@ -1325,7 +1333,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
                             )}
 
                             {task.progress !== undefined && (
-                              <span className="inline-flex items-center gap-1 shrink-0 font-bold text-primary font-mono ml-auto">
+                              <span className="inline-flex items-center gap-1 shrink-0 font-bold text-primary font-sans tabular-nums ml-auto">
                                 <span>Tiến độ: {displayProgress}%</span>
                               </span>
                             )}
@@ -1416,7 +1424,8 @@ export const ProjectWorkPlanTab: React.FC = () => {
                               e.stopPropagation();
                               setSelectedTaskDetail(task);
                             }}
-                            className={`p-1 rounded text-[10.5px] border transition-all cursor-pointer flex items-center justify-between gap-1 shadow-2xs ${
+                            // allow-badge-border
+                            className={`p-1 rounded text-[11px] border transition-all cursor-pointer flex items-center justify-between gap-1 shadow-2xs ${
                               task.isDone
                                 ? 'bg-emerald-50 text-emerald-800 border-emerald-200 line-through opacity-75'
                                 : task.isOverdue
@@ -1445,7 +1454,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
                       })}
 
                       {cell.tasks.length > 3 && (
-                        <div className="text-[10px] text-primary font-bold text-center py-0.5 bg-blue-50/80 rounded">
+                        <div className="text-[11px] text-primary font-bold text-center py-0.5 bg-blue-50/80 rounded">
                           + {cell.tasks.length - 3} việc khác
                         </div>
                       )}
@@ -1491,6 +1500,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
                         <div
                           key={task.id}
                           onClick={() => setSelectedTaskDetail(task)}
+                          // allow-badge-border
                           className={`p-2 rounded-md border transition-all cursor-pointer shadow-2xs flex flex-col gap-1 ${
                             task.isDone
                               ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
@@ -1513,7 +1523,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
                               {task.isDone ? 'check_circle' : 'radio_button_unchecked'}
                             </span>
                           </div>
-                          <div className="flex items-center justify-between text-[10px] text-slate-500 pt-1 border-t border-slate-100">
+                          <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
                             <span className="truncate">{formatCleanAssignee(task.assignedEngineerName)}</span>
                             <span className={`font-bold ${task.isOverdue ? 'text-rose-600' : 'text-slate-600'}`}>
                               {formatDateVN(task.dueYMD)}
@@ -1534,13 +1544,13 @@ export const ProjectWorkPlanTab: React.FC = () => {
           <table className="w-full text-left border-collapse text-[11px] min-w-[750px]">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider sticky top-0 z-10 select-none">
               <tr>
-                <th className="py-2 px-3 w-12 text-center">STT</th>
+                <th className="py-2 px-2 w-10 text-center">STT</th>
                 <th className="py-2 px-3">Tên kế hoạch / Công việc</th>
-                <th className="py-2 px-3 w-40">Người phụ trách</th>
-                <th className="py-2 px-3 w-28">Bắt đầu</th>
-                <th className="py-2 px-3 w-28">Hạn hoàn thành</th>
-                <th className="py-2 px-3 w-24 text-center">Ưu tiên</th>
-                <th className="py-2 px-3 w-28 text-center">Trạng thái</th>
+                <th className="py-2 px-2.5 w-36">Người phụ trách</th>
+                <th className="py-2 px-2.5 w-24">Bắt đầu</th>
+                <th className="py-2 px-2.5 w-24">Hạn hoàn thành</th>
+                <th className="py-2 px-2 w-20 text-center">Ưu tiên</th>
+                <th className="py-2 px-2.5 w-24 text-center">Trạng thái</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -1562,22 +1572,22 @@ export const ProjectWorkPlanTab: React.FC = () => {
                       className="hover:bg-blue-50/40 transition-colors cursor-pointer"
                     >
                       {/* STT */}
-                      <td className="py-2 px-3 text-center text-slate-500 font-mono text-[10.5px]">
+                      <td className="py-1.5 px-2 text-center text-slate-500 font-sans tabular-nums text-[11px]">
                         {index + 1}
                       </td>
 
                       {/* Tên công việc */}
-                      <td className="py-2 px-3">
-                        <div className="font-semibold text-slate-800 leading-snug">{task.name}</div>
+                      <td className="py-1.5 px-3">
+                        <div className="font-semibold text-slate-800 leading-tight">{task.name}</div>
                         {getCleanWorkPlanNote(task.notes) && (
-                          <div className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">{getCleanWorkPlanNote(task.notes)}</div>
+                          <div className="text-[11px] text-slate-500 leading-tight line-clamp-1">{getCleanWorkPlanNote(task.notes)}</div>
                         )}
                       </td>
 
                       {/* Người phụ trách */}
-                      <td className="py-2 px-3 text-slate-700 whitespace-nowrap">
+                      <td className="py-1.5 px-2.5 text-slate-700 whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
-                          <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-600 font-bold text-[9px] flex items-center justify-center shrink-0">
+                          <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-600 font-bold text-[11px] flex items-center justify-center shrink-0">
                             {formatCleanAssignee(task.assignedEngineerName).charAt(0).toUpperCase()}
                           </span>
                           <span className="truncate">{formatCleanAssignee(task.assignedEngineerName)}</span>
@@ -1585,45 +1595,31 @@ export const ProjectWorkPlanTab: React.FC = () => {
                       </td>
 
                       {/* Ngày bắt đầu */}
-                      <td className="py-2 px-3 text-slate-500 whitespace-nowrap font-mono text-[10.5px]">
+                      <td className="py-1.5 px-2.5 text-slate-500 whitespace-nowrap font-sans tabular-nums text-[11px]">
                         {displayStartDate}
                       </td>
 
                       {/* Hạn hoàn thành */}
-                      <td className="py-2 px-3 whitespace-nowrap font-mono text-[10.5px]">
+                      <td className="py-1.5 px-2.5 whitespace-nowrap font-sans tabular-nums text-[11px]">
                         <span className={task.isOverdue ? 'text-rose-600 font-bold' : 'text-slate-600'}>
                           {displayDueDate}
                         </span>
                       </td>
 
                       {/* Mức ưu tiên */}
-                      <td className="py-2 px-3 text-center whitespace-nowrap">
-                        <span
-                          className={`text-[9.5px] font-bold px-1.5 py-0.5 rounded-sm border ${
-                            task.priority === 'High'
-                              ? 'bg-rose-50 text-rose-700 border-rose-200'
-                              : task.priority === 'Medium'
-                              ? 'bg-amber-50 text-amber-700 border-amber-200'
-                              : 'bg-slate-50 text-slate-600 border-slate-200'
-                          }`}
-                        >
-                          {task.priority === 'High' ? 'Cao' : task.priority === 'Medium' ? 'Thường' : 'Thấp'}
-                        </span>
+                      <td className="py-1.5 px-2 text-center whitespace-nowrap">
+                        <StatusDot
+                          status={task.priority === 'High' ? 'Cao' : task.priority === 'Medium' ? 'Thường' : 'Thấp'}
+                          tone={task.priority === 'High' ? 'danger' : task.priority === 'Medium' ? 'warning' : 'neutral'}
+                        />
                       </td>
 
                       {/* Trạng thái */}
-                      <td className="py-2 px-3 text-center whitespace-nowrap">
-                        <span
-                          className={`text-[9.5px] font-bold px-2 py-0.5 rounded-sm border ${
-                            task.isDone
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : task.isOverdue
-                              ? 'bg-rose-50 text-rose-700 border-rose-200'
-                              : 'bg-blue-50 text-blue-700 border-blue-200'
-                          }`}
-                        >
-                          {task.isDone ? 'Hoàn thành' : task.isOverdue ? 'Quá hạn' : task.status || 'Đang làm'}
-                        </span>
+                      <td className="py-1.5 px-2.5 text-center whitespace-nowrap">
+                        <StatusDot
+                          status={task.isDone ? 'Hoàn thành' : task.isOverdue ? 'Quá hạn' : task.status || 'Đang làm'}
+                          tone={task.isDone ? 'success' : task.isOverdue ? 'danger' : 'info'}
+                        />
                       </td>
                     </tr>
                   );
@@ -1645,48 +1641,43 @@ export const ProjectWorkPlanTab: React.FC = () => {
           <div className="space-y-3 py-1">
             <div className="bg-slate-50 p-2.5 rounded-md border border-slate-200">
               <div className="flex items-center justify-between gap-2 mb-1">
-                <span className="text-[11px] font-mono text-primary font-bold">
+                <span className="text-[11px] font-sans tabular-nums text-primary font-bold">
                   {selectedTaskDetail.code && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(selectedTaskDetail.code).trim())
                     ? selectedTaskDetail.code
                     : selectedTaskDetail.stt
                     ? `#${selectedTaskDetail.stt}`
                     : 'TASK'}
                 </span>
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-sm border ${
-                    selectedTaskDetail.isDone
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : 'bg-blue-50 text-blue-700 border-blue-200'
-                  }`}
-                >
-                  {selectedTaskDetail.isDone ? 'Đã hoàn thành' : selectedTaskDetail.status || 'Đang làm'}
-                </span>
+                <StatusDot
+                  status={selectedTaskDetail.isDone ? 'Đã hoàn thành' : selectedTaskDetail.status || 'Đang làm'}
+                  tone={selectedTaskDetail.isDone ? 'success' : 'info'}
+                />
               </div>
               <h3 className="text-sm font-bold text-slate-900 leading-snug">{selectedTaskDetail.name}</h3>
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="p-2 bg-white border border-slate-200 rounded-md">
-                <span className="text-[10px] text-slate-500 font-bold block">Người phụ trách</span>
+                <span className="text-[11px] text-slate-500 font-bold block">Người phụ trách</span>
                 <span className="font-semibold text-slate-800">{formatCleanAssignee(selectedTaskDetail.assignedEngineerName)}</span>
               </div>
               <div className="p-2 bg-white border border-slate-200 rounded-md">
-                <span className="text-[10px] text-slate-500 font-bold block">Mức độ ưu tiên</span>
+                <span className="text-[11px] text-slate-500 font-bold block">Mức độ ưu tiên</span>
                 <span className="font-semibold text-slate-800">{selectedTaskDetail.priority || 'Bình thường'}</span>
               </div>
               <div className="p-2 bg-white border border-slate-200 rounded-md">
-                <span className="text-[10px] text-slate-500 font-bold block">Ngày bắt đầu</span>
-                <span className="font-mono text-slate-700">{formatDateVN(selectedTaskDetail.startDate)}</span>
+                <span className="text-[11px] text-slate-500 font-bold block">Ngày bắt đầu</span>
+                <span className="font-sans tabular-nums text-slate-700">{formatDateVN(selectedTaskDetail.startDate)}</span>
               </div>
               <div className="p-2 bg-white border border-slate-200 rounded-md">
-                <span className="text-[10px] text-slate-500 font-bold block">Hạn hoàn thành</span>
-                <span className="font-mono text-slate-700 font-bold">{formatDateVN(selectedTaskDetail.dueDate)}</span>
+                <span className="text-[11px] text-slate-500 font-bold block">Hạn hoàn thành</span>
+                <span className="font-sans tabular-nums text-slate-700 font-bold">{formatDateVN(selectedTaskDetail.dueDate)}</span>
               </div>
             </div>
 
             {getCleanWorkPlanNote(selectedTaskDetail.notes) && (
               <div className="p-2 bg-white border border-slate-200 rounded-md text-xs">
-                <span className="text-[10px] text-slate-500 font-bold block mb-0.5">Ghi chú</span>
+                <span className="text-[11px] text-slate-500 font-bold block mb-0.5">Ghi chú</span>
                 <p className="text-slate-700 whitespace-pre-line">{getCleanWorkPlanNote(selectedTaskDetail.notes)}</p>
               </div>
             )}
@@ -1696,6 +1687,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
                 type="button"
                 onClick={() => handleToggleTaskDone(selectedTaskDetail)}
                 className={`px-3 py-1.5 rounded-md text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  // allow-badge-border
                   selectedTaskDetail.isDone
                     ? 'bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100'
                     : 'bg-emerald-600 text-white hover:bg-emerald-700'
@@ -1733,7 +1725,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
               <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 border border-slate-200 rounded-md text-xs font-semibold text-slate-800">
                 <span className="material-symbols-outlined text-sm text-primary">lock</span>
                 <span className="font-bold text-primary">{projectName}</span>
-                <span className="text-slate-500 font-mono text-[11px]">({projectCode})</span>
+                <span className="text-slate-500 font-sans tabular-nums text-[11px]">({projectCode})</span>
               </div>
             </div>
 
@@ -1790,7 +1782,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
                           className="rounded border-slate-300 text-primary focus:ring-primary"
                         />
                         <span className="truncate">{eng.name}</span>
-                        <span className="text-[10px] text-slate-500 ml-auto shrink-0">{eng.role || 'Kỹ sư'}</span>
+                        <span className="text-[11px] text-slate-500 ml-auto shrink-0">{eng.role || 'Kỹ sư'}</span>
                       </label>
                     );
                   })

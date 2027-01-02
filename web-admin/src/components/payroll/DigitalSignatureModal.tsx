@@ -230,14 +230,14 @@ export const DigitalSignatureModal: React.FC<DigitalSignatureModalProps> = ({
               toLabel="Xác thực chữ ký"
               tone="emerald"
             />
-            <span className="text-[11px] font-mono text-slate-500 inline-flex items-center gap-1">
+            <span className="text-[11px] font-sans tabular-nums text-slate-500 inline-flex items-center gap-1">
               <span className="material-symbols-outlined text-[13px] text-emerald-600">verified_user</span>
               {payrollItem.userName} · SHA-256
             </span>
           </div>
         )}
         {/* Tóm tắt thông tin tháng ký */}
-        <div className="bg-slate-50 border border-slate-200 rounded-none p-3">
+        <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
           <div className="flex items-center justify-between border-b border-slate-200 pb-2 mb-2">
             <div>
               <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Kỳ thanh toán:</span>
@@ -260,7 +260,7 @@ export const DigitalSignatureModal: React.FC<DigitalSignatureModalProps> = ({
             </div>
             <div className="bg-white p-2.5 rounded border border-slate-200">
               <span className="text-slate-500 block text-[11px]">Thực lĩnh (Net):</span>
-              <span className="font-bold text-slate-900 text-sm font-mono">
+              <span className="font-bold text-slate-900 text-sm font-sans tabular-nums">
                 {formatVND(payrollItem.netSalary)}
               </span>
             </div>
@@ -299,7 +299,7 @@ export const DigitalSignatureModal: React.FC<DigitalSignatureModalProps> = ({
 
           {signMode === 'draw' ? (
             <div className="space-y-1.5">
-              <div className="relative border-2 border-dashed border-slate-300 rounded-none overflow-hidden bg-slate-50/60 touch-none">
+              <div className="relative border-2 border-dashed border-slate-300 rounded-lg overflow-hidden bg-slate-50/60 touch-none">
                 <canvas
                   ref={canvasRef}
                   onMouseDown={startDrawing}
@@ -341,14 +341,14 @@ export const DigitalSignatureModal: React.FC<DigitalSignatureModalProps> = ({
               </div>
             </div>
           ) : (
-            <div className="border border-slate-200 rounded-none p-4 bg-slate-50 flex flex-col items-center justify-center min-h-[176px] text-center">
+            <div className="border border-slate-200 rounded-lg p-4 bg-slate-50 flex flex-col items-center justify-center min-h-[176px] text-center">
               <div className="text-2xl font-bold italic text-blue-900 font-serif tracking-wide border-b-2 border-dotted border-blue-900 pb-2 px-6">
                 {payrollItem.userName}
               </div>
               <div className="text-[11px] text-slate-500 mt-2 font-medium">
                 Xác thực số hóa tài khoản: <span className="font-bold text-slate-700">{payrollItem.userCode || payrollItem.userId}</span>
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">
+              <div className="text-[11px] text-slate-500 mt-0.5">
                 Thời gian: {new Date().toLocaleString('vi-VN')}
               </div>
             </div>
@@ -385,7 +385,7 @@ export const DigitalSignatureModal: React.FC<DigitalSignatureModalProps> = ({
             className="flex items-center gap-1.5 px-5 py-2 bg-primary hover:bg-blue-800 disabled:opacity-50 text-white font-bold rounded-md text-xs shadow-xs transition cursor-pointer"
           >
             {isSubmitting ? (
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+              <span /* allow-badge-border */ className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
             ) : (
               <span className="material-symbols-outlined text-[16px]">verified</span>
             )}

@@ -3,6 +3,8 @@ import { printCurrentView } from '../../utils/nativeFileUtils';
 import { openExternalUrl } from '../../utils/nativeFileUtils';
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useLocation } from 'react-router-dom';
+import { StatusDot, InfoText } from '@/components/common/StatusDot';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { pushToUsers } from '../../services/notificationDispatchService';
 import { ProjectMaterialPlan, ProjectPurchasing, getStatusColorStyle, getTextColorStyle, PURCHASE_STATUS_OPTIONS, CONSTRUCTION_STATUS_OPTIONS } from '../../types';
@@ -272,32 +274,32 @@ const MultiDocSelect = ({ plan, onBadgeClick, onFileClick, disabled }: { plan: a
       >
         {plan.docCo && (
           <div className="flex flex-col items-center gap-1">
-            <button type="button" onClick={(e) => { e.stopPropagation(); onBadgeClick(plan, 'CO'); }} className="px-1.5 py-0.5 text-[10px] font-bold rounded border bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-200 cursor-pointer transition">CO</button>
+            <button type="button" onClick={(e) => { e.stopPropagation(); onBadgeClick(plan, 'CO'); }} className="px-1.5 py-0.5 text-[11px] font-bold rounded border bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-200 cursor-pointer transition">CO</button>
             {renderAutoFilesByType(plan, 'CO', onFileClick)}
           </div>
         )}
         {plan.docCq && (
           <div className="flex flex-col items-center gap-1">
-            <button type="button" onClick={(e) => { e.stopPropagation(); onBadgeClick(plan, 'CQ'); }} className="px-1.5 py-0.5 text-[10px] font-bold rounded border bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-200 cursor-pointer transition">CQ</button>
+            <button type="button" onClick={(e) => { e.stopPropagation(); onBadgeClick(plan, 'CQ'); }} className="px-1.5 py-0.5 text-[11px] font-bold rounded border bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-200 cursor-pointer transition">CQ</button>
             {renderAutoFilesByType(plan, 'CQ', onFileClick)}
           </div>
         )}
         {plan.docFireInspection && (
           <div className="flex flex-col items-center gap-1">
-            <button type="button" onClick={(e) => { e.stopPropagation(); onBadgeClick(plan, 'PCCC'); }} className="px-1.5 py-0.5 text-[10px] font-bold rounded border bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-200 cursor-pointer transition">PCCC</button>
+            <button type="button" onClick={(e) => { e.stopPropagation(); onBadgeClick(plan, 'PCCC'); }} className="px-1.5 py-0.5 text-[11px] font-bold rounded border bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-200 cursor-pointer transition">PCCC</button>
             {renderAutoFilesByType(plan, 'PCCC', onFileClick)}
           </div>
         )}
         {hasDocFiles(plan, 'STAMP') && (
           <div className="flex flex-col items-center gap-1">
-            <button type="button" onClick={(e) => { e.stopPropagation(); onBadgeClick(plan, 'STAMP'); }} className="px-1.5 py-0.5 text-[10px] font-bold rounded border bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-200 cursor-pointer transition">TKD</button>
+            <button type="button" onClick={(e) => { e.stopPropagation(); onBadgeClick(plan, 'STAMP'); }} className="px-1.5 py-0.5 text-[11px] font-bold rounded border bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-200 cursor-pointer transition">TKD</button>
             {renderAutoFilesByType(plan, 'STAMP', onFileClick)}
           </div>
         )}
         
         {getCustomDocs(plan).map(customType => (
           <div key={customType} className="flex flex-col items-center gap-1">
-            <button type="button" onClick={(e) => { e.stopPropagation(); onBadgeClick(plan, customType); }} className="px-1.5 py-0.5 text-[10px] font-bold rounded border bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-200 cursor-pointer transition max-w-[60px] truncate" title={customType}>{customType}</button>
+            <button type="button" onClick={(e) => { e.stopPropagation(); onBadgeClick(plan, customType); }} className="px-1.5 py-0.5 text-[11px] font-bold rounded border bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-200 cursor-pointer transition max-w-[60px] truncate" title={customType}>{customType}</button>
             {renderAutoFilesByType(plan, customType, onFileClick)}
           </div>
         ))}
@@ -413,8 +415,9 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
             } else if (fresh.status === 'ORDERED') {
               nextOrderedStatus = 'Đã đặt hàng';
             }
-            if (!nextOrderedStatus || !item.materialPlanId) continue;
-            onUpdateMaterial(item.materialPlanId, { orderedStatus: nextOrderedStatus });
+            const targetMatId = item.materialPlanId || item.id;
+            if (!nextOrderedStatus || !targetMatId) continue;
+            await onUpdateMaterial(targetMatId, { orderedStatus: nextOrderedStatus });
           }
           if (fresh.status === 'RECEIVED' || fresh.status === 'COMPLETED' || fresh.status === 'PARTIAL_RECEIVED') {
             useRealtimeStore.getState().fetchMaterials(fresh.projectCode);
@@ -441,6 +444,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       });
     } catch {}
   };
+  const location = useLocation();
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(() =>
     typeof document !== 'undefined' ? document.getElementById('project-header-actions') : null
   );
@@ -489,12 +493,27 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
   const purchasingMatchMap = useMemo(() => {
     const map = new Map<string, ProjectPurchasing>();
     const norm = (s?: string) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const scorePurchasing = (p: ProjectPurchasing) =>
+      (Number(p.costPaidAmount || 0) > 0 ? 100 : 0) +
+      (Number(p.totalAmount || 0) > 0 ? 50 : 0) +
+      (Number(p.unitPrice || 0) > 0 ? 25 : 0) +
+      (p.supplier ? 10 : 0) +
+      (p.costPaymentDate ? 10 : 0) +
+      (p.costPayerName ? 5 : 0);
+
+    const setIfBetter = (key: string, candidate: ProjectPurchasing) => {
+      if (!key) return;
+      const existing = map.get(key);
+      if (!existing || scorePurchasing(candidate) > scorePurchasing(existing)) {
+        map.set(key, candidate);
+      }
+    };
 
     purchasingData.forEach(p => {
-      if (p.id) map.set(p.id, p);
-      if (p.materialPlanId) map.set(p.materialPlanId, p);
+      if (p.id) setIfBetter(p.id, p);
+      if (p.materialPlanId) setIfBetter(p.materialPlanId, p);
       const sttKey = `${norm(p.stt)}|${norm(p.content)}`;
-      if (!map.has(sttKey)) map.set(sttKey, p);
+      setIfBetter(sttKey, p);
     });
     return map;
   }, [purchasingData]);
@@ -504,6 +523,63 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
     const norm = (s?: string) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
     const sttKey = `${norm(plan.stt)}|${norm(plan.jobContent || (plan as any).name)}`;
     return purchasingMatchMap.get(sttKey);
+  };
+
+  // Lookup map đồng bộ STT & Tên công việc từ tab Tiến độ (tasks) làm nguồn chuẩn
+  const linkedTaskByPlanId = useMemo(() => {
+    const map = new Map<string, any>();
+    const norm = (s?: string) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const normStt = (s?: string) => norm(s).replace(/\.+$/, '');
+    const projTasks = (tasks || []).filter((t: any) => {
+      if (!selectedProject) return true;
+      const sel = norm(selectedProject);
+      return norm(t.projectCode) === sel || norm((t as any).projectId) === sel;
+    });
+    if (projTasks.length === 0) return map;
+
+    const byId = new Map<string, any>();
+    const bySttAndName = new Map<string, any>();
+    const byStt = new Map<string, any>();
+    const sttCount = new Map<string, number>();
+
+    projTasks.forEach((t: any) => {
+      if (t.id) byId.set(t.id, t);
+      const ns = normStt(t.stt);
+      const nn = norm(t.name);
+      if (ns && nn) bySttAndName.set(`${ns}|${nn}`, t);
+      if (ns) {
+        sttCount.set(ns, (sttCount.get(ns) || 0) + 1);
+        if (!byStt.has(ns)) byStt.set(ns, t);
+      }
+    });
+
+    (data || []).forEach((plan: any) => {
+      const direct =
+        (plan.taskId && byId.get(plan.taskId)) ||
+        byId.get(plan.id) ||
+        bySttAndName.get(`${normStt(plan.stt)}|${norm(plan.jobContent || plan.name || plan.content)}`);
+      if (direct) {
+        map.set(plan.id, direct);
+        return;
+      }
+      const ns = normStt(plan.stt);
+      if (ns && sttCount.get(ns) === 1 && byStt.get(ns)) {
+        map.set(plan.id, byStt.get(ns));
+      }
+    });
+    return map;
+  }, [tasks, data, selectedProject]);
+
+  const getSyncedDisplay = (plan: any) => {
+    const linked = linkedTaskByPlanId.get(plan.id);
+    const displayStt = (linked?.stt && String(linked.stt).trim()) || plan.stt || '';
+    const displayContent =
+      (linked?.name && String(linked.name).trim()) ||
+      plan.jobContent ||
+      plan.name ||
+      plan.content ||
+      '';
+    return { displayStt, displayContent };
   };
 
   // Map mỗi vật tư với Yêu cầu mua hàng mới nhất gắn với nó
@@ -739,41 +815,41 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
 
   // Quản lý độ rộng cột có thể kéo thả dùng chung
   const defaultColWidths = useMemo(() => ({
-    col_content: subTab === 'FINANCE' ? 240 : 230,
-    col_unit: 65,
-    col_contract_qty: 50,
-    col_model: 85,
-    col_origin: 80,
-    col_tech_status: 135,
-    col_tech_brand: 55,
-    col_tech_order_status: 135,
-    col_tech_order_qty: 85,
-    col_tech_expected_date: 140,
-    col_tech_updated_by: 135,
-    col_docs_content: 250,
-    col_docs_status: 140,
-    col_docs_updated_by: 135,
-    col_fin_currency: 65,
-    col_fin_exchange_rate: 90,
-    col_fin_vat_pct: 50,
-    col_fin_pretax: 100,
-    col_fin_vat: 65,
-    col_fin_aftertax: 110,
-    col_fin_status: 140,
-    col_fin_payment_date: 120,
-    col_fin_supplier: 95,
-    col_fin_contract_num: 110,
-    col_fin_contract_val: 120,
-    col_fin_deposit: 105,
-    col_fin_deposit_date: 125,
-    col_fin_debt: 90,
-    col_fin_settle_date: 120,
-    col_fin_invoice_status: 110,
-    col_fin_updated_by: 130,
+    col_content: subTab === 'FINANCE' ? 210 : 200,
+    col_unit: 54,
+    col_contract_qty: 46,
+    col_model: 76,
+    col_origin: 72,
+    col_tech_status: 112,
+    col_tech_brand: 52,
+    col_tech_order_status: 112,
+    col_tech_order_qty: 76,
+    col_tech_expected_date: 108,
+    col_tech_updated_by: 112,
+    col_docs_content: 215,
+    col_docs_status: 112,
+    col_docs_updated_by: 112,
+    col_fin_currency: 56,
+    col_fin_exchange_rate: 80,
+    col_fin_vat_pct: 46,
+    col_fin_pretax: 92,
+    col_fin_vat: 60,
+    col_fin_aftertax: 98,
+    col_fin_status: 112,
+    col_fin_payment_date: 98,
+    col_fin_supplier: 88,
+    col_fin_contract_num: 96,
+    col_fin_contract_val: 106,
+    col_fin_deposit: 94,
+    col_fin_deposit_date: 100,
+    col_fin_debt: 84,
+    col_fin_settle_date: 98,
+    col_fin_invoice_status: 96,
+    col_fin_updated_by: 110,
   }), [subTab]);
 
   const { widths: colWidths, startResize: startColResize, resetWidths: resetColWidths } = useTableColumnResize({
-    tableId: `table_materials_${subTab}`,
+    tableId: `table_materials_${subTab}_v2`,
     defaultWidths: defaultColWidths,
   });
 
@@ -1150,7 +1226,8 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
     if (!hasActivePR && isReceivedBefore) {
       return { isLocked: false, isAdditionalPurchase: true, curStatus };
     }
-    const isLocked = Boolean(hasActivePR || ACTIVE_ITEM_STATUSES.has(curStatus));
+    // Chỉ khóa checkbox khi vật tư thực sự nằm trong 1 phiếu YCMH đang xử lý (tránh kẹt các mục đặt thủ công không có YCMH)
+    const isLocked = Boolean(hasActivePR);
     return { isLocked, isAdditionalPurchase: false, curStatus };
   }, [purchaseRequests, findItemPurchaseRequest, FINISHED_PR_STATUSES, FINISHED_ITEM_STATUSES, ACTIVE_ITEM_STATUSES]);
 
@@ -1433,10 +1510,10 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       for (const item of receivedItems) {
         if (item.id) {
           try {
-            await supabase.from('material_plans').update({
-              ordered_status: 'Đã có hàng',
-              notes: [item.specs, item.note].filter(Boolean).join(' | ') || undefined
-            }).eq('id', item.id);
+            await onUpdateMaterial(item.id, {
+              orderedStatus: 'Đã có hàng',
+              notes: [item.specs, item.note].filter(Boolean).join(' | ') || undefined,
+            });
           } catch (_) {}
         }
         const qty = Number(item.receivedQuantity || 0);
@@ -1608,7 +1685,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
             await onUpdateMaterial(item.id, materialUpdatePayload);
 
             // 2. Đồng bộ sang tab Thanh toán (FINANCE / ProjectPurchasing) nếu có liên kết
-            const pRecord = purchasingData.find(
+            const pRecord = findPurchasingMatch({ id: item.id, stt: item.stt, jobContent: item.name } as any) || purchasingData.find(
               (p) => (p.materialPlanId && p.materialPlanId === item.id) || (p.stt === item.stt && p.projectCode === req.projectCode)
             );
             if (pRecord && onUpdatePurchasing) {
@@ -2129,17 +2206,20 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       const unitVal = String(plan.unit || '').trim();
       if (vol === 0 && unitVal === '') return;
 
-      const pRecord = purchasingData.find(
-        (p) => (p.materialPlanId && p.materialPlanId === plan.id) || (p.stt === plan.stt && p.projectCode === plan.projectCode)
-      );
+      const pRecord = findPurchasingMatch(plan);
 
+      const matchedPR = findItemPurchaseRequest(plan);
+      const matchedPRItem = (matchedPR?.request?.items || []).find(
+        (it: any) => it.materialPlanId === plan.id || it.id === plan.id || (it.stt && it.stt === plan.stt)
+      );
       const effectiveVol = pRecord?.volumeOrder || plan.contractVolume || 0;
       const effectivePrice = pRecord?.unitPrice || (plan as any).unitPrice || 0;
       const effectiveVat = pRecord?.vatRate !== undefined && pRecord?.vatRate !== null ? Number(pRecord.vatRate) : ((plan as any).vatRate !== undefined && (plan as any).vatRate !== null ? Number((plan as any).vatRate) : 10);
       const effectiveVatAmt = effectiveVat === 0 ? 0 : (pRecord?.vatAmount || Math.round(effectiveVol * effectivePrice * effectiveVat / 100));
       const effectiveTotal = pRecord?.totalAmount || (plan as any).totalAmount || (Math.round(effectiveVol * effectivePrice) + effectiveVatAmt);
 
-      const costPaidAmt = Number(pRecord?.costPaidAmount || 0) > 0 ? Number(pRecord?.costPaidAmount) : Number(pRecord?.prepayAmount || 0);
+      const rawPlanPaid = Number(pRecord?.costPaidAmount || 0) > 0 ? Number(pRecord?.costPaidAmount) : Number(pRecord?.prepayAmount || 0);
+      const costPaidAmt = Math.max(rawPlanPaid, Number((matchedPRItem as any)?.paidAmount || 0));
       const costAmt = costPaidAmt;
 
       sell += effectiveTotal;
@@ -2441,7 +2521,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                             {(() => {
                               const projReqs = selectedProject ? purchaseRequests.filter(r => r.projectCode === selectedProject) : purchaseRequests;
                               return projReqs.length > 0 ? (
-                                <span className="px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-extrabold">{projReqs.length}</span>
+                                <span className="px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-extrabold">{projReqs.length}</span>
                               ) : null;
                             })()}
                           </button>
@@ -2462,6 +2542,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                         className={`flex items-center gap-1.5 h-8 px-2.5 rounded-none border text-xs font-bold transition-all shadow-xs shrink-0 whitespace-nowrap cursor-pointer ${
                           selectedIds.size > 0
                             ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700'
+                            // allow-badge-border
                             : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300'
                         }`}
                         title={selectedIds.size > 0 ? `Gửi yêu cầu mua hàng cho ${selectedIds.size} mục đã chọn` : 'Tích chọn các mục bên dưới rồi nhấn nút này để gửi yêu cầu'}
@@ -2501,9 +2582,9 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
           }
         />
         );
-        const loc = typeof window !== 'undefined' ? (window.location.pathname + window.location.hash) : '';
-        const isOtherRoute = loc.includes('/tasks') || loc.includes('/documents') || loc.includes('/docs') || loc.includes('/overview') || loc.includes('/reports') || loc.includes('/diagram') || loc.includes('/plan') || loc.includes('/inventory');
-        return (headerSlot && !isOtherRoute) ? createPortal(toolbarEl, headerSlot) : (
+        const loc = typeof window !== 'undefined' ? (location.pathname + window.location.hash) : location.pathname;
+        const isCostPlanRoute = loc.includes('/cost-plan');
+        return (headerSlot && isCostPlanRoute) ? createPortal(toolbarEl, headerSlot) : (
           <div className="flex flex-col border-b border-slate-200 sticky top-0 z-40 bg-slate-50">
             {toolbarEl}
           </div>
@@ -2515,21 +2596,21 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         {/* If subTab === 'DOCS', render Top Alert Chips Row */}
         {subTab === 'DOCS' && (
           <div className="grid grid-cols-3 gap-1.5 p-1 bg-white border border-slate-200 rounded-none shadow-2xs">
-            <div className="p-2 rounded-none bg-rose-50 border border-rose-200 text-center">
-              <span className="text-[10px] font-bold text-rose-700 block uppercase">Thiếu CO</span>
-              <span className="text-sm font-black text-rose-700 font-mono">
+            <div /* allow-badge-border */ className="p-2 rounded-none bg-rose-50 border border-rose-200 text-center">
+              <span className="text-[11px] font-bold text-rose-700 block uppercase">Thiếu CO</span>
+              <span className="text-sm font-black text-rose-700 font-sans tabular-nums">
                 {filteredData.filter(p => p.coStatus === 'Thiếu' || p.coStatus === 'Chưa có' || !p.coStatus).length}
               </span>
             </div>
-            <div className="p-2 rounded-none bg-amber-50 border border-amber-200 text-center">
-              <span className="text-[10px] font-bold text-amber-700 block uppercase">Thiếu CQ</span>
-              <span className="text-sm font-black text-amber-700 font-mono">
+            <div /* allow-badge-border */ className="p-2 rounded-none bg-amber-50 border border-amber-200 text-center">
+              <span className="text-[11px] font-bold text-amber-700 block uppercase">Thiếu CQ</span>
+              <span className="text-sm font-black text-amber-700 font-sans tabular-nums">
                 {filteredData.filter(p => p.cqStatus === 'Thiếu' || p.cqStatus === 'Chưa có' || !p.cqStatus).length}
               </span>
             </div>
-            <div className="p-2 rounded-none bg-blue-50 border border-blue-200 text-center">
-              <span className="text-[10px] font-bold text-primary block uppercase">Thiếu PCCC</span>
-              <span className="text-sm font-black text-primary font-mono">
+            <div /* allow-badge-border */ className="p-2 rounded-none bg-blue-50 border border-blue-200 text-center">
+              <span className="text-[11px] font-bold text-primary block uppercase">Thiếu PCCC</span>
+              <span className="text-sm font-black text-primary font-sans tabular-nums">
                 {filteredData.filter(p => p.pcccStatus === 'Thiếu' || p.pcccStatus === 'Chưa có' || !p.pcccStatus).length}
               </span>
             </div>
@@ -2577,7 +2658,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                   {/* Row 1: STT + Tên vật tư */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2 min-w-0 flex-1">
-                      <span className="font-mono font-bold text-xs text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
+                      <span className="font-sans tabular-nums font-bold text-xs text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
                         {p.stt || '1.1'}
                       </span>
                       <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2" title={p.jobContent || (p as any).name}>
@@ -2587,34 +2668,34 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                   </div>
 
                   {/* Row 2: Model & Nhà cung cấp */}
-                  <div className="flex items-center gap-2 text-[11px] font-medium text-slate-600 bg-slate-50 p-1.5 rounded-none border border-slate-100 font-mono">
+                  <div className="flex items-center gap-2 text-[11px] font-medium text-slate-600 bg-slate-50 p-1.5 rounded-none border border-slate-100 font-sans tabular-nums">
                     <span>Model: <b>{p.model || '—'}</b></span>
                     <span>•</span>
                     <span className="truncate">NCC: <b>{p.supplier || '—'}</b></span>
                   </div>
 
-                  {/* Row 3: CO / CQ / PCCC Status Badges */}
-                  <div className="flex items-center gap-1.5 pt-0.5">
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
-                      p.coStatus === 'Đủ' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-600 border-rose-200'
-                    }`}>
-                      CO: {p.coStatus || 'Thiếu'}
-                    </span>
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
-                      p.cqStatus === 'Đủ' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'
-                    }`}>
-                      CQ: {p.cqStatus || 'Thiếu'}
-                    </span>
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
-                      p.pcccStatus === 'Đủ' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-blue-50 text-primary border-blue-200'
-                    }`}>
-                      PCCC: {p.pcccStatus || 'Thiếu'}
-                    </span>
+                  {/* Row 3: CO / CQ / PCCC Status */}
+                  <div className="flex items-center flex-wrap gap-3 pt-0.5">
+                    <StatusDot
+                      status={p.coStatus === 'Đủ' ? 'Đủ' : 'Thiếu'}
+                      customText={`CO: ${p.coStatus || 'Thiếu'}`}
+                      tone={p.coStatus === 'Đủ' ? 'success' : 'danger'}
+                    />
+                    <StatusDot
+                      status={p.cqStatus === 'Đủ' ? 'Đủ' : 'Thiếu'}
+                      customText={`CQ: ${p.cqStatus || 'Thiếu'}`}
+                      tone={p.cqStatus === 'Đủ' ? 'success' : 'warning'}
+                    />
+                    <StatusDot
+                      status={p.pcccStatus === 'Đủ' ? 'Đủ' : 'Thiếu'}
+                      customText={`PCCC: ${p.pcccStatus || 'Thiếu'}`}
+                      tone={p.pcccStatus === 'Đủ' ? 'success' : 'info'}
+                    />
                   </div>
 
                   {/* Row 4: Action Buttons (Cập nhật CO/CQ) */}
                   <div className="flex items-center gap-2 pt-1 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
-                    <button
+                    <button /* allow-badge-border */
                       type="button"
                       onClick={() => handleDocBadgeClick(p, 'CO')}
                       className="flex-1 py-1.5 rounded-none bg-blue-50 border border-blue-200 text-primary font-bold text-[11px] hover:bg-blue-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
@@ -2622,7 +2703,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                       <span className="material-symbols-outlined text-sm">description</span>
                       <span>Hồ sơ CO</span>
                     </button>
-                    <button
+                    <button /* allow-badge-border */
                       type="button"
                       onClick={() => handleDocBadgeClick(p, 'CQ')}
                       className="flex-1 py-1.5 rounded-none bg-amber-50 border border-amber-200 text-amber-800 font-bold text-[11px] hover:bg-amber-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
@@ -2636,9 +2717,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
             }
 
             if (subTab === 'FINANCE') {
-              const pRecord = purchasingData.find(
-                (rec) => (rec.materialPlanId && rec.materialPlanId === p.id) || (rec.stt === p.stt && rec.projectCode === p.projectCode)
-              );
+              const pRecord = findPurchasingMatch(p);
               const totalAmt = pRecord?.totalAmount || (p.contractVolume || 0) * (p.unitPrice || 0);
               const paidAmt = pRecord?.costPaidAmount || 0;
               const isPaidFull = paidAmt >= totalAmt && totalAmt > 0;
@@ -2652,26 +2731,21 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                   {/* Row 1: Đợt & Tên HĐ/Vật tư */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2 min-w-0 flex-1">
-                      <span className="font-mono font-bold text-xs text-primary bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 shrink-0">
+                      <InfoText subtleBg className="font-bold text-primary shrink-0">
                         {p.stt || '1.1'}
-                      </span>
+                      </InfoText>
                       <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2" title={p.jobContent || (p as any).name}>
                         {p.jobContent || (p as any).name}
                       </h4>
                     </div>
-                    <span className={`px-2 py-0.5 rounded text-[10.5px] font-bold shrink-0 border ${
-                      isPaidFull
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : paidAmt > 0
-                          ? 'bg-amber-50 text-amber-700 border-amber-200'
-                          : 'bg-rose-50 text-rose-700 border-rose-200'
-                    }`}>
-                      {isPaidFull ? 'Đã TT' : paidAmt > 0 ? 'Thanh toán 1 phần' : 'Chưa TT'}
-                    </span>
+                    <StatusDot
+                      status={isPaidFull ? 'Đã TT' : paidAmt > 0 ? 'Thanh toán 1 phần' : 'Chưa TT'}
+                      tone={isPaidFull ? 'success' : paidAmt > 0 ? 'warning' : 'danger'}
+                    />
                   </div>
 
                   {/* Row 2: Giá trị & Đã thanh toán */}
-                  <div className="flex items-center justify-between text-xs bg-slate-50 p-2 rounded-none border border-slate-100 font-mono">
+                  <div className="flex items-center justify-between text-xs bg-slate-50 p-2 rounded-none border border-slate-100 font-sans tabular-nums">
                     <div className="flex items-center gap-1 text-slate-700">
                       <span className="material-symbols-outlined text-sm text-primary">payments</span>
                       <span>Tổng: <b>{formatCurrency(totalAmt)}</b></span>
@@ -2683,17 +2757,17 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
 
                   {/* Row 3: Hạn thanh toán & Người ký */}
                   <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
-                    <div className="flex items-center gap-1 font-mono text-[10.5px]">
+                    <div className="flex items-center gap-1 font-sans tabular-nums text-[11px]">
                       <span className="material-symbols-outlined text-xs text-slate-500">event</span>
                       <span>Hạn: {pRecord?.expectedPaymentDate ? pRecord.expectedPaymentDate.split('-').reverse().join('/') : '—'}</span>
                     </div>
-                    <span className="text-[10.5px] font-semibold text-slate-600 truncate max-w-[140px]">
+                    <span className="text-[11px] font-semibold text-slate-600 truncate max-w-[140px]">
                       Ký: {pRecord?.signerName || 'Chờ ký duyệt'}
                     </span>
                   </div>
 
                   {/* Row 4: Timeline Ký duyệt (Vertical Stepper mini) */}
-                  <div className="flex items-center justify-between pt-1 border-t border-slate-100 text-[10.5px] font-semibold text-slate-500">
+                  <div className="flex items-center justify-between pt-1 border-t border-slate-100 text-[11px] font-semibold text-slate-500">
                     <div className="flex items-center gap-1">
                       <span className={`w-2 h-2 rounded-full ${pRecord ? 'bg-emerald-500' : 'bg-slate-300'}`} />
                       <span>Kế toán tạo</span>
@@ -2742,7 +2816,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                         className="w-4 h-4 text-primary rounded border-slate-300 focus:ring-primary shrink-0 mt-0.5 cursor-pointer"
                       />
                     )}
-                    <span className="font-mono font-bold text-[11px] text-slate-500 shrink-0">
+                    <span className="font-sans tabular-nums font-bold text-[11px] text-slate-500 shrink-0">
                       {p.stt || '1.1'}
                     </span>
                     <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2" title={p.jobContent || (p as any).name}>
@@ -2752,7 +2826,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
 
                   <div className="shrink-0">
                     <span
-                      className={`inline-flex items-center text-[10.5px] font-bold ${
+                      className={`inline-flex items-center text-[11px] font-bold ${
                         isOrderedDone
                           ? 'text-emerald-700'
                           : orderStatus.includes('Đang')
@@ -2768,7 +2842,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                 </div>
 
                 {/* Row 2: ĐVT & Khối lượng KH */}
-                <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600 font-mono bg-slate-50 p-1.5 rounded-none border border-slate-100">
+                <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600 font-sans tabular-nums bg-slate-50 p-1.5 rounded-none border border-slate-100">
                   <span>ĐVT: <b>{p.unit || '-'}</b></span>
                   <span>•</span>
                   <span>KH: <b>{p.contractVolume ? p.contractVolume.toLocaleString('vi-VN') : '-'}</b></span>
@@ -2782,16 +2856,16 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
 
                 {/* Row 3: Hạn hàng về & Ghi chú */}
                 <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
-                  <div className="flex items-center gap-1 font-mono text-[10.5px]">
+                  <div className="flex items-center gap-1 font-sans tabular-nums text-[11px]">
                     <span className="material-symbols-outlined text-xs text-slate-500">event</span>
                     <span>Dự kiến: {p.expectedDate ? p.expectedDate.split('-').reverse().join('/') : '—'}</span>
                   </div>
                   {p.coStatus && (
-                    <span className={`px-1.5 py-0.2 rounded text-[9.5px] font-bold border ${
-                      p.coStatus === 'Đủ' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-600 border-rose-200'
-                    }`}>
-                      CO: {p.coStatus}
-                    </span>
+                    <StatusDot
+                      status={p.coStatus}
+                      customText={`CO: ${p.coStatus}`}
+                      tone={p.coStatus === 'Đủ' ? 'success' : 'danger'}
+                    />
                   )}
                 </div>
               </div>
@@ -2838,11 +2912,11 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                     {colItems.map((p: any) => (
                       <div key={p.id} className="p-2.5 rounded border border-slate-200 bg-white">
                         <div className="flex items-center justify-between gap-2 mb-1">
-                          <span className="text-[10px] font-bold text-slate-500 font-mono">{p.stt || '—'}</span>
-                          <span className="text-[10px] font-bold text-primary">{p.contractVolume || 0} {p.unit || ''}</span>
+                          <span className="text-[11px] font-bold text-slate-500 font-sans tabular-nums">{p.stt || '—'}</span>
+                          <span className="text-[11px] font-bold text-primary">{p.contractVolume || 0} {p.unit || ''}</span>
                         </div>
                         <div className="text-xs font-semibold text-slate-800 line-clamp-2 mb-1">{p.jobContent || '—'}</div>
-                        <div className="text-[10px] text-slate-500 truncate">{p.supplier || 'Chưa có NCC'}</div>
+                        <div className="text-[11px] text-slate-500 truncate">{p.supplier || 'Chưa có NCC'}</div>
                       </div>
                     ))}
                   </div>
@@ -2855,7 +2929,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
             {data.filter((p: any) => !p.isSectionHeader).map((p: any) => (
               <div key={p.id} className="p-3 rounded-none border border-slate-200 bg-white">
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="text-[11px] font-bold text-slate-500 font-mono">{p.stt || '—'}</span>
+                  <span className="text-[11px] font-bold text-slate-500 font-sans tabular-nums">{p.stt || '—'}</span>
                   <span className="text-[11px] font-bold text-primary">{p.contractVolume || 0} {p.unit || ''}</span>
                 </div>
                 <div className="text-xs font-bold text-slate-800 line-clamp-2 mb-2">{p.jobContent || '—'}</div>
@@ -2914,7 +2988,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
               </>
             )}
           </colgroup>
-          <thead className="sticky top-0 z-30 border-b border-slate-300 bg-slate-50 text-[10px] font-extrabold uppercase tracking-tight text-slate-600">
+          <thead className="sticky top-0 z-30 border-b border-slate-300 bg-slate-50 text-[11px] font-extrabold uppercase tracking-tight text-slate-600">
             <tr className="bg-slate-50">
               <th style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)", borderRight: '1px solid #94a3b8', borderBottom: '1px solid #94a3b8' }} className="py-2 px-1 text-center font-extrabold whitespace-nowrap bg-slate-50 tracking-tighter">
                 {subTab === 'TECH' && isPurchasingMode ? (
@@ -2983,7 +3057,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                           showToast(`Đã gán Tình trạng "${val}" thành công cho ${targetList.length} vật tư!`, 'success');
                           e.target.value = '';
                         }}
-                        className="h-6 w-full border border-emerald-400 rounded px-1 py-0 bg-emerald-50 text-emerald-800 text-[10px] font-bold shadow-xs hover:bg-emerald-100 transition-colors normal-case cursor-pointer"
+                        className="h-6 w-full border border-transparent rounded px-1 py-0 bg-transparent text-slate-600 text-[11px] font-semibold hover:bg-slate-100 transition-colors normal-case cursor-pointer"
                       >
                         <option value="" className="bg-white text-slate-700 font-normal">-- Gán nhanh --</option>
                         {['Chưa xác định', 'Đáp ứng', 'Chưa đáp ứng', 'Đang xem xét'].map(opt => (
@@ -3048,12 +3122,13 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                   const parent = plan.isSec || isParentRow(plan);
                   const depth = plan.depth || 0;
                   const pRecord = parent ? undefined : findPurchasingMatch(plan);
+                  const { displayStt, displayContent } = getSyncedDisplay(plan);
 
                   if (parent) {
                     const isCollapsed = collapsedSections.has(plan._sectionKey || '');
                     return (
                       <tr key={plan.id} className="group bg-[#eff6ff] border-t-2 border-b border-blue-200 font-bold text-primary">
-                        <td style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className="bg-[#eff6ff] border-r border-blue-200 py-1 sm:py-2 px-1 text-center font-mono font-extrabold text-[10.5px] sm:text-[11px] text-primary whitespace-nowrap tracking-tighter" title={String(plan.stt)}>
+                        <td style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className="bg-[#eff6ff] border-r border-blue-200 py-1 sm:py-2 px-1 text-center font-sans tabular-nums font-extrabold text-[11px] sm:text-[11px] text-primary whitespace-nowrap tracking-tighter" title={String(displayStt)}>
                           {subTab === 'TECH' && isPurchasingMode ? (
                             <div className="flex items-center justify-center gap-1">
                               <input
@@ -3077,28 +3152,29 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                 className="w-3.5 h-3.5 rounded border-slate-300 text-primary cursor-pointer flex-shrink-0"
                                 title="Tích chọn / Bỏ chọn tất cả vật tư thuộc mục này"
                               />
-                              <span>{plan.stt}</span>
+                              <span>{displayStt}</span>
                             </div>
                           ) : (
-                            <span>{plan.stt}</span>
+                            <span>{displayStt}</span>
                           )}
                         </td>
-                        <td className="sticky left-0 z-10 bg-[#eff6ff] border-r border-blue-200 py-1 sm:py-1.5 px-1.5 sm:px-2 uppercase tracking-tight font-extrabold text-[11px] sm:text-xs text-primary whitespace-normal min-w-[150px] sm:min-w-[180px] shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] relative" title={plan.jobContent || plan.name || plan.content}>
+                        <td className="sticky left-0 z-10 bg-[#eff6ff] border-r border-blue-200 py-1 sm:py-1.5 px-1.5 sm:px-2 uppercase tracking-tight font-extrabold text-[11px] sm:text-xs text-primary whitespace-normal min-w-[150px] sm:min-w-[180px] shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] relative" title={displayContent}>
                           <div className="flex items-center gap-1 min-w-0 w-full overflow-hidden">
                             <button
+                              type="button"
                               onClick={(e) => { e.stopPropagation(); toggleSection(plan._sectionKey || ''); }}
-                              className="flex-shrink-0 w-4 h-4 flex items-center justify-center rounded hover:bg-blue-200 transition-colors"
+                              className="flex-shrink-0 w-4 h-4 flex items-center justify-center rounded hover:bg-blue-200 transition-colors cursor-pointer"
                               title={isCollapsed ? 'Mở rộng đầu mục' : 'Thu gọn đầu mục'}
                             >
                               <span className={`material-symbols-outlined text-[13px] sm:text-[15px] text-primary transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}>expand_more</span>
                             </button>
                             <span className="material-symbols-outlined text-[13px] sm:text-[15px] flex-shrink-0">{isCollapsed ? 'folder' : 'folder_open'}</span>
-                            <span className="flex-1 min-w-0 cursor-pointer hover:underline truncate md:whitespace-normal md:overflow-visible break-words leading-tight text-[11px] sm:text-xs" onClick={(e) => { e.stopPropagation(); onEditMaterial?.(plan); }} title={plan.jobContent || plan.name || plan.content}>
-                              {stripSectionSttPrefix(plan.stt, plan.jobContent || plan.name || plan.content)}
+                            <span className="flex-1 min-w-0 truncate md:whitespace-normal md:overflow-visible break-words leading-tight text-[11px] sm:text-xs" title={displayContent}>
+                              {stripSectionSttPrefix(displayStt, displayContent)}
                             </span>
                           </div>
                         </td>
-                        <td colSpan={colSpanCount} className="bg-blue-50/90 py-1 sm:py-2 px-1.5 sm:px-2 text-slate-500 truncate text-[10.5px] sm:text-[11px]" title={cleanNotes(plan.notes)}>
+                        <td colSpan={colSpanCount} className="bg-blue-50/90 py-1 sm:py-2 px-1.5 sm:px-2 text-slate-500 truncate text-[11px] sm:text-[11px]" title={cleanNotes(plan.notes)}>
                           {cleanNotes(plan.notes)}
                         </td>
                       </tr>
@@ -3108,19 +3184,19 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                   let rowBg = 'bg-white';
                   let stickyBg = 'bg-white';
                   let fontStyle = 'font-medium text-slate-800 text-[11px] sm:text-[12px] leading-snug';
-                  let sttStyle = 'font-bold text-slate-500 text-[10.5px] sm:text-xs';
+                  let sttStyle = 'font-bold text-slate-500 text-[11px] sm:text-xs';
                   
                   if (depth === 1) {
                     rowBg = 'bg-white';
                     stickyBg = 'bg-white';
                     fontStyle = 'font-semibold text-slate-900 text-[11px] sm:text-[12px] leading-snug';
-                    sttStyle = 'font-bold text-slate-600 text-[10.5px] sm:text-xs';
+                    sttStyle = 'font-bold text-slate-600 text-[11px] sm:text-xs';
                   } else if (depth === 2) {
                     fontStyle = 'font-medium text-slate-800 text-[11px] sm:text-[12px] leading-snug';
-                    sttStyle = 'font-semibold text-slate-500 text-[10px] sm:text-[11px]';
+                    sttStyle = 'font-semibold text-slate-500 text-[11px] sm:text-[11px]';
                   } else if (depth >= 3) {
-                    fontStyle = 'font-normal text-slate-700 text-[10.5px] sm:text-[11.5px] leading-snug';
-                    sttStyle = 'font-medium text-slate-500 text-[9.5px] sm:text-[10.5px]';
+                    fontStyle = 'font-normal text-slate-700 text-[11px] sm:text-xs leading-snug';
+                    sttStyle = 'font-medium text-slate-500 text-[11px] sm:text-[11px]';
                   }
                   
                   const rowClass = `group transition-colors border-b border-slate-50 ${rowBg} hover:bg-slate-100`;
@@ -3135,68 +3211,44 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                     };
                   return (
                     <tr key={plan.id} onDoubleClick={openPlanRow} onTouchEnd={doubleTapTouch(openPlanRow)} className={rowClass}>
-                      {/* STT */}
-                      <td style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className={`py-0.5 sm:py-1 px-1 ${stickyBg} group-hover:bg-slate-100 border-r border-slate-200 text-center font-mono whitespace-nowrap tracking-tighter ${sttStyle}`}>
-                        {editingCell?.id === plan.id && editingCell?.field === 'stt' && !editingCell.isPurchasing ? (
-                          <input
-                            type="text"
-                            value={tempValue}
-                            onChange={(e) => setTempValue(e.target.value)}
-                            onBlur={() => saveEditing(plan, pRecord)}
-                            onKeyDown={(e) => { if (e.key === 'Enter') saveEditing(plan, pRecord); if (e.key === 'Escape') setEditingCell(null); }}
-                            autoFocus
-                            className="w-full text-center bg-white text-slate-900 font-bold focus:outline-primary text-xs px-1 py-1 h-[26px] box-border outline-none shadow-sm border-none rounded"
-                          />
-                        ) : (
-                          <div className="flex items-center justify-center gap-1">
-                            {subTab === 'TECH' && isPurchasingMode && (() => {
-                              const { isLocked: isLockedForPurchase, isAdditionalPurchase, curStatus } = getPurchaseLockInfo(plan, pRecord);
-                              return (
-                                <input
-                                  type="checkbox"
-                                  disabled={isLockedForPurchase}
-                                  checked={!isLockedForPurchase && selectedIds.has(plan.id)}
-                                  onChange={(e) => { e.stopPropagation(); if (!isLockedForPurchase) toggleSelectRow(plan.id); }}
-                                  className={`w-3.5 h-3.5 rounded border-slate-300 text-primary flex-shrink-0 ${isLockedForPurchase ? 'opacity-35 cursor-not-allowed' : 'cursor-pointer'}`}
-                                  title={
-                                    isLockedForPurchase
-                                      ? `Đã ở trạng thái "${curStatus || 'Đang xử lý'}", không thể tích chọn mua thêm`
-                                      : isAdditionalPurchase
-                                      ? 'Đã có hàng — Tích chọn để tạo yêu cầu mua bổ sung'
-                                      : 'Tích chọn để yêu cầu mua hàng'
-                                  }
-                                />
-                              );
-                            })()}
-                            <span onClick={() => startEditing(plan.id, 'stt', plan.stt)} className="cursor-pointer hover:bg-slate-200/50 px-0.5 py-0 rounded flex-1 whitespace-nowrap tracking-tighter text-center" title={String(depth > 0 ? plan.computedStt : plan.stt)}>{depth > 0 ? plan.computedStt : plan.stt}</span>
-                          </div>
-                        )}
-                      </td>
-                          
-                          {/* NỘI DUNG */}
-                          <td className={`sticky left-0 z-10 ${stickyBg} group-hover:bg-slate-100 border-r border-slate-200 py-0.5 sm:py-1 px-1 sm:px-2 align-middle text-left overflow-hidden min-w-[150px] sm:min-w-[180px] ${fontStyle} shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] relative`}>
-                            {editingCell?.id === plan.id && editingCell?.field === 'jobContent' && !editingCell.isPurchasing ? (
+                      {/* STT (Đồng bộ từ tab Tiến độ, chỉ đọc) */}
+                      <td style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className={`py-0.5 sm:py-1 px-1 ${stickyBg} group-hover:bg-slate-100 border-r border-slate-200 text-center font-sans tabular-nums whitespace-nowrap tracking-tighter ${sttStyle}`}>
+                        <div className="flex items-center justify-center gap-1">
+                          {subTab === 'TECH' && isPurchasingMode && (() => {
+                            const { isLocked: isLockedForPurchase, isAdditionalPurchase, curStatus } = getPurchaseLockInfo(plan, pRecord);
+                            return (
                               <input
-                                type="text"
-                                value={tempValue}
-                                onChange={(e) => setTempValue(e.target.value)}
-                                onBlur={() => saveEditing(plan, pRecord)}
-                                onKeyDown={(e) => { if (e.key === 'Enter') saveEditing(plan, pRecord); if (e.key === 'Escape') setEditingCell(null); }}
-                                autoFocus
-                                className="w-full bg-white text-slate-900 font-bold focus:outline-primary text-xs px-1.5 py-1 h-[26px] box-border outline-none shadow-sm border-none rounded"
+                                type="checkbox"
+                                disabled={isLockedForPurchase}
+                                checked={!isLockedForPurchase && selectedIds.has(plan.id)}
+                                onChange={(e) => { e.stopPropagation(); if (!isLockedForPurchase) toggleSelectRow(plan.id); }}
+                                className={`w-3.5 h-3.5 rounded border-slate-300 text-primary flex-shrink-0 ${isLockedForPurchase ? 'opacity-35 cursor-not-allowed' : 'cursor-pointer'}`}
+                                title={
+                                  isLockedForPurchase
+                                    ? `Đã ở trạng thái "${curStatus || 'Đang xử lý'}", không thể tích chọn mua thêm`
+                                    : isAdditionalPurchase
+                                    ? 'Đã có hàng — Tích chọn để tạo yêu cầu mua bổ sung'
+                                    : 'Tích chọn để yêu cầu mua hàng'
+                                }
                               />
-                            ) : (
-                              <div className="flex items-center gap-0.5 sm:gap-1 w-full min-w-0 overflow-hidden" style={{ paddingLeft }}>
-                                {depth > 1 && (
-                                  <span className="material-symbols-outlined flex-shrink-0 text-slate-500 text-[11px] sm:text-[12px]">
-                                    subdirectory_arrow_right
-                                  </span>
-                                )}
-                                <span onClick={() => startEditing(plan.id, 'jobContent', plan.jobContent || plan.name || plan.content)} className="cursor-pointer hover:bg-slate-100 flex-1 py-0.5 w-full min-w-0 line-clamp-2 sm:line-clamp-none break-words leading-tight" title={plan.jobContent || plan.name || plan.content}>
-                                  {plan.jobContent || plan.name || plan.content}
+                            );
+                          })()}
+                          <span className="px-0.5 py-0 flex-1 whitespace-nowrap tracking-tighter text-center select-text" title={String(displayStt || (depth > 0 ? plan.computedStt : plan.stt))}>{displayStt || (depth > 0 ? plan.computedStt : plan.stt)}</span>
+                        </div>
+                      </td>
+
+                          {/* NỘI DUNG (Đồng bộ từ tab Tiến độ, chỉ đọc) */}
+                          <td className={`sticky left-0 z-10 ${stickyBg} group-hover:bg-slate-100 border-r border-slate-200 py-0.5 sm:py-1 px-1 sm:px-2 align-middle text-left overflow-hidden min-w-[150px] sm:min-w-[180px] ${fontStyle} shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] relative`}>
+                            <div className="flex items-center gap-0.5 sm:gap-1 w-full min-w-0 overflow-hidden" style={{ paddingLeft }}>
+                              {depth > 1 && (
+                                <span className="material-symbols-outlined flex-shrink-0 text-slate-500 text-[11px] sm:text-[12px]">
+                                  subdirectory_arrow_right
                                 </span>
-                              </div>
-                            )}
+                              )}
+                              <span className="flex-1 py-0.5 w-full min-w-0 line-clamp-2 sm:line-clamp-none break-words leading-tight select-text" title={displayContent}>
+                                {displayContent}
+                              </span>
+                            </div>
                           </td>
 
                           {/* DYNAMIC RIGHT COLUMNS BASED ON SUBTAB */}
@@ -3259,7 +3311,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                       </div>
                                       {inventoryMatch && (
                                         <div className="mt-0.5 opacity-80 group-hover/cell:opacity-100 transition-opacity">
-                                          <span className="text-[9px] bg-green-100 text-green-700 px-1 py-0.5 rounded shadow-sm border border-green-200 font-bold whitespace-nowrap" title={`Tồn kho: ${inventoryMatch.currentStock || 0} ${inventoryMatch.unit || ''}`}>
+                                          <span className="text-[11px] bg-green-100 text-green-700 px-1 py-0.5 rounded shadow-sm border border-green-200 font-bold whitespace-nowrap" title={`Tồn kho: ${inventoryMatch.currentStock || 0} ${inventoryMatch.unit || ''}`}>
                                             Kho: {inventoryMatch.currentStock || 0}
                                           </span>
                                         </div>
@@ -3299,6 +3351,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                      const style = getStatusColorStyle(currentStatus);
                                      return (
                                        <CustomSelect
+                                         variant="toolbar"
                                          value={currentStatus}
                                          onChange={(e) => { 
                                            const val = e.target.value === 'Chưa xác định' ? '' : e.target.value;
@@ -3312,7 +3365,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                            const newNotes = (docNote ? `${currentTech} [DOC-NOTE]${docNote}` : currentTech) + orderTag;
                                            onUpdateMaterial(plan.id, { techSpecStatus: val, notes: newNotes.trim() });
                                          }}
-                                         className={`w-full min-w-0 rounded border px-1 py-0.5 text-[10px] font-bold focus:ring-2 focus:ring-primary focus:outline-none focus:bg-white transition-colors ${style}`}
+                                         className={`w-full min-w-0 text-[11px] font-bold ${style}`}
                                        >
                                          {['Chưa xác định', 'Đáp ứng', 'Chưa đáp ứng', 'Đang xem xét'].map(opt => (
                                            <option key={opt} value={opt} className={getStatusColorStyle(opt)}>{opt}</option>
@@ -3325,7 +3378,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                             
 
                               {/* KL ĐẶT HÀNG */}
-                              <td className="p-0 align-middle text-center font-mono font-semibold text-slate-900 border-r border-slate-200 whitespace-normal break-words leading-tight">
+                              <td className="p-0 align-middle text-center font-sans tabular-nums font-semibold text-slate-900 border-r border-slate-200 whitespace-normal break-words leading-tight">
                                 {editingCell?.id === plan.id && editingCell?.field === 'orderedVolume' && !editingCell.isPurchasing ? (
                                   <input
                                     type="number" step="any"
@@ -3348,40 +3401,64 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                     // Nếu mục này đã được lập yêu cầu mua hàng, hiển thị huy hiệu tự động cập nhật theo yêu cầu mua hàng
                                     if (linkedPR) {
                                       const autoStatus = linkedPR.itemStatus;
-                                      const badgeStyle = autoStatus === 'Từ chối'
-                                        ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                        : getStatusColorStyle(autoStatus);
+                                      const isRejected = autoStatus === 'Từ chối';
                                       return (
                                         <div
                                           onClick={() => setIsPurchaseRequestListModalOpen(true)}
-                                          className={`w-full min-w-0 rounded border px-1 py-1 text-[10px] font-bold transition-all shadow-2xs flex flex-col items-center justify-center cursor-pointer hover:opacity-90 ${badgeStyle}`}
+                                          className={`inline-flex items-center justify-center gap-1.5 w-full min-w-0 px-1 py-0.5 text-[11px] font-semibold whitespace-nowrap cursor-pointer hover:underline ${
+                                            isRejected ? 'text-rose-700' : getTextColorStyle(autoStatus)
+                                          }`}
                                           title={`Tự động đồng bộ theo Yêu cầu mua hàng [${linkedPR.request.code}]: ${linkedPR.statusLabel}. Click để xem danh sách yêu cầu mua hàng.`}
                                         >
-                                          <div className="flex items-center gap-0.5 leading-tight">
-                                            {autoStatus !== 'Từ chối' && (
-                                              <span className="material-symbols-outlined text-[11px] text-amber-600">receipt_long</span>
-                                            )}
-                                            <span className="truncate">{autoStatus}</span>
-                                          </div>
+                                          {isRejected ? (
+                                            <span className="w-1.5 h-1.5 rounded-full bg-rose-600 shrink-0" />
+                                          ) : (
+                                            <span className="material-symbols-outlined text-[12px] text-amber-600 shrink-0">receipt_long</span>
+                                          )}
+                                          <span className="truncate">{autoStatus}</span>
                                         </div>
                                       );
                                     }
 
                                     const currentStatus = plan.orderedStatus || 'Chưa đặt hàng';
                                     const textStyle = getTextColorStyle(currentStatus);
+                                    const canManualReceive = ['Đã đặt hàng', 'Đang đặt hàng', 'Đang giao', 'Đang giao hàng', 'Nhận một phần'].includes(currentStatus);
                                     return (
-                                      <span
-                                        title="Trạng thái được đồng bộ tự động theo Yêu cầu Mua hàng"
-                                        className={`inline-flex items-center justify-center w-full min-w-0 px-1 py-0.5 text-[10.5px] font-bold select-none ${textStyle}`}
-                                      >
-                                        {currentStatus}
-                                      </span>
+                                      <div className="inline-flex items-center justify-center gap-1.5 w-full min-w-0 px-1 py-0.5">
+                                        <span
+                                          title={canManualReceive ? 'Mục đặt thủ công (chưa gắn phiếu YCMH) — có thể bấm Nhận hàng hoặc tích chọn để tạo YCMH' : 'Trạng thái đặt hàng'}
+                                          className={`text-[11px] font-bold select-none truncate ${textStyle}`}
+                                        >
+                                          {currentStatus}
+                                        </span>
+                                        {canManualReceive && userRole !== 'engineer' && (
+                                          <button
+                                            type="button"
+                                            onClick={async (e) => {
+                                              e.stopPropagation();
+                                              try {
+                                                await onUpdateMaterial(plan.id, { orderedStatus: 'Đã có hàng' });
+                                                if (pRecord && onUpdatePurchasing) {
+                                                  await onUpdatePurchasing(pRecord.id, { ...pRecord, orderStatus: 'Đã có hàng' });
+                                                }
+                                                showToast(`Đã xác nhận nhận hàng "${plan.jobContent || (plan as any).name}" → Đã có hàng`, 'success');
+                                              } catch (err: any) {
+                                                showToast(err?.message || 'Không thể cập nhật trạng thái nhận hàng', 'error');
+                                              }
+                                            }}
+                                            title="Xác nhận đã nhận đủ hàng (thủ công)"
+                                            className="text-emerald-700 hover:underline text-[11px] font-bold shrink-0 cursor-pointer whitespace-nowrap"
+                                          >
+                                            Nhận hàng
+                                          </button>
+                                        )}
+                                      </div>
                                     );
                                   })()}
                                 </div>
                               </td>
                               {/* NGÀY CÓ HÀNG */}
-                              <td className="p-0 align-middle text-center font-mono text-slate-600 truncate border-r border-slate-200">
+                              <td className="p-0 align-middle text-center font-sans tabular-nums text-slate-600 truncate border-r border-slate-200">
                                 {editingCell?.id === plan.id && editingCell?.field === 'expectedDate' && !editingCell.isPurchasing ? (
                                   <input
                                     type="date"
@@ -3413,7 +3490,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                           {subTab === 'FINANCE' && (
                             <>
                               {/* KL ĐH */}
-                              <td className="p-0 align-middle text-center font-mono text-slate-600 border-r border-slate-200 leading-tight">
+                              <td className="p-0 align-middle text-center font-sans tabular-nums text-slate-600 border-r border-slate-200 leading-tight">
                                 {editingCell?.id === plan.id && editingCell?.field === 'volumeOrder' && editingCell?.isPurchasing ? (
                                   <input
                                     type="number" step="any"
@@ -3432,7 +3509,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                 })())}
                               </td>
                               {/* ĐƠN GIÁ BÁN */}
-                              <td className="p-0 align-middle text-right font-mono text-slate-600 border-r border-slate-200 leading-tight">
+                              <td className="p-0 align-middle text-right font-sans tabular-nums text-slate-600 border-r border-slate-200 leading-tight">
                                 {editingCell?.id === plan.id && editingCell?.field === 'unitPrice' && editingCell?.isPurchasing ? (
                                   <input
                                     type="number" step="any"
@@ -3451,7 +3528,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                 })())}
                               </td>
                               {/* VAT % */}
-                              <td className="p-0 align-middle text-center font-mono text-slate-600 border-r border-slate-200 leading-tight">
+                              <td className="p-0 align-middle text-center font-sans tabular-nums text-slate-600 border-r border-slate-200 leading-tight">
                                 {editingCell?.id === plan.id && editingCell?.field === 'vatRate' && editingCell?.isPurchasing ? (
                                   <input
                                     type="number" step="any"
@@ -3470,7 +3547,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                 })())}
                               </td>
                               {/* THÀNH TIỀN BÁN */}
-                              <td className="p-1.5 align-middle text-right font-mono font-bold text-slate-800 border-r border-slate-200 leading-tight">
+                              <td className="p-1.5 align-middle text-right font-sans tabular-nums font-bold text-slate-800 border-r border-slate-200 leading-tight">
                                 {(() => {
                                   const effectiveVol = pRecord?.volumeOrder || plan.contractVolume || 0;
                                   const effectivePrice = pRecord?.unitPrice || (plan as any).unitPrice || 0;
@@ -3509,7 +3586,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                               </td>
 
                               {/* ĐÃ THANH TOÁN (GIÁ VỐN) */}
-                              <td className="p-0 align-middle text-right font-mono text-slate-600 border-r border-slate-200 leading-tight">
+                              <td className="p-0 align-middle text-right font-sans tabular-nums text-slate-600 border-r border-slate-200 leading-tight">
                                 {editingCell?.id === plan.id && editingCell?.field === 'costPaidAmount' && editingCell?.isPurchasing ? (
                                   <input
                                     type="number" step="any"
@@ -3522,30 +3599,52 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                   />
                                 ) : (
                                   <div className="flex items-center justify-end gap-1 px-1 min-h-[32px]">
-                                    <span onClick={() => pRecord && startEditing(plan.id, 'costPaidAmount', pRecord.costPaidAmount, true)} className="cursor-pointer hover:bg-slate-100 flex-1 text-right px-1 py-1 text-blue-700 font-semibold rounded" title={showNumber(pRecord?.costPaidAmount)}>{showNumber(pRecord?.costPaidAmount) || '-'}</span>
                                     {(() => {
                                       const matchedPR = purchaseRequests.find((pr) =>
                                         ['ORDERED', 'PARTIAL_RECEIVED', 'RECEIVED', 'DOCUMENT_RECONCILIATION', 'COMPLETED'].includes(pr.status) &&
-                                        pr.paymentStatus !== 'PENDING_ACCOUNTANT' &&
                                         (pr.items || []).some((it: any) => it.materialPlanId === plan.id || it.id === plan.id || (it.stt && it.stt === plan.stt))
                                       );
-                                      if (!matchedPR) return null;
-                                      const prTotal = (matchedPR.items || []).reduce((s, it: any) => s + Number(it.totalAmount ?? Number(it.unitPrice || 0) * Number(it.orderedQuantity || it.quantity || 0)), 0);
-                                      const prPaid = Number(matchedPR.paidAmount || 0);
+                                      const matchedItem = matchedPR
+                                        ? (matchedPR.items || []).find((it: any) => it.materialPlanId === plan.id || it.id === plan.id || (it.stt && it.stt === plan.stt))
+                                        : undefined;
+                                      const effectivePaidAmt = Math.max(
+                                        Number(pRecord?.costPaidAmount || 0),
+                                        Number((matchedItem as any)?.paidAmount || 0)
+                                      );
+                                      const prTotal = matchedPR
+                                        ? (matchedPR.items || []).reduce((s, it: any) => s + Number(it.totalAmount ?? Number(it.unitPrice || 0) * Number(it.orderedQuantity || it.quantity || 0)), 0)
+                                        : 0;
+                                      const prPaid = matchedPR ? Number(matchedPR.paidAmount || 0) : 0;
                                       const rem = prTotal > 0 ? Math.max(0, prTotal - prPaid) : 0;
-                                      if (prTotal > 0 && rem <= 0) return null;
+                                      const canShowYctt = Boolean(
+                                        matchedPR &&
+                                        matchedPR.paymentStatus !== 'PENDING_ACCOUNTANT' &&
+                                        !(prTotal > 0 && rem <= 0) &&
+                                        effectivePaidAmt === 0
+                                      );
                                       return (
-                                        <button
-                                          type="button"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            setFinancePaymentTarget({ req: matchedPR, defaultAmount: rem > 0 ? rem : undefined });
-                                          }}
-                                          title={`Tạo Yêu cầu thanh toán cho [${matchedPR.code}]`}
-                                          className="px-1.5 py-0.5 rounded bg-white hover:bg-slate-50 text-emerald-700 border border-slate-200 text-[9.5px] font-bold shrink-0 cursor-pointer"
-                                        >
-                                          YCTT
-                                        </button>
+                                        <>
+                                          <span
+                                            onClick={() => pRecord && startEditing(plan.id, 'costPaidAmount', effectivePaidAmt || pRecord.costPaidAmount, true)}
+                                            className="cursor-pointer hover:bg-slate-100 flex-1 text-right px-1 py-1 text-blue-700 font-semibold rounded"
+                                            title={effectivePaidAmt > 0 ? `${showNumber(effectivePaidAmt)} đ (Click để chỉnh sửa)` : 'Click để nhập số tiền đã thanh toán'}
+                                          >
+                                            {effectivePaidAmt > 0 ? showNumber(effectivePaidAmt) : '-'}
+                                          </span>
+                                          {canShowYctt && matchedPR && (
+                                            <button
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                setFinancePaymentTarget({ req: matchedPR, defaultAmount: rem > 0 ? rem : undefined });
+                                              }}
+                                              title={`Tạo Yêu cầu thanh toán cho [${matchedPR.code}]`}
+                                              className="px-1.5 py-0.5 rounded bg-white hover:bg-slate-50 text-emerald-700 border border-slate-200 text-[11px] font-bold shrink-0 cursor-pointer"
+                                            >
+                                              YCTT
+                                            </button>
+                                          )}
+                                        </>
                                       );
                                     })()}
                                   </div>
@@ -3609,7 +3708,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                 )}
                               </td>
                               {/* LỢI NHUẬN (= Thành tiền bán - Giá vốn) */}
-                              <td className="p-1.5 align-middle text-right font-mono font-bold text-emerald-700 border-r border-slate-200 leading-tight">
+                              <td className="p-1.5 align-middle text-right font-sans tabular-nums font-bold text-emerald-700 border-r border-slate-200 leading-tight">
                                 {(() => {
                                   const effectiveVol = pRecord?.volumeOrder || plan.contractVolume || 0;
                                   const effectivePrice = pRecord?.unitPrice || (plan as any).unitPrice || 0;
@@ -3631,7 +3730,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                 <CustomSelect
                                   value={pRecord?.contractStatus || 'Chưa ký'}
                                   onChange={(e) => { if (pRecord) onUpdatePurchasing(pRecord.id, { ...pRecord, contractStatus: e.target.value }) }}
-                                  className={`w-full min-w-0 rounded border px-1 py-0.5 text-[10px] font-bold focus:ring-2 focus:ring-primary focus:outline-none focus:bg-white transition-colors ${getStatusColorStyle(pRecord?.contractStatus || 'Chưa ký')}`}
+                                  className={`w-full min-w-0 rounded border border-slate-200 bg-white px-1 py-0.5 text-[11px] font-bold focus:ring-2 focus:ring-primary focus:outline-none focus:bg-white transition-colors ${getStatusColorStyle(pRecord?.contractStatus || 'Chưa ký')}`}
                                 >
                                   <option value="Chưa ký" className={getStatusColorStyle('Chưa ký')}>Chưa ký</option>
                                   <option value="Đã ký" className={getStatusColorStyle('Đã ký')}>Đã ký</option>
@@ -3639,7 +3738,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                 </CustomSelect>
                               </td>
                               {/* HẠN THANH TOÁN */}
-                              <td className="p-0 align-middle text-center font-mono text-slate-600 truncate border-r border-slate-200">
+                              <td className="p-0 align-middle text-center font-sans tabular-nums text-slate-600 truncate border-r border-slate-200">
                                 {editingCell?.id === plan.id && editingCell?.field === 'paymentDate' && editingCell?.isPurchasing ? (
                                   <input
                                     type="date"
@@ -3659,12 +3758,12 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                 <CustomSelect
                                   value={pRecord?.invoiceStatus || 'Chưa xuất HĐ'}
                                   onChange={(e) => { if (pRecord) onUpdatePurchasing(pRecord.id, { ...pRecord, invoiceStatus: e.target.value }) }}
-                                  className={`w-full min-w-0 rounded border px-1 py-0.5 text-[10px] font-bold focus:ring-2 focus:ring-primary focus:outline-none focus:bg-white transition-colors ${getStatusColorStyle(pRecord?.invoiceStatus || 'Chưa xuất HĐ')}`}
+                                  className={`w-full min-w-0 border-0 bg-transparent rounded px-1 py-0.5 text-[11px] font-semibold hover:bg-slate-100/70 focus:outline-none focus:bg-white transition-colors ${getTextColorStyle(pRecord?.invoiceStatus || 'Chưa xuất HĐ')}`}
                                 >
-                                  <option value="Chưa xuất HĐ" className={getStatusColorStyle('Chưa xuất HĐ')}>Chưa xuất HĐ</option>
-                                  <option value="Đã xuất HĐ" className={getStatusColorStyle('Đã xuất HĐ')}>Đã xuất HĐ</option>
-                                  <option value="Ko có HĐ" className={getStatusColorStyle('Ko có HĐ')}>Ko có HĐ</option>
-                                  <option value="Nhân công" className={getStatusColorStyle('Nhân công')}>Nhân công</option>
+                                  <option value="Chưa xuất HĐ" className={getTextColorStyle('Chưa xuất HĐ')}>Chưa xuất HĐ</option>
+                                  <option value="Đã xuất HĐ" className={getTextColorStyle('Đã xuất HĐ')}>Đã xuất HĐ</option>
+                                  <option value="Ko có HĐ" className={getTextColorStyle('Ko có HĐ')}>Ko có HĐ</option>
+                                  <option value="Nhân công" className={getTextColorStyle('Nhân công')}>Nhân công</option>
                                 </CustomSelect>
                               </td>
                             </>
@@ -3783,13 +3882,13 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                 <td className="border-r border-slate-300 p-1 text-center">-</td>
                 <td className="border-r border-slate-300 p-1 text-center">-</td>
                 <td className="border-r border-slate-300 p-1 text-center">-</td>
-                <td className="border-r border-slate-300 p-1 text-right font-mono font-black text-slate-900 px-1.5">{showNumber(totals.sell) || '0'}</td>
+                <td className="border-r border-slate-300 p-1 text-right font-sans tabular-nums font-black text-slate-900 px-1.5">{showNumber(totals.sell) || '0'}</td>
                 <td className="border-r border-slate-300 p-1 text-center">-</td>
-                <td className="border-r border-slate-300 p-1 text-right font-mono font-black text-slate-900 px-1.5">{showNumber(totals.costPaid) || '0'}</td>
+                <td className="border-r border-slate-300 p-1 text-right font-sans tabular-nums font-black text-slate-900 px-1.5">{showNumber(totals.costPaid) || '0'}</td>
                 <td className="border-r border-slate-300 p-1 text-center">-</td>
                 <td className="border-r border-slate-300 p-1 text-center">-</td>
                 <td className="border-r border-slate-300 p-1 text-center">-</td>
-                <td className="border-r border-slate-300 p-1 text-right font-mono font-black px-1.5">
+                <td className="border-r border-slate-300 p-1 text-right font-sans tabular-nums font-black px-1.5">
                   <span className={totals.profit < 0 ? 'text-rose-600' : 'text-emerald-700'}>
                     {showNumber(totals.profit) || '0'}
                   </span>

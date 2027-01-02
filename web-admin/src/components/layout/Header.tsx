@@ -235,11 +235,11 @@ export const Header: React.FC = () => {
               <span className="material-symbols-outlined text-[20px]">domain</span>
             </div>
           )}
-          <div className="leading-tight">
-            <div className="font-headline font-bold text-sm text-[#18181B] tracking-tight">
+          <div className="leading-tight min-w-0 max-w-[200px] overflow-hidden text-left">
+            <div className="font-headline font-bold text-sm text-[#18181B] tracking-tight truncate whitespace-nowrap" title={companyName}>
               {companyName}
             </div>
-            <div className="text-[10px] font-mono font-semibold text-[#932616] tracking-wider uppercase">
+            <div className="text-[10px] font-sans tabular-nums font-semibold text-[#932616] tracking-wide uppercase truncate whitespace-nowrap" title={companySlogan}>
               {companySlogan}
             </div>
           </div>
@@ -340,6 +340,7 @@ export const Header: React.FC = () => {
                 src={userAvatarUrl}
                 alt={user?.name || user?.username || 'Avatar'}
                 onError={() => setAvatarError(true)}
+                // allow-badge-border
                 className="w-6 h-6 rounded-full object-cover border border-[#D4D4D8] shrink-0"
               />
             ) : (
@@ -351,7 +352,7 @@ export const Header: React.FC = () => {
               <div className="text-[11px] font-bold text-[#18181B] max-w-[110px] truncate">
                 {user?.name || user?.username || 'Người dùng'}
               </div>
-              <div className="text-[10px] text-[#52525B] max-w-[110px] truncate">
+              <div className="text-[11px] text-[#52525B] max-w-[110px] truncate">
                 {user?.title || user?.role || 'Nhân sự'}
               </div>
             </div>
@@ -368,7 +369,8 @@ export const Header: React.FC = () => {
                     src={userAvatarUrl}
                     alt={user?.name || user?.username || 'Avatar'}
                     onError={() => setAvatarError(true)}
-                    className="w-8 h-8 rounded-full object-cover border border-[#D4D4D8] shrink-0"
+                    // allow-badge-border
+                  className="w-8 h-8 rounded-full object-cover border border-[#D4D4D8] shrink-0"
                   />
                 ) : (
                   <div className="w-8 h-8 rounded-full bg-[#932616] text-white text-xs font-bold flex items-center justify-center shrink-0">

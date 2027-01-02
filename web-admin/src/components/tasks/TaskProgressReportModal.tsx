@@ -260,7 +260,7 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
               toLabel={`${newPct}%`}
               tone="blue"
             />
-            <span className="text-[11px] font-mono text-slate-500 truncate max-w-[160px]">
+            <span className="text-[11px] font-sans tabular-nums text-slate-500 truncate max-w-[160px]">
               {String(task.assignedEngineerName || '').split('|')[0].trim() || task.projectCode || ''}
             </span>
           </div>
@@ -299,28 +299,28 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
             <div className="p-4 space-y-3.5">
               {/* Khối tóm tắt 3 ô + thanh tiến độ mảnh */}
               <div className="space-y-2">
-                <div className="grid grid-cols-3 divide-x divide-slate-200 border border-slate-200 rounded-none bg-slate-50/70 text-xs">
+                <div className="grid grid-cols-3 divide-x divide-slate-200 border border-slate-200 rounded-lg bg-slate-50/70 text-xs">
                   <div className="px-2.5 py-2 min-w-0">
-                    <div className="text-[10.5px] text-slate-500 font-medium">Đã thực hiện</div>
+                    <div className="text-[11px] text-slate-500 font-medium">Đã thực hiện</div>
                     <div className="font-bold text-slate-800 tabular-nums truncate mt-0.5">
                       {preview.newCumulativeVolume} / {totalVolume} {unitLabel}{' '}
-                      <span className="text-[#002060] font-bold">({newPct}%)</span>
+                      <span className="text-primary font-bold">({newPct}%)</span>
                     </div>
                   </div>
                   <div className="px-2.5 py-2 min-w-0">
-                    <div className="text-[10.5px] text-slate-500 font-medium">Còn lại</div>
+                    <div className="text-[11px] text-slate-500 font-medium">Còn lại</div>
                     <div className="font-bold text-slate-800 tabular-nums truncate mt-0.5">
                       {remainingVolume} {unitLabel}
                     </div>
                   </div>
                   <div className="px-2.5 py-2 min-w-0">
-                    <div className="text-[10.5px] text-slate-500 font-medium">Kế hoạch / Trạng thái</div>
+                    <div className="text-[11px] text-slate-500 font-medium">Kế hoạch / Trạng thái</div>
                     <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                      <span className={`px-1.5 py-0.5 rounded border text-[10px] font-bold whitespace-nowrap ${paceMeta.cls}`}>
+                      <span className={`px-1.5 py-0.5 rounded border text-[11px] font-bold whitespace-nowrap ${paceMeta.cls}`}>
                         {paceMeta.label}
                       </span>
                       {hasExpectedMarker && (
-                        <span className="text-[10.5px] text-slate-600 tabular-nums">
+                        <span className="text-[11px] text-slate-600 tabular-nums">
                           KH: <strong>{expectedPct}%</strong>
                         </span>
                       )}
@@ -423,9 +423,9 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
                           setConfirmOverVolume(false);
                           setErrorMsg(null);
                         }}
-                        className="flex-1 h-9 px-3 rounded-none border border-slate-200 text-xs font-bold text-[#002060] tabular-nums focus:outline-none focus:border-[#002060] focus:ring-1 focus:ring-[#002060]/20"
+                        className="flex-1 h-9 px-3 rounded-lg border border-slate-200 bg-white text-[13px] font-semibold text-primary tabular-nums focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
                       />
-                      <span className="h-9 px-3 rounded-none bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 flex items-center shrink-0">
+                      <span className="h-9 px-3 rounded-lg bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 flex items-center shrink-0">
                         %
                       </span>
                     </div>
@@ -476,9 +476,9 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
                           setConfirmOverVolume(false);
                           setErrorMsg(null);
                         }}
-                        className="flex-1 h-9 px-3 rounded-none border border-slate-200 text-xs font-bold text-[#002060] tabular-nums focus:outline-none focus:border-[#002060] focus:ring-1 focus:ring-[#002060]/20"
+                        className="flex-1 h-9 px-3 rounded-lg border border-slate-200 bg-white text-[13px] font-semibold text-primary tabular-nums focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
                       />
-                      <span className="h-9 px-3 rounded-none bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 flex items-center shrink-0">
+                      <span className="h-9 px-3 rounded-lg bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 flex items-center shrink-0">
                         {unitLabel}
                       </span>
                     </div>
@@ -520,7 +520,7 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
                 )}
 
                 {preview.isOverVolume && (
-                  <div className="px-2.5 py-1.5 rounded-none border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 tabular-nums">
+                  <div /* allow-badge-border */ className="px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 tabular-nums">
                     Vượt định mức +{preview.extraVolume} {unitLabel} ({preview.newCumulativeVolume}/{totalVolume} {unitLabel}).
                     {confirmOverVolume ? ' Bấm nút bên dưới để xác nhận gửi.' : ''}
                   </div>
@@ -537,7 +537,7 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
                     type="date"
                     value={reportDate}
                     onChange={(e) => setReportDate(e.target.value)}
-                    className="h-9 w-full rounded-none border border-slate-200 px-3 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060] focus:ring-1 focus:ring-[#002060]/20"
+                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-900 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
                   />
                 </div>
                 <div>
@@ -557,7 +557,7 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
                     type="button"
                     disabled={uploading}
                     onClick={() => fileRef.current?.click()}
-                    className="h-9 w-full rounded-none border border-slate-200 bg-white hover:bg-slate-50 px-3 text-xs font-semibold text-[#002060] flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                    className="h-9 w-full rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3 text-xs font-semibold text-primary flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                   >
                     <span className="material-symbols-outlined text-[16px]">photo_camera</span>
                     <span>{uploading ? 'Đang tải...' : `Chụp / Chọn ảnh (${images.length})`}</span>
@@ -568,7 +568,7 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
               {images.length > 0 && (
                 <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
                   {images.map((url, idx) => (
-                    <div key={idx} className="relative w-14 h-14 rounded-none overflow-hidden border border-slate-200 shrink-0">
+                    <div key={idx} className="relative w-14 h-14 rounded-lg overflow-hidden border border-slate-200 shrink-0">
                       <img src={url} alt="Hiện trường" className="w-full h-full object-cover" />
                       <button
                         type="button"
@@ -592,12 +592,12 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="Ghi chú tiến độ / vướng mắc..."
-                  className="w-full rounded-none border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:border-[#002060] focus:outline-none focus:ring-1 focus:ring-[#002060]/20"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] text-slate-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/10"
                 />
               </div>
 
               {errorMsg && (
-                <div className="rounded-none border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+                <div /* allow-badge-border */ className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
                   {errorMsg}
                 </div>
               )}
@@ -635,7 +635,7 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
                           const metTarget = plannedDaily <= 0 || d.value >= plannedDaily;
                           return (
                             <div key={d.date} className="flex-1 flex flex-col items-center justify-end h-full min-w-0">
-                              <span className="text-[10px] font-bold text-slate-700 tabular-nums leading-none mb-1">
+                              <span className="text-[11px] font-bold text-slate-700 tabular-nums leading-none mb-1">
                                 +{d.value}
                               </span>
                               <div
@@ -644,7 +644,7 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
                                 }`}
                                 style={{ height: `${barH}px` }}
                               />
-                              <span className="text-[10px] font-medium text-slate-500 tabular-nums mt-1">
+                              <span className="text-[11px] font-medium text-slate-500 tabular-nums mt-1">
                                 {d.label}
                               </span>
                             </div>
@@ -678,7 +678,7 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
                                 href={u}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="w-12 h-12 rounded-none overflow-hidden border border-slate-200 shrink-0 block"
+                                className="w-12 h-12 rounded-lg overflow-hidden border border-slate-200 shrink-0 block"
                               >
                                 <img src={u} alt="Ảnh" className="w-full h-full object-cover" />
                               </a>
@@ -696,11 +696,11 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
 
         {/* Footer chuẩn Modal */}
         {activeTab === 'report' && (
-          <div className="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+          <div className="px-4 py-3 bg-slate-50/70 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 rounded-none border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+              className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
             >
               Đóng
             </button>
@@ -708,7 +708,7 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
               type="button"
               disabled={submitting || uploading}
               onClick={handleSubmit}
-              className="px-4 py-2 rounded-none bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs disabled:opacity-60 cursor-pointer"
+              className="h-9 px-4 rounded-lg bg-primary hover:opacity-95 text-white text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap disabled:opacity-60 cursor-pointer"
             >
               {submitting
                 ? 'Đang gửi báo cáo...'

@@ -374,7 +374,7 @@ export const TaskOverviewPage: React.FC = () => {
   return (
     <div className="flex flex-col flex-1 h-full w-full max-w-full min-w-0 bg-slate-50 overflow-x-hidden select-none">
       {/* A. Thanh đầu trang */}
-      <header className="border-b border-slate-200 bg-white shadow-xs px-3 md:pr-20 h-11 md:h-12 flex justify-between items-center gap-2 relative z-50 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
+      <header className="border-b border-slate-200 bg-white shadow-xs px-3 md:pr-20 min-h-[44px] md:min-h-[48px] py-1 md:py-0 flex flex-wrap justify-between items-center gap-2 relative z-50 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
         <div className="flex items-center gap-1.5 shrink-0 min-w-0">
           <MobileMenuTrigger />
           <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
@@ -389,9 +389,9 @@ export const TaskOverviewPage: React.FC = () => {
         </div>
 
         {/* Desktop Filter Toolbar */}
-        <div className="hidden md:flex items-center gap-2 ml-auto shrink-0">
+        <div className="hidden md:flex flex-wrap items-center gap-1.5 ml-auto min-w-0 max-w-full">
           {/* Bộ lọc thời gian */}
-          <div className="inline-flex items-center border-b border-slate-200 text-xs">
+          <div className="inline-flex items-center border-b border-slate-200 text-xs overflow-x-auto no-scrollbar">
             {([
               { id: 'today', label: 'Hôm nay' },
               { id: '7d', label: '7 ngày' },
@@ -402,10 +402,10 @@ export const TaskOverviewPage: React.FC = () => {
                 key={opt.id}
                 type="button"
                 onClick={() => setTimePreset(opt.id)}
-                className={`px-2.5 py-1.5 -mb-px border-b-2 transition-colors cursor-pointer ${
+                className={`ui-tab-btn h-8 px-3 -mb-px transition-colors ${
                   timePreset === opt.id
                     ? 'border-[#002060] text-[#002060] font-bold'
-                    : 'border-transparent text-slate-500 hover:text-slate-800 font-semibold'
+                    : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
                 {opt.label}
@@ -432,47 +432,45 @@ export const TaskOverviewPage: React.FC = () => {
           )}
 
           {/* Bộ lọc dự án */}
-          <div className="w-44">
-            <CustomSelect
-              value={filterProject}
-              onChange={(e) => setFilterProject(e.target.value)}
-              searchable
-              className="text-xs py-1.5 px-2.5 !rounded-none bg-white border border-slate-200"
-            >
-              <option value="">Tất cả dự án</option>
-              {scopedProjects.map((p) => (
-                <option key={p.id} value={p.code}>
-                  {p.name}
-                </option>
-              ))}
-            </CustomSelect>
-          </div>
+          <CustomSelect
+            variant="toolbar"
+            value={filterProject}
+            onChange={(e) => setFilterProject(e.target.value)}
+            searchable
+            className="max-w-[160px]"
+          >
+            <option value="">Tất cả dự án</option>
+            {scopedProjects.map((p) => (
+              <option key={p.id} value={p.code}>
+                {p.name}
+              </option>
+            ))}
+          </CustomSelect>
 
           {/* Bộ lọc người phụ trách (Quản lý/Admin) */}
           {isManagerOrAbove && (
-            <div className="w-40">
-              <CustomSelect
-                value={filterAssignee}
-                onChange={(e) => setFilterAssignee(e.target.value)}
-                searchable
-                className="text-xs py-1.5 px-2.5 !rounded-none bg-white border border-slate-200"
-              >
-                <option value="">Tất cả nhân sự</option>
-                <option value="__UNASSIGNED__">Chưa phân công</option>
-                {(engineers || []).map((eng: any) => (
-                  <option key={eng.id} value={eng.id}>
-                    {eng.name || eng.fullName}
-                  </option>
-                ))}
-              </CustomSelect>
-            </div>
+            <CustomSelect
+              variant="toolbar"
+              value={filterAssignee}
+              onChange={(e) => setFilterAssignee(e.target.value)}
+              searchable
+              className="max-w-[155px]"
+            >
+              <option value="">Tất cả nhân sự</option>
+              <option value="__UNASSIGNED__">Chưa phân công</option>
+              {(engineers || []).map((eng: any) => (
+                <option key={eng.id} value={eng.id}>
+                  {eng.name || eng.fullName}
+                </option>
+              ))}
+            </CustomSelect>
           )}
 
           {canAssignTasks && (
             <button
               type="button"
               onClick={() => navigate('/task-assignment?tab=project_tasks')}
-              className="px-3 py-1.5 rounded-none bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="ui-btn-toolbar rounded-md bg-[#002060] hover:bg-[#00184a] text-white font-bold cursor-pointer"
             >
               <span className="material-symbols-outlined text-[15px]">assignment_add</span>
               <span>Giao việc</span>
@@ -484,9 +482,10 @@ export const TaskOverviewPage: React.FC = () => {
       {/* Mobile Filter Toolbar (Zero-Margin Flat) */}
       <div className="md:hidden w-full bg-white border-b border-slate-200 px-3 py-2 flex items-center gap-2 shrink-0 relative z-10">
         <CustomSelect
+          variant="toolbar"
           value={timePreset}
           onChange={(e) => setTimePreset(e.target.value as any)}
-          className="flex-1 h-9 px-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-medium text-slate-700 outline-none focus:border-[#002060] focus:bg-white"
+          className="flex-1"
         >
           <option value="today">Hôm nay</option>
           <option value="7d">7 ngày qua</option>
@@ -494,10 +493,11 @@ export const TaskOverviewPage: React.FC = () => {
         </CustomSelect>
 
         <CustomSelect
+          variant="toolbar"
           value={filterProject}
           onChange={(e) => setFilterProject(e.target.value)}
           searchable
-          className="flex-1 h-9 px-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-medium text-slate-700 outline-none focus:border-[#002060] focus:bg-white"
+          className="flex-1"
         >
           <option value="">Tất cả dự án</option>
           {scopedProjects.map((p) => (
@@ -508,10 +508,10 @@ export const TaskOverviewPage: React.FC = () => {
         </CustomSelect>
       </div>
 
-      <div className="flex-1 w-full max-w-full min-w-0 overflow-y-auto overflow-x-hidden p-0 space-y-0 divide-y divide-slate-200 bg-white custom-scrollbar pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:pb-0">
+      <div className="flex-1 w-full max-w-full min-w-0 overflow-y-auto overflow-x-hidden p-[2px] space-y-0 divide-y divide-slate-200 bg-white custom-scrollbar pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:pb-0">
         {isInitialLoading && scopedTasks.length === 0 ? (
-          <div className="bg-white p-8 text-center space-y-2">
-            <div className="w-6 h-6 mx-auto border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+          <div className="bg-white p-4 text-center space-y-2">
+            <div /* allow-badge-border */ className="w-6 h-6 mx-auto border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
             <div className="text-xs text-slate-500">Đang tải dữ liệu công việc...</div>
           </div>
         ) : (
@@ -568,10 +568,10 @@ export const TaskOverviewPage: React.FC = () => {
                     key={m.label}
                     type="button"
                     onClick={() => openTaskFilter(m.path)}
-                    className={`text-left px-3.5 py-2.5 transition-colors hover:bg-slate-50 cursor-pointer ${m.tone}`}
+                    className={`text-left px-3 py-2 transition-colors hover:bg-slate-50 cursor-pointer ${m.tone}`}
                   >
                     <div className="text-[11px] font-semibold opacity-80 truncate">{m.label}</div>
-                    <div className="text-lg font-bold tabular-nums mt-0.5">{m.count}</div>
+                    <div className="text-lg font-bold tabular-nums leading-tight">{m.count}</div>
                   </button>
                 ))}
               </div>
@@ -581,7 +581,7 @@ export const TaskOverviewPage: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 w-full min-w-0 max-w-full overflow-x-hidden">
               {/* C. Việc cần tôi xử lý */}
               <section className="lg:col-span-7 bg-white flex flex-col w-full min-w-0 max-w-full overflow-x-hidden">
-                <div className="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between">
+                <div className="px-3 py-2 border-b border-slate-200 flex items-center justify-between">
                   <h2 className="text-xs font-bold text-[#002060] uppercase tracking-wider">
                     Việc cần tôi xử lý ({myActionTasks.length})
                   </h2>
@@ -594,7 +594,7 @@ export const TaskOverviewPage: React.FC = () => {
                   </button>
                 </div>
                 {myActionTasks.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-slate-500">Chưa có dữ liệu phù hợp</div>
+                  <div className="p-3 text-center text-xs text-slate-500">Chưa có dữ liệu phù hợp</div>
                 ) : (
                   <>
                   {/* Mobile Flat List */}
@@ -611,7 +611,7 @@ export const TaskOverviewPage: React.FC = () => {
                           className="px-3 py-2.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
                         >
                           <div className="min-w-0 flex-1 pr-2">
-                            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-mono min-w-0 truncate">
+                            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-sans tabular-nums min-w-0 truncate">
                               <span className="font-bold text-[#002060] truncate">{t.projectName || t.projectCode || 'PROJ'}</span>
                               {due && (
                                 <>
@@ -638,10 +638,10 @@ export const TaskOverviewPage: React.FC = () => {
                       <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
                         <tr>
                           <th className="py-2 px-3">Công việc</th>
-                          <th className="py-2 px-3">Dự án</th>
-                          <th className="py-2 px-3 whitespace-nowrap">Hạn</th>
-                          <th className="py-2 px-3 text-center whitespace-nowrap">Ưu tiên</th>
-                          <th className="py-2 px-3 text-center whitespace-nowrap">Trạng thái</th>
+                          <th className="py-2 px-2.5">Dự án</th>
+                          <th className="py-2 px-2.5 whitespace-nowrap">Hạn</th>
+                          <th className="py-2 px-2 text-center whitespace-nowrap">Ưu tiên</th>
+                          <th className="py-2 px-2.5 text-center whitespace-nowrap">Trạng thái</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -657,21 +657,21 @@ export const TaskOverviewPage: React.FC = () => {
                               onClick={() => navigate(`/my-tasks?scope=assigned&taskId=${encodeURIComponent(t.id)}&highlight=${encodeURIComponent(t.name)}&category=${isDirect ? 'direct' : 'project'}`)}
                               className="hover:bg-slate-50 cursor-pointer"
                             >
-                              <td className="py-2 px-3 font-semibold text-slate-800 max-w-[240px] truncate" title={t.name}>
+                              <td className="py-1.5 px-3 font-semibold text-slate-800 max-w-[240px] truncate" title={t.name}>
                                 {t.name}
                               </td>
-                              <td className="py-2 px-3 text-slate-600 max-w-[160px] truncate" title={t.projectName || t.projectCode}>
+                              <td className="py-1.5 px-2.5 text-slate-600 max-w-[160px] truncate" title={t.projectName || t.projectCode}>
                                 {t.projectName || t.projectCode || '-'}
                               </td>
-                              <td className={`py-2 px-3 whitespace-nowrap tabular-nums ${overdue ? 'text-rose-600 font-bold' : 'text-slate-600'}`}>
+                              <td className={`py-1.5 px-2.5 whitespace-nowrap tabular-nums ${overdue ? 'text-rose-600 font-bold' : 'text-slate-600'}`}>
                                 {due ? new Date(due).toLocaleDateString('vi-VN') : '-'}
                               </td>
-                              <td className="py-2 px-3 text-center whitespace-nowrap">
+                              <td className="py-1.5 px-2 text-center whitespace-nowrap">
                                 <span className={`text-xs ${prio.cls}`}>
                                   {prio.label}
                                 </span>
                               </td>
-                              <td className="py-2 px-3 text-center whitespace-nowrap">
+                              <td className="py-1.5 px-2.5 text-center whitespace-nowrap">
                                 <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${stStyle.textCls}`}>
                                   <span className={`w-1.5 h-1.5 rounded-full ${stStyle.dotCls}`} />
                                   {t.status}
@@ -692,7 +692,7 @@ export const TaskOverviewPage: React.FC = () => {
 
               {/* E. Kế hoạch 7 ngày tới */}
               <section className="lg:col-span-5 bg-white flex flex-col w-full min-w-0 max-w-full overflow-x-hidden">
-                <div className="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between">
+                <div className="px-3 py-2 border-b border-slate-200 flex items-center justify-between">
                   <h2 className="text-xs font-bold text-[#002060] uppercase tracking-wider">
                     Kế hoạch 7 ngày tới
                   </h2>
@@ -705,11 +705,11 @@ export const TaskOverviewPage: React.FC = () => {
                   </button>
                 </div>
                 {next7DaysPlan.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-slate-500">Chưa có dữ liệu phù hợp</div>
+                  <div className="p-3 text-center text-xs text-slate-500">Chưa có dữ liệu phù hợp</div>
                 ) : (
                   <div className="divide-y divide-slate-100 max-h-[340px] overflow-y-auto custom-scrollbar">
                     {next7DaysPlan.map((day) => (
-                      <div key={day.dateStr} className="p-3 space-y-1.5">
+                      <div key={day.dateStr} className="px-3 py-2 space-y-1.5">
                         <div className="text-[11px] font-bold text-[#002060] flex items-center justify-between">
                           <span>{day.label}</span>
                           <span className="text-slate-500 font-semibold">{day.items.length} việc</span>
@@ -744,14 +744,14 @@ export const TaskOverviewPage: React.FC = () => {
             </div>
 
             {/* D. Tiến độ theo dự án */}
-            <section className="bg-white">
-              <div className="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between">
+            <section className="bg-white w-full max-w-full min-w-0 overflow-x-hidden">
+              <div className="px-3 py-2 border-b border-slate-200 flex items-center justify-between">
                 <h2 className="text-xs font-bold text-[#002060] uppercase tracking-wider">
                   Tiến độ theo dự án ({projectProgressRows.length})
                 </h2>
               </div>
               {projectProgressRows.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-500">Chưa có dữ liệu phù hợp</div>
+                <div className="p-3 text-center text-xs text-slate-500">Chưa có dữ liệu phù hợp</div>
               ) : (
                 <>
                 {/* Mobile Flat List View */}
@@ -768,14 +768,14 @@ export const TaskOverviewPage: React.FC = () => {
                         }`} />
                         <div className="min-w-0 flex-1">
                           <div className="text-xs font-bold text-slate-900 truncate">{row.name}</div>
-                          <div className="text-[10.5px] text-slate-500 font-mono mt-0.5">
+                          <div className="text-[11px] text-slate-500 font-sans tabular-nums mt-0.5">
                             <span className="font-bold text-slate-700">{row.total}</span> việc · <span className="text-[#002060] font-bold">{row.inProgress}</span> đang làm · <span className="text-emerald-700 font-bold">{row.done}</span> xong
                           </div>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        <div className="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
+                        <div /* allow-badge-border */ className="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
                           <div className="h-full bg-[#002060] rounded-full transition-all" style={{ width: `${row.progress}%` }} />
                         </div>
                         <span className="text-xs font-bold tabular-nums text-slate-900 w-9 text-right">{row.progress}%</span>
@@ -785,17 +785,17 @@ export const TaskOverviewPage: React.FC = () => {
                 </div>
 
                 {/* Desktop Table */}
-                <div onScroll={projectProgressPagination.handleScroll} className="hidden md:block overflow-x-auto overflow-y-auto max-h-[380px]">
+                <div onScroll={projectProgressPagination.handleScroll} className="hidden md:block w-full max-w-full min-w-0 overflow-x-auto overflow-y-auto max-h-[380px]">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
                       <tr>
                         <th className="py-2 px-3">Dự án</th>
-                        <th className="py-2 px-3 text-right">Tổng việc</th>
-                        <th className="py-2 px-3 text-right">Đang làm</th>
-                        <th className="py-2 px-3 text-right">Quá hạn</th>
-                        <th className="py-2 px-3 text-right">Chờ nghiệm thu</th>
-                        <th className="py-2 px-3 text-right">Hoàn thành</th>
-                        <th className="py-2 px-3 w-40">Tiến độ</th>
+                        <th className="py-2 px-2 text-right">Tổng việc</th>
+                        <th className="py-2 px-2 text-right">Đang làm</th>
+                        <th className="py-2 px-2 text-right">Quá hạn</th>
+                        <th className="py-2 px-2 text-right">Chờ nghiệm thu</th>
+                        <th className="py-2 px-2 text-right">Hoàn thành</th>
+                        <th className="py-2 px-2.5 w-36">Tiến độ</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -805,17 +805,17 @@ export const TaskOverviewPage: React.FC = () => {
                           onClick={() => navigate(`/projects/${row.id}/tasks`)}
                           className="hover:bg-slate-50 cursor-pointer"
                         >
-                          <td className="py-2 px-3 font-semibold text-slate-800">{row.name}</td>
-                          <td className="py-2 px-3 text-right tabular-nums font-semibold">{row.total}</td>
-                          <td className="py-2 px-3 text-right tabular-nums text-[#002060]">{row.inProgress}</td>
-                          <td className={`py-2 px-3 text-right tabular-nums font-bold ${row.overdue > 0 ? 'text-rose-600' : 'text-slate-500'}`}>
+                          <td className="py-1.5 px-3 font-semibold text-slate-800">{row.name}</td>
+                          <td className="py-1.5 px-2 text-right tabular-nums font-semibold">{row.total}</td>
+                          <td className="py-1.5 px-2 text-right tabular-nums text-[#002060]">{row.inProgress}</td>
+                          <td className={`py-1.5 px-2 text-right tabular-nums font-bold ${row.overdue > 0 ? 'text-rose-600' : 'text-slate-500'}`}>
                             {row.overdue}
                           </td>
-                          <td className="py-2 px-3 text-right tabular-nums text-indigo-700">{row.waitingReview}</td>
-                          <td className="py-2 px-3 text-right tabular-nums text-emerald-700 font-semibold">{row.done}</td>
-                          <td className="py-2 px-3">
+                          <td className="py-1.5 px-2 text-right tabular-nums text-indigo-700">{row.waitingReview}</td>
+                          <td className="py-1.5 px-2 text-right tabular-nums text-emerald-700 font-semibold">{row.done}</td>
+                          <td className="py-1.5 px-2.5">
                             <div className="flex items-center gap-2">
-                              <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                              <div className="flex-1 h-1 bg-slate-100 rounded-full overflow-hidden">
                                 <div className="h-full bg-[#002060]" style={{ width: `${row.progress}%` }} />
                               </div>
                               <span className="text-[11px] font-bold text-slate-700 tabular-nums w-8 text-right">
@@ -836,7 +836,7 @@ export const TaskOverviewPage: React.FC = () => {
             </section>
 
             {/* 5. Xu hướng 14 ngày (chỉ vẽ khi có dữ liệu thực) hoặc Thanh phân bố trạng thái */}
-            <section className="bg-white p-3.5">
+            <section className="bg-white w-full max-w-full min-w-0 overflow-x-hidden p-3">
               {trend14Days.hasMeaningfulData ? (
                 <div>
                   <div className="flex items-center justify-between mb-2">
@@ -898,7 +898,7 @@ export const TaskOverviewPage: React.FC = () => {
                         <div className="bg-rose-500" style={{ width: `${(statusDistribution.blocked / statusDistribution.total) * 100}%` }} />
                         <div className="bg-slate-300" style={{ width: `${(statusDistribution.todo / statusDistribution.total) * 100}%` }} />
                       </div>
-                      <div className="flex flex-wrap gap-4 text-[11px] text-slate-600">
+                      <div className="flex flex-wrap gap-2.5 text-[11px] text-slate-600">
                         <span>Hoàn thành: <b>{statusDistribution.done}</b></span>
                         <span>Đang làm: <b>{statusDistribution.inProgress}</b></span>
                         <span>Chờ xử lý: <b>{statusDistribution.waiting}</b></span>
@@ -913,11 +913,11 @@ export const TaskOverviewPage: React.FC = () => {
 
             {/* F. Rủi ro và phụ thuộc (chỉ hiển thị nếu có dữ liệu thực) */}
             {risks.length > 0 && (
-              <section className="bg-white p-3.5">
+              <section className="bg-white w-full max-w-full min-w-0 overflow-x-hidden p-3">
                 <h2 className="text-xs font-bold text-rose-700 uppercase tracking-wider mb-2.5">
                   Rủi ro và phụ thuộc
                 </h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-[2px]">
                   {risks.map((g) => (
                     <button
                       key={g.key}
@@ -927,7 +927,7 @@ export const TaskOverviewPage: React.FC = () => {
                     >
                       <div className="flex items-center justify-between text-xs font-bold text-slate-800">
                         <span>{g.title}</span>
-                        <span className="inline-flex items-center gap-1.5 font-mono tabular-nums font-bold text-rose-700 text-xs shrink-0">
+                        <span className="inline-flex items-center gap-1.5 font-sans tabular-nums font-bold text-rose-700 text-xs shrink-0">
                           <span className="w-1.5 h-1.5 rounded-full bg-rose-600" />
                           {g.items.length}
                         </span>

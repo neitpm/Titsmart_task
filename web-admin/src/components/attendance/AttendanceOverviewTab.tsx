@@ -16,6 +16,7 @@ import { useDepartmentStore } from '../../services/departmentStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { isHighestLevelPerson } from '../../utils/taskPermission';
 import { CustomSelect } from '../common/CustomSelect';
+import { RowActionMenu } from '../common/RowActionMenu';
 import { useTableDisplay, TablePaginationFooter } from '../common/TablePagination';
 import type {
   AttendanceAdjustmentRequest,
@@ -837,7 +838,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
   const selectedProjectObj = projects.find((p) => String(p.id) === filterProject || String(p.code) === filterProject);
 
   return (
-    <div className="flex-1 w-full max-w-full min-w-0 overflow-y-auto overflow-x-hidden bg-white text-slate-800 divide-y divide-slate-200 custom-scrollbar pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
+    <div className="flex-1 w-full max-w-full min-w-0 overflow-y-auto overflow-x-hidden p-[2px] bg-white text-slate-800 divide-y divide-slate-200 custom-scrollbar pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
       {/* MOBILE COMPACT FILTERS (3 Clean Tiers) */}
       <div className="md:hidden w-full bg-white select-none">
         {/* Tier 1: Period Underline Tabs */}
@@ -884,13 +885,13 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
         )}
 
         {/* Tier 2: Single Row with 3 Dropdowns (Phòng ban, Dự án, Nhân sự) */}
-        <div className="grid grid-cols-3 gap-1.5 w-full px-3 py-2 bg-white border-b border-slate-200">
+        <div className="grid grid-cols-3 gap-1.5 w-full px-3 py-1.5 bg-white border-b border-slate-200">
           <CustomSelect
+            variant="toolbar"
             value={filterDepartment}
             onChange={(e) => setFilterDepartment(e.target.value)}
             disabled={!canFilterByScope}
-            searchable={false}
-            className="w-full h-8 px-1.5 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-semibold text-slate-700 outline-none focus:border-[#002060]"
+            className="w-full px-1.5 text-[11px]"
           >
             <option value="ALL">Tất cả phòng ban</option>
             {departmentOptions.map((d) => (
@@ -901,10 +902,10 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
           </CustomSelect>
 
           <CustomSelect
+            variant="toolbar"
             value={filterProject}
             onChange={(e) => setFilterProject(e.target.value)}
-            searchable={false}
-            className="w-full h-8 px-1.5 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-semibold text-slate-700 outline-none focus:border-[#002060]"
+            className="w-full px-1.5 text-[11px]"
           >
             <option value="ALL">Tất cả dự án</option>
             {projects.map((p) => (
@@ -915,10 +916,10 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
           </CustomSelect>
 
           <CustomSelect
+            variant="toolbar"
             value={filterEmployee}
             onChange={(e) => setFilterEmployee(e.target.value)}
-            searchable={false}
-            className="w-full h-8 px-1.5 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-semibold text-slate-700 outline-none focus:border-[#002060]"
+            className="w-full px-1.5 text-[11px]"
           >
             <option value="ALL">Tất cả nhân sự</option>
             {scopedEngineers.map((e) => (
@@ -983,55 +984,52 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
           )}
 
           {canFilterByScope && (
-            <div className="w-40">
-              <CustomSelect
-                value={filterDepartment}
-                onChange={(e) => setFilterDepartment(e.target.value)}
-                searchable
-                className="text-xs py-1.5 px-2.5 !rounded bg-white border border-slate-200"
-              >
-                <option value="ALL">Tất cả phòng ban</option>
-                {departmentOptions.map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </CustomSelect>
-            </div>
-          )}
-
-          <div className="w-44">
             <CustomSelect
-              value={filterProject}
-              onChange={(e) => setFilterProject(e.target.value)}
+              variant="toolbar"
+              value={filterDepartment}
+              onChange={(e) => setFilterDepartment(e.target.value)}
               searchable
-              className="text-xs py-1.5 px-2.5 !rounded bg-white border border-slate-200"
+              className="max-w-[180px]"
             >
-              <option value="ALL">Tất cả dự án</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
+              <option value="ALL">Tất cả phòng ban</option>
+              {departmentOptions.map((d) => (
+                <option key={d} value={d}>
+                  {d}
                 </option>
               ))}
             </CustomSelect>
-          </div>
+          )}
+
+          <CustomSelect
+            variant="toolbar"
+            value={filterProject}
+            onChange={(e) => setFilterProject(e.target.value)}
+            searchable
+            className="max-w-[200px]"
+          >
+            <option value="ALL">Tất cả dự án</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </CustomSelect>
 
           {scopedEngineers.length > 1 && (
-            <div className="w-44">
-              <CustomSelect
-                value={filterEmployee}
-                onChange={(e) => setFilterEmployee(e.target.value)}
-                searchable
-                className="text-xs py-1.5 px-2.5 !rounded bg-white border border-slate-200"
-              >
-                <option value="ALL">Tất cả nhân sự</option>
-                {scopedEngineers.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.name}
-                  </option>
-                ))}
-              </CustomSelect>
-            </div>
+            <CustomSelect
+              variant="toolbar"
+              value={filterEmployee}
+              onChange={(e) => setFilterEmployee(e.target.value)}
+              searchable
+              className="max-w-[190px]"
+            >
+              <option value="ALL">Tất cả nhân sự</option>
+              {scopedEngineers.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.name}
+                </option>
+              ))}
+            </CustomSelect>
           )}
         </div>
 
@@ -1044,14 +1042,14 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
 
       {loading ? (
         <div className="px-3 py-8 flex items-center justify-center gap-2 text-xs text-slate-500">
-          <span className="w-4 h-4 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+          <span /* allow-badge-border */ className="w-4 h-4 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
           <span>Đang tải dữ liệu...</span>
         </div>
       ) : (
         <>
           <div className="p-2 bg-[#F4F6F9]">
             <BentoPanel title="Chỉ số Điều hành Công & Lương (MES)" subtitle="Có mặt – Đúng giờ – Đi muộn – Tổng lượt" bodyClassName="p-2">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-[2px]">
                 <TelemetryRingGauge
                   label="Tỷ lệ có mặt"
                   valuePct={engineers.length > 0 ? Math.min(100, Math.round((attendanceMetrics.presentEmployees / engineers.length) * 100)) : 0}
@@ -1098,7 +1096,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
               <div className="text-lg font-bold text-[#002060] tabular-nums leading-tight mt-0.5">
                 {attendanceMetrics.presentEmployees}
               </div>
-              <div className="text-[10px] text-slate-500 tabular-nums">
+              <div className="text-[11px] text-slate-500 tabular-nums">
                 {attendanceMetrics.totalLogEntries} lượt chấm công
               </div>
             </button>
@@ -1122,7 +1120,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
               >
                 {attendanceMetrics.lateCount}
               </div>
-              <div className="text-[10px] text-slate-500">lượt trễ ca</div>
+              <div className="text-[11px] text-slate-500">lượt trễ ca</div>
             </button>
 
             <button
@@ -1138,7 +1136,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
               >
                 {attendanceMetrics.noCheckoutCount}
               </div>
-              <div className="text-[10px] text-slate-500">lượt thiếu giờ ra</div>
+              <div className="text-[11px] text-slate-500">lượt thiếu giờ ra</div>
             </button>
 
             <button
@@ -1154,7 +1152,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
               >
                 {attendanceMetrics.absentCount}
               </div>
-              <div className="text-[10px] text-slate-500">
+              <div className="text-[11px] text-slate-500">
                 {filterProject !== 'ALL' ? 'Không áp dụng lọc dự án' : 'ngày công chưa đơn'}
               </div>
             </button>
@@ -1176,7 +1174,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
                   <div className="text-sm font-bold text-slate-800 tabular-nums leading-tight mt-1">
                     {attendanceMetrics.officeCount} / {attendanceMetrics.fieldCount} / {attendanceMetrics.remoteCount}
                   </div>
-                  <div className="text-[10px] text-slate-500">theo lượt check-in</div>
+                  <div className="text-[11px] text-slate-500">theo lượt check-in</div>
                 </>
               ) : (
                 <div className="text-xs font-medium text-slate-500 mt-1.5">Chưa có dữ liệu phân loại</div>
@@ -1196,7 +1194,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
               >
                 {attendanceMetrics.pendingAdjustmentsCount}
               </div>
-              <div className="text-[10px] text-slate-500">yêu cầu chờ xử lý</div>
+              <div className="text-[11px] text-slate-500">yêu cầu chờ xử lý</div>
             </button>
           </section>
 
@@ -1262,7 +1260,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
                       {/* Row 1: Employee Name + Department + Date */}
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0 flex-1">
-                          <span className="font-bold text-slate-900 text-[13.5px] truncate">
+                          <span className="font-bold text-slate-900 text-sm truncate">
                             {row.employeeName}
                           </span>
                           <span className="text-[11px] text-slate-500 truncate">
@@ -1322,7 +1320,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
                         <th className="py-2 px-3">Ca làm</th>
                         <th className="py-2 px-3">Trạng thái</th>
                         <th className="py-2 px-3">Người phụ trách</th>
-                        <th className="py-2 px-3 text-right">Thao tác</th>
+                        <th className="py-2 px-2 text-center w-[56px]">Thao tác</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -1357,17 +1355,17 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
                             </span>
                           </td>
                           <td className="py-2 px-3 text-slate-600 whitespace-nowrap">{row.assigneeName}</td>
-                          <td className="py-2 px-3 text-right whitespace-nowrap">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                row.onOpen();
-                              }}
-                              className="text-[#002060] hover:underline font-semibold cursor-pointer"
-                            >
-                              Chi tiết →
-                            </button>
+                          <td className="py-2 px-2 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                            <RowActionMenu
+                              items={[
+                                {
+                                  key: 'open_detail',
+                                  label: 'Xem chi tiết / Xử lý',
+                                  icon: 'visibility',
+                                  onClick: () => row.onOpen(),
+                                },
+                              ]}
+                            />
                           </td>
                         </tr>
                       ))}
@@ -1423,7 +1421,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
                 <div className="text-[11px] font-bold text-[#002060] uppercase tracking-wider">
                   B. Hình thức làm việc
                 </div>
-                <div className="text-[10px] text-slate-500">Theo trường hình thức của log chấm công</div>
+                <div className="text-[11px] text-slate-500">Theo trường hình thức của log chấm công</div>
               </div>
               {workLocationBreakdown.length === 0 ? (
                 <div className="py-6 text-center text-xs text-slate-500">
@@ -1439,7 +1437,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
                           {item.count} lượt ({item.pct}%)
                         </span>
                       </div>
-                      <div className="w-full h-2 bg-slate-100 overflow-hidden">
+                      <div className="w-full h-1 bg-slate-100 overflow-hidden">
                         <div
                           className="h-full"
                           style={{
@@ -1467,7 +1465,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
                 <div className="text-[11px] font-bold text-[#002060] uppercase tracking-wider">
                   C. Nghỉ phép theo loại
                 </div>
-                <div className="text-[10px] text-slate-500">Tổng hợp theo số ngày nghỉ phát sinh trong kỳ</div>
+                <div className="text-[11px] text-slate-500">Tổng hợp theo số ngày nghỉ phát sinh trong kỳ</div>
               </div>
               {leaveByTypeBreakdown.rows.length === 0 ? (
                 <div className="py-6 text-center text-xs text-slate-500">
@@ -1492,7 +1490,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
                             {item.days} ngày ({item.count} đơn)
                           </span>
                         </div>
-                        <div className="w-full h-2 bg-slate-100 overflow-hidden">
+                        <div className="w-full h-1 bg-slate-100 overflow-hidden">
                           <div className="h-full bg-[#002060]" style={{ width: `${widthPct}%` }} />
                         </div>
                       </div>
@@ -1529,7 +1527,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
 
             {payrollLoading ? (
               <div className="px-3 py-6 flex items-center justify-center gap-2 text-xs text-slate-500">
-                <span className="w-4 h-4 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+          <span /* allow-badge-border */ className="w-4 h-4 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
                 <span>Đang tải kỳ lương...</span>
               </div>
             ) : payrollError ? (

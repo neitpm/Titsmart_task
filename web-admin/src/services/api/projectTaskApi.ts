@@ -1,4 +1,8 @@
-import { supabase } from '../../lib/supabase';
+import {
+  hasValidAuthSession,
+  recoverOrForceLogoutOnAuthError,
+  supabase,
+} from '../../lib/supabase';
 import { getProjectPriorityWeight, ProjectStation, ProjectStationInput } from '../../types';
 import {
   callEdgeService,
@@ -732,8 +736,9 @@ export const tasksApi = {
     }
 
     const payload = toSnakeCase(data);
-    if (!payload.company_id) {
-      payload.company_id = getCurrentCompanyId();
+    // Không tự ý gán payload.company_id = getCurrentCompanyId() khi UPDATE nếu caller không truyền data.companyId
+    if (data.companyId === undefined && data.company_id === undefined) {
+      delete payload.company_id;
     }
     if (payload.parent_id === '') payload.parent_id = null;
     if (payload.assigned_engineer_id === '') payload.assigned_engineer_id = null;
@@ -974,7 +979,13 @@ export const tasksApi = {
     return mapArray(result || []);
   },
   update: async (id: string, data: any) => {
-    if (isEdgeProjectTaskEnabled()) {
+    const isEdgeTaskPatchEnabled =
+      isEdgeProjectTaskEnabled() &&
+      String(import.meta.env.VITE_ENABLE_EDGE_TASK_PATCH ?? '')
+        .trim()
+        .toLowerCase() === 'true';
+
+    if (isEdgeTaskPatchEnabled) {
       try {
         const edgeRes = await callEdgeService<{ task: any }>(
           'project-task-service',
@@ -1001,8 +1012,9 @@ export const tasksApi = {
     }
 
     const payload = toSnakeCase(data);
-    if (!payload.company_id) {
-      payload.company_id = getCurrentCompanyId();
+    // Không tự ý gán payload.company_id = getCurrentCompanyId() khi UPDATE nếu caller không truyền data.companyId
+    if (data.companyId === undefined && data.company_id === undefined) {
+      delete payload.company_id;
     }
     if (payload.parent_id === '') payload.parent_id = null;
     if (payload.assigned_engineer_id === '') payload.assigned_engineer_id = null;
@@ -1131,13 +1143,14 @@ export const tasksApi = {
     stripKnownMissingCols('tasks', payload);
 
     let lastError: any = null;
+    let retriedAuthRecovery = false;
     for (let attempt = 0; attempt < 7; attempt++) {
       const { data: result, error } = await supabase
         .from('tasks')
         .update(payload)
         .eq('id', id)
         .select()
-        .single();
+        .maybeSingle();
       if (!error && result) {
         const audit = getCurrentAuditPayload();
         return normalizeTaskResult(result, {
@@ -1145,6 +1158,24 @@ export const tasksApi = {
           updated_at: audit.updated_at,
           ...data,
         });
+      }
+      if (!error && !result) {
+        if (!retriedAuthRecovery) {
+          retriedAuthRecovery = true;
+          const validJwt = await hasValidAuthSession();
+          if (!validJwt) {
+            const recovered = await recoverOrForceLogoutOnAuthError({
+              code: '42501',
+              status: 401,
+            });
+            if (recovered) {
+              continue;
+            }
+          }
+        }
+        throw new Error(
+          'Không thể cập nhật công việc (bạn chưa có quyền chỉnh sửa công việc hoặc dữ liệu không thuộc công ty hiện tại).'
+        );
       }
       lastError = error;
       if (error) {
@@ -1171,7 +1202,7 @@ export const tasksApi = {
               .update(payload)
               .eq('id', id)
               .select()
-              .single();
+              .maybeSingle();
             if (!retryErr && retryRes) {
               const audit = getCurrentAuditPayload();
               return normalizeTaskResult(retryRes, {
@@ -1180,7 +1211,19 @@ export const tasksApi = {
                 ...data,
               });
             }
-          } catch {}
+            if (!retryErr && !retryRes) {
+              throw new Error(
+                'Không thể cập nhật công việc (bạn chưa có quyền chỉnh sửa công việc hoặc dữ liệu không thuộc công ty hiện tại).'
+              );
+            }
+          } catch (retryThrown: any) {
+            if (
+              retryThrown instanceof Error &&
+              retryThrown.message.includes('Không thể cập nhật công việc')
+            ) {
+              throw retryThrown;
+            }
+          }
         }
         const missingCol = recordMissingCol('tasks', error);
         if (missingCol) {

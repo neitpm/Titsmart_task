@@ -50,6 +50,7 @@ export const BeforeAfterDiffCard: React.FC<{
   tone = 'emerald',
 }) => {
   const isOpsErp = useUIStore((s) => s.appThemeMode) === 'ops_erp';
+  // allow-badge-border
   const afterCardCls =
     tone === 'emerald'
       ? isOpsErp
@@ -67,7 +68,7 @@ export const BeforeAfterDiffCard: React.FC<{
       <div className="grid grid-cols-1 sm:grid-cols-11 gap-2 items-center">
         <div className="sm:col-span-5 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
           <div className="text-[11px] text-slate-500">{beforeLabel}</div>
-          <div className="text-base font-extrabold text-slate-800 font-mono tabular-nums mt-0.5">
+          <div className="text-base font-extrabold text-slate-800 font-sans tabular-nums mt-0.5">
             {beforeValue}
           </div>
           {beforeSub && <div className="text-[11px] text-slate-500 mt-0.5">{beforeSub}</div>}
@@ -77,7 +78,7 @@ export const BeforeAfterDiffCard: React.FC<{
         </div>
         <div className={`sm:col-span-5 rounded-lg border p-2.5 ${afterCardCls}`}>
           <div className="text-[11px] text-slate-600 font-medium">{afterLabel}</div>
-          <div className="text-base font-extrabold text-slate-900 font-mono tabular-nums mt-0.5">
+          <div className="text-base font-extrabold text-slate-900 font-sans tabular-nums mt-0.5">
             {afterValue}
           </div>
           {afterSub && <div className="text-[11px] text-slate-600 mt-0.5">{afterSub}</div>}
@@ -104,7 +105,7 @@ export const ApprovalWorkflowStepper: React.FC<{
         {steps.map((step, idx) => (
           <React.Fragment key={step.label + idx}>
             <div className="flex items-center gap-2 shrink-0">
-              <div
+              <div /* allow-badge-border */
                 className={`w-6 h-6 rounded-full flex items-center justify-center text-[12px] font-bold border ${
                   step.state === 'done'
                     ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
@@ -126,7 +127,7 @@ export const ApprovalWorkflowStepper: React.FC<{
                   {step.label}
                 </div>
                 {step.actor && (
-                  <div className="text-[10px] text-slate-500 truncate max-w-[110px]">{step.actor}</div>
+                  <div className="text-[11px] text-slate-500 truncate max-w-[110px]">{step.actor}</div>
                 )}
               </div>
             </div>

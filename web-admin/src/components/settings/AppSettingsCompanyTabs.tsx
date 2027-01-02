@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { MAX_COMPANY_NAME_LEN, MAX_COMPANY_SLOGAN_LEN } from '../../services/uiStore';
 import { useDepartmentStore } from '../../services/departmentStore';
 import { CustomRoleLevel } from '../../services/roleLevelStore';
 import { CompanyAppSettings } from '../../services/appSettingsService';
@@ -173,23 +174,35 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
         <div className="p-4 bg-white border-b border-slate-200 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Tên công ty / Doanh nghiệp <span className="text-rose-500">*</span>
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-bold text-slate-700">
+                  Tên công ty / Doanh nghiệp <span className="text-rose-500">*</span>
+                </label>
+                <span className={`text-[11px] font-medium tabular-nums ${inputCompanyName.length >= MAX_COMPANY_NAME_LEN ? 'text-amber-600' : 'text-slate-400'}`}>
+                  {inputCompanyName.length}/{MAX_COMPANY_NAME_LEN}
+                </span>
+              </div>
               <input
                 type="text"
+                maxLength={MAX_COMPANY_NAME_LEN}
                 value={inputCompanyName}
-                onChange={(e) => setInputCompanyName(e.target.value)}
+                onChange={(e) => setInputCompanyName(e.target.value.slice(0, MAX_COMPANY_NAME_LEN))}
                 placeholder="Ví dụ: TITSMART..."
                 className="w-full h-9 px-3 bg-white border border-[#D4D4D8] rounded-md text-xs font-semibold text-[#18181B] focus:outline-none focus:border-[#932616]"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[#18181B] mb-1">Slogan / Tiêu ngữ</label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-bold text-[#18181B]">Slogan / Tiêu ngữ</label>
+                <span className={`text-[11px] font-medium tabular-nums ${inputCompanySlogan.length >= MAX_COMPANY_SLOGAN_LEN ? 'text-amber-600' : 'text-slate-400'}`}>
+                  {inputCompanySlogan.length}/{MAX_COMPANY_SLOGAN_LEN}
+                </span>
+              </div>
               <input
                 type="text"
+                maxLength={MAX_COMPANY_SLOGAN_LEN}
                 value={inputCompanySlogan}
-                onChange={(e) => setInputCompanySlogan(e.target.value)}
+                onChange={(e) => setInputCompanySlogan(e.target.value.slice(0, MAX_COMPANY_SLOGAN_LEN))}
                 placeholder="Ví dụ: Project Manager..."
                 className="w-full h-9 px-3 bg-white border border-[#D4D4D8] rounded-md text-xs font-medium text-[#18181B] focus:outline-none focus:border-[#932616]"
               />
@@ -230,7 +243,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[#E4E4E7]">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <div className="w-12 h-12 rounded-md border border-[#D4D4D8] bg-[#F9FAFB] flex items-center justify-center p-1 overflow-hidden shrink-0">
                 <img src={inputCompanyLogo || './logo.png'} alt="Logo" className="w-full h-full object-contain" />
               </div>
@@ -254,6 +267,20 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                   )}
                 </div>
                 <p className="text-[11px] text-[#52525B]">PNG, JPG, SVG. Tối đa 5MB.</p>
+              </div>
+              <div className="space-y-1">
+                <span className="block text-[11px] font-medium text-slate-500">Xem trước trên Sidebar</span>
+                <div className="w-[220px] h-12 px-2 flex items-center border border-slate-200 rounded-lg bg-white overflow-hidden">
+                  <img src={inputCompanyLogo || './logo.png'} alt="Logo Preview" className="w-6 h-6 object-contain rounded-md shrink-0" />
+                  <div className="min-w-0 flex-1 ml-2.5 overflow-hidden">
+                    <div className={`font-extrabold text-[#18181B] truncate whitespace-nowrap leading-tight ${inputCompanyName.length > 18 ? 'text-xs' : 'text-[13px]'}`}>
+                      {inputCompanyName.trim() || 'TITSMART'}
+                    </div>
+                    <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide truncate whitespace-nowrap mt-0.5 leading-tight">
+                      {inputCompanySlogan.trim() || 'Project Manager'}
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -331,7 +358,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                         onClick={() => setExpandedDeptId(isExpanded ? null : dept.id)}
                         className="hover:bg-[#F9FAFB] cursor-pointer"
                       >
-                        <td className="py-2 px-3 font-mono text-[#52525B]">{dept.code || '—'}</td>
+                        <td className="py-2 px-3 font-sans tabular-nums text-[#52525B]">{dept.code || '—'}</td>
                         <td className="py-2 px-3 font-bold text-[#18181B]">{dept.name}</td>
                         <td className="py-2 px-3">
                           {dept.managerName ? (
@@ -340,7 +367,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                             <span className="text-[#B45309] font-semibold">Chưa có trưởng phòng</span>
                           )}
                         </td>
-                        <td className="py-2 px-3 text-right font-mono tabular-nums font-semibold text-[#18181B]">{deptEngineers.length}</td>
+                        <td className="py-2 px-3 text-right font-sans tabular-nums font-semibold text-[#18181B]">{deptEngineers.length}</td>
                         <td className="py-2 px-3">
                           <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${
                             dept.status === 'ACTIVE' ? 'text-[#15803D]' : 'text-[#52525B]'
@@ -352,7 +379,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                       </tr>
                       {isExpanded && (
                         <tr className="bg-[#F9FAFB]">
-                          <td colSpan={5} className="px-4 py-2 text-[11px] text-[#52525B]">
+                          <td colSpan={5} className="px-3 py-1.5 text-[11px] text-[#52525B]">
                             {deptEngineers.length === 0
                               ? 'Chưa có nhân sự thuộc phòng ban này.'
                               : `Nhân sự (${deptEngineers.length}): ${deptEngineers.map((e) => `${e.name}${e.title ? ` (${e.title})` : ''}`).join(', ')}`}
@@ -374,7 +401,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
           ) : (
             uniqueTitles.map(([title, count]) => (
               <span key={title} className="text-xs text-[#18181B] font-medium">
-                {title} <strong className="font-mono tabular-nums text-[#2D4A6E]">({count})</strong>
+                {title} <strong className="font-sans tabular-nums text-[#2D4A6E]">({count})</strong>
               </span>
             ))
           )}
@@ -388,7 +415,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                 <div className="text-xs font-bold text-slate-800">{lvl.name}</div>
                 <div className="text-[11px] text-slate-500">{lvl.description || lvl.defaultRoleName || 'Cấp quản trị hệ thống'}</div>
               </div>
-              <span className="text-[11px] font-mono text-slate-600">
+              <span className="text-[11px] font-sans tabular-nums text-slate-600">
                 {lvl.permissions.length} quyền
               </span>
             </div>
@@ -438,7 +465,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                 >
                   <div className="min-w-0">
                     <div className={`text-xs font-bold truncate ${isActive ? 'text-[#932616]' : 'text-[#18181B]'}`}>{lvl.name}</div>
-                    <div className="text-[11px] text-[#52525B] font-mono tabular-nums">{lvl.permissions.length} quyền</div>
+                    <div className="text-[11px] text-[#52525B] font-sans tabular-nums">{lvl.permissions.length} quyền</div>
                   </div>
                   {!lvl.isBuiltin && (
                     <button
@@ -560,7 +587,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                       <div key={grp.title} className="border border-[#D4D4D8] rounded-md p-2.5 space-y-1">
                         <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-1">
                           <span className="text-[11px] font-bold text-[#18181B] uppercase">{grp.title}</span>
-                          <span className="text-[10px] font-mono tabular-nums text-[#52525B]">{activeItems.length}/{grp.items.length}</span>
+                          <span className="text-[11px] font-sans tabular-nums text-[#52525B]">{activeItems.length}/{grp.items.length}</span>
                         </div>
                         {grp.items.map((item) => {
                           const has = currentLevel.permissions.includes(item.key);
@@ -596,7 +623,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
             roleHistoryLogs.map((log: any, idx: number) => (
               <div key={log.id || idx} className="px-4 py-2 flex items-center justify-between gap-3 text-xs">
                 <span className="text-slate-700 truncate">{log.action}</span>
-                <span className="text-[11px] text-slate-500 shrink-0 font-mono">{log.user} • {log.timestamp}</span>
+                <span className="text-[11px] text-slate-500 shrink-0 font-sans tabular-nums">{log.user} • {log.timestamp}</span>
               </div>
             ))
           )}
@@ -720,7 +747,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
           approvalHistoryLogs.map((log: any, idx: number) => (
             <div key={log.id || idx} className="px-4 py-2 flex items-center justify-between gap-3 text-xs">
               <span className="text-slate-700 truncate">{log.action}</span>
-              <span className="text-[11px] text-slate-500 shrink-0 font-mono">{log.user} • {log.timestamp}</span>
+              <span className="text-[11px] text-slate-500 shrink-0 font-sans tabular-nums">{log.user} • {log.timestamp}</span>
             </div>
           ))
         )}

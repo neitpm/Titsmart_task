@@ -165,36 +165,36 @@ export const DirectFundTransferTab: React.FC<DirectFundTransferTabProps> = ({
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-              <th className="px-3.5 py-2.5 w-28">Ngày cấp</th>
-              <th className="px-3.5 py-2.5">Nhân sự nhận</th>
-              <th className="px-3.5 py-2.5">Nội dung / Ghi chú</th>
-              <th className="px-3.5 py-2.5 text-right">Số tiền cấp (đ)</th>
-              <th className="px-3.5 py-2.5">Người cấp</th>
+              <th className="px-2.5 py-2 w-24">Ngày cấp</th>
+              <th className="px-2.5 py-2">Nhân sự nhận</th>
+              <th className="px-3 py-2">Nội dung / Ghi chú</th>
+              <th className="px-2.5 py-2 text-right">Số tiền cấp (đ)</th>
+              <th className="px-2.5 py-2">Người cấp</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {directTransfers.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-10 text-center text-slate-500">
+                <td colSpan={5} className="px-3 py-8 text-center text-slate-500">
                   Chưa có giao dịch cấp quỹ trực tiếp nào.
                 </td>
               </tr>
             ) : (
               directTransfers.map((item: any, idx: number) => (
                 <tr key={item.id || idx} className="hover:bg-slate-50">
-                  <td className="px-3.5 py-2.5 text-slate-600 tabular-nums whitespace-nowrap">
+                  <td className="px-2.5 py-1.5 text-slate-600 tabular-nums whitespace-nowrap">
                     {item.date || item.expenseDate || '-'}
                   </td>
-                  <td className="px-3.5 py-2.5 font-semibold text-slate-900 whitespace-nowrap">
+                  <td className="px-2.5 py-1.5 font-semibold text-slate-900 whitespace-nowrap">
                     {item.spenderName || '-'}
                   </td>
-                  <td className="px-3.5 py-2.5 text-slate-700">
+                  <td className="px-3 py-1.5 text-slate-700">
                     {item.description || item.content || '-'}
                   </td>
-                  <td className="px-3.5 py-2.5 text-right font-bold text-emerald-700 tabular-nums whitespace-nowrap">
+                  <td className="px-2.5 py-1.5 text-right font-bold text-emerald-700 tabular-nums whitespace-nowrap">
                     {Number(item.incomeAmount || 0).toLocaleString('vi-VN')} đ
                   </td>
-                  <td className="px-3.5 py-2.5 text-slate-600 whitespace-nowrap">
+                  <td className="px-2.5 py-1.5 text-slate-600 whitespace-nowrap">
                     {item.updatedBy || '-'}
                   </td>
                 </tr>

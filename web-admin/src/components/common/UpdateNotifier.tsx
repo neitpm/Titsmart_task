@@ -36,7 +36,6 @@ export const UpdateNotifier: React.FC = () => {
   const [state, setState] = useState<UiState>(initialState);
   const [isRestarting, setIsRestarting] = useState(false);
   const [downloadProgress, setDownloadProgress] = useState<number | null>(null);
-  const [electronDownloading, setElectronDownloading] = useState<{ version?: string; percent: number } | null>(null);
   const [androidPromptMsg, setAndroidPromptMsg] = useState<string | null>(null);
   const { setAvailableUpdateVersion, availableUpdateVersion, isUpdatingApp, setIsUpdatingApp } = useUIStore();
 
@@ -117,29 +116,18 @@ export const UpdateNotifier: React.FC = () => {
               });
             }
           }
-          setElectronDownloading({ version: ver, percent: 0 });
           break;
         }
         case 'downloading':
-          setElectronDownloading((prev) => ({
-            version: p.version || prev?.version || availableUpdateVersion || '',
-            percent:
-              typeof p.percent === 'number'
-                ? Math.max(0, Math.min(100, Math.round(p.percent)))
-                : (prev?.percent ?? 0),
-          }));
           break;
         case 'downloaded':
-          setElectronDownloading(null);
           if (p.version) {
             notifyNewVersion(p.version, 'electron');
           }
           break;
         case 'not-available':
-          setElectronDownloading(null);
           break;
         case 'error':
-          setElectronDownloading(null);
           console.warn('[UpdateNotifier] Electron auto-updater:', p.message);
           break;
         default:
@@ -342,26 +330,6 @@ export const UpdateNotifier: React.FC = () => {
 
   return (
     <>
-      {!state.visible && electronDownloading && (
-        <div className="fixed bottom-4 left-4 z-[99990] w-72 bg-white border border-[#D4D4D8] p-3 shadow-lg text-xs space-y-1.5">
-          <div className="flex items-center justify-between gap-2 font-bold text-[#18181B]">
-            <span className="inline-flex items-center gap-1.5 truncate">
-              <span className="material-symbols-outlined text-[16px] text-[#002060] animate-pulse">system_update</span>
-              <span>
-                Đang tải bản mới{electronDownloading.version ? ` v${electronDownloading.version}` : ''}
-              </span>
-            </span>
-            <span className="tabular-nums text-[#002060] shrink-0">{electronDownloading.percent}%</span>
-          </div>
-          <div className="h-1.5 w-full bg-slate-100 overflow-hidden">
-            <div
-              className="h-full bg-[#002060] transition-all duration-200"
-              style={{ width: `${electronDownloading.percent}%` }}
-            />
-          </div>
-        </div>
-      )}
-
       {/* ─── MODAL KHÓA MÀN HÌNH BẮT BUỘC CẬP NHẬT ─── */}
       {state.visible && (
         <div className="fixed inset-0 z-[99999] bg-slate-900/60 flex flex-col items-center justify-center gap-2.5 p-4">
@@ -378,7 +346,7 @@ export const UpdateNotifier: React.FC = () => {
               : 'Cập nhật ngay'}
           </button>
           {(androidPromptMsg || state.loopDetected) && (
-            <div className="max-w-xs bg-amber-50 text-amber-900 border border-amber-200 rounded-lg px-3 py-2 text-[11px] font-medium text-center leading-relaxed shadow-lg">
+            <div /* allow-badge-border */ className="max-w-xs bg-amber-50 text-amber-900 border border-amber-200 rounded-lg px-3 py-2 text-[11px] font-medium text-center leading-relaxed shadow-lg">
               {androidPromptMsg ||
                 'Nếu chưa lên bản mới, vui lòng mở Safari tải lại trang hoặc xóa icon cũ và Thêm lại vào Màn hình chính.'}
             </div>

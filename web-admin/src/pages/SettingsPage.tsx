@@ -1,15 +1,16 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown } from 'lucide-react';
+import { Camera, ChevronDown, KeyRound, Lock, LogOut, Pencil, Trash2 } from 'lucide-react';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useAuthStore, isSystemAdmin, isDirector, hasPermission } from '../services/authStore';
-import { useUIStore } from '../services/uiStore';
+import { MAX_COMPANY_NAME_LEN, MAX_COMPANY_SLOGAN_LEN, useUIStore } from '../services/uiStore';
 import { useRoleLevelStore, CustomRoleLevel, DEFAULT_ROLE_LEVELS } from '../services/roleLevelStore';
 import { useRealtimeStore } from '../services/realtimeStore';
 import { deleteStorageFiles, uploadAttachment } from '../utils/fileUploadHelper';
+import { translateDbError } from '../utils/formValidation';
 import { Permission } from '../types';
 import { ChangePasswordModal } from '../components/common/ChangePasswordModal';
-import { Toast } from '../components/common/Toast';
+import { showToast } from '../services/toastStore';
 import { Modal } from '../components/common/Modal';
 import { CustomSelect } from '../components/common/CustomSelect';
 import { registerWebDeviceToken } from '../services/notificationDispatchService';
@@ -400,11 +401,8 @@ export const SettingsPage: React.FC = () => {
     await logout();
     navigate('/login', { replace: true });
   };
-  const [toastState, setToastState] = useState({ show: false, message: '', type: 'success' as 'success' | 'info' | 'warning' | 'error' });
-
   const triggerToast = (message: string, type: 'success' | 'info' | 'warning' | 'error' = 'success') => {
-    setToastState({ show: true, message, type });
-    setTimeout(() => setToastState({ show: false, message: '', type: 'success' }), 3000);
+    showToast(message, type);
   };
 
   // UI Store branding & interface
@@ -579,10 +577,14 @@ export const SettingsPage: React.FC = () => {
   const [isPersonalMenuOpen, setIsPersonalMenuOpen] = useState(true);
   const [isAppSettingsMenuOpen, setIsAppSettingsMenuOpen] = useState(true);
   const [isEditingProfile, setIsEditingProfile] = useState(false);
-  const [isAccountActionMenuOpen, setIsAccountActionMenuOpen] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const isAdminOrHr = Boolean(
+    isSystemAdmin(user) || hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS')
+  );
   const [profileDraft, setProfileDraft] = useState({
-    name: '', email: '', phone: '', joinDate: '', address: '', identityNumber: '', emergencyContactName: '', emergencyPhone: ''
+    name: '', avatar: '', email: '', phone: '', joinDate: '', address: '', identityNumber: '', emergencyContactName: '', emergencyPhone: ''
   });
   const [personalAttendance, setPersonalAttendance] = useState<any[]>([]);
   const [personalLeaves, setPersonalLeaves] = useState<any[]>([]);
@@ -594,6 +596,7 @@ export const SettingsPage: React.FC = () => {
     if (!currentEngineer || isEditingProfile) return;
     setProfileDraft({
       name: currentEngineer.name || user?.name || '',
+      avatar: currentEngineer.avatar || (user as any)?.avatar || '',
       email: currentEngineer.email || user?.email || '',
       phone: currentEngineer.phone || user?.phone || '',
       joinDate: currentEngineer.joinDate || '',
@@ -602,29 +605,115 @@ export const SettingsPage: React.FC = () => {
       emergencyContactName: currentEngineer.emergencyContactName || '',
       emergencyPhone: currentEngineer.emergencyPhone || '',
     });
-  }, [currentEngineer, isEditingProfile, user?.name, user?.email, user?.phone]);
+  }, [currentEngineer, isEditingProfile, user?.name, user?.email, user?.phone, (user as any)?.avatar]);
+
+  const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      triggerToast('Vui lòng chọn tệp hình ảnh hợp lệ (JPG, PNG, WebP).', 'warning');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      triggerToast('Kích thước ảnh đại diện tối đa 5MB.', 'warning');
+      return;
+    }
+    setIsUploadingAvatar(true);
+    try {
+      const uploadRes = await uploadAttachment(file, 'avatars');
+      setProfileDraft((prev) => ({ ...prev, avatar: uploadRes.url }));
+      triggerToast('Đã tải ảnh đại diện mới. Nhấn "Lưu thay đổi" để cập nhật.', 'info');
+    } catch (error: any) {
+      triggerToast(translateDbError(error, 'Không thể tải ảnh đại diện'), 'error');
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
+
+  const handleCancelEditProfile = () => {
+    setIsEditingProfile(false);
+    if (currentEngineer) {
+      setProfileDraft({
+        name: currentEngineer.name || user?.name || '',
+        avatar: currentEngineer.avatar || (user as any)?.avatar || '',
+        email: currentEngineer.email || user?.email || '',
+        phone: currentEngineer.phone || user?.phone || '',
+        joinDate: currentEngineer.joinDate || '',
+        address: currentEngineer.address || '',
+        identityNumber: currentEngineer.identityNumber || '',
+        emergencyContactName: currentEngineer.emergencyContactName || '',
+        emergencyPhone: currentEngineer.emergencyPhone || '',
+      });
+    }
+  };
 
   const handleSaveProfile = async () => {
     if (!currentEngineer?.id || !profileDraft.name.trim()) {
       triggerToast('Vui lòng nhập họ tên.', 'warning');
       return;
     }
+    const normalizePhone = (val: string) => val.replace(/[\s().-]+/g, '');
+    const isValidPhone = (val: string) => {
+      const trimmed = val.trim();
+      if (!trimmed) return true;
+      return /^\+?[0-9]{8,15}$/.test(normalizePhone(trimmed));
+    };
+    if (!isValidPhone(profileDraft.phone)) {
+      triggerToast('Số điện thoại không hợp lệ (cần 8–15 chữ số).', 'warning');
+      return;
+    }
+    if (!isValidPhone(profileDraft.emergencyPhone)) {
+      triggerToast('SĐT khẩn cấp không hợp lệ (cần 8–15 chữ số).', 'warning');
+      return;
+    }
+    const trimmedEmail = profileDraft.email.trim();
+    if (isAdminOrHr && trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      triggerToast('Định dạng email không hợp lệ.', 'warning');
+      return;
+    }
+
     setIsSavingProfile(true);
     try {
+      const nextName = profileDraft.name.trim();
+      const nextAvatar = profileDraft.avatar || '';
+      const nextPhone = profileDraft.phone.trim();
+      const previousAvatar = currentEngineer.avatar || '';
+
       await updateEngineer(currentEngineer.id, {
-        ...profileDraft,
-        name: profileDraft.name.trim(),
-        email: profileDraft.email.trim(),
-        phone: profileDraft.phone.trim(),
+        name: nextName,
+        avatar: nextAvatar,
+        phone: nextPhone,
         address: profileDraft.address.trim(),
         identityNumber: profileDraft.identityNumber.trim(),
         emergencyContactName: profileDraft.emergencyContactName.trim(),
         emergencyPhone: profileDraft.emergencyPhone.trim(),
+        ...(isAdminOrHr
+          ? {
+              email: trimmedEmail,
+              joinDate: profileDraft.joinDate,
+            }
+          : {}),
       });
-      triggerToast('Đã lưu thông tin cá nhân.', 'success');
+
+      if (user) {
+        useAuthStore.getState().updateUser({
+          ...user,
+          name: nextName,
+          avatar: nextAvatar,
+          phone: nextPhone,
+          ...(isAdminOrHr ? { email: trimmedEmail } : {}),
+        });
+      }
+
+      if (previousAvatar && previousAvatar !== nextAvatar && previousAvatar.includes('/avatars/')) {
+        void deleteStorageFiles([previousAvatar]).catch(() => {});
+      }
+
+      triggerToast('Đã lưu thông tin hồ sơ cá nhân.', 'success');
       setIsEditingProfile(false);
     } catch (error: any) {
-      triggerToast(`Không thể lưu thông tin: ${error?.message || 'Lỗi kết nối'}`, 'error');
+      triggerToast(translateDbError(error, 'Lỗi khi cập nhật hồ sơ'), 'error');
     } finally {
       setIsSavingProfile(false);
     }
@@ -793,8 +882,8 @@ export const SettingsPage: React.FC = () => {
     setSavingBranding(true);
     try {
       await saveBrandingToCloud({
-        companyName: inputCompanyName.trim() || 'TITSMART',
-        companySlogan: inputCompanySlogan.trim() || 'Project Manager',
+        companyName: (inputCompanyName.trim() || 'TITSMART').slice(0, MAX_COMPANY_NAME_LEN),
+        companySlogan: (inputCompanySlogan.trim() || 'Project Manager').slice(0, MAX_COMPANY_SLOGAN_LEN),
         companyLogo: inputCompanyLogo,
         hotline: inputCompanyHotline.trim(),
         address: inputCompanyAddress.trim(),
@@ -1033,7 +1122,7 @@ export const SettingsPage: React.FC = () => {
             <div className="absolute left-0 right-0 top-full z-[9995] bg-white border-b border-slate-200 shadow-xl max-h-[65vh] overflow-y-auto divide-y divide-slate-100 custom-scrollbar text-xs">
               {/* NHÓM CÁ NHÂN */}
               <div className="p-2 space-y-1">
-                <div className="text-[10.5px] font-extrabold text-slate-500 uppercase tracking-wider px-2 py-1">
+                <div className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider px-2 py-1">
                   CÁ NHÂN
                 </div>
                 {([
@@ -1072,7 +1161,7 @@ export const SettingsPage: React.FC = () => {
 
               {/* NHÓM CÀI ĐẶT ỨNG DỤNG */}
               <div className="p-2 space-y-1">
-                <div className="text-[10.5px] font-extrabold text-slate-500 uppercase tracking-wider px-2 py-1">
+                <div className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider px-2 py-1">
                   CÀI ĐẶT ỨNG DỤNG
                 </div>
                 {([
@@ -1242,8 +1331,8 @@ export const SettingsPage: React.FC = () => {
 
           <div className="p-2.5 bg-slate-50 rounded border border-slate-200 text-[11px] text-slate-500 mt-3">
             <div className="font-bold text-slate-700 truncate">{companyName}</div>
-            <div className="text-[10px] text-slate-500 truncate">{companySlogan}</div>
-            <div className="mt-0.5 font-mono text-[10px] text-[#002060]">v{import.meta.env.VITE_APP_VERSION || '3.9.175'}</div>
+            <div className="text-[11px] text-slate-500 truncate">{companySlogan}</div>
+            <div className="mt-0.5 font-sans tabular-nums text-[11px] text-[#002060]">v{import.meta.env.VITE_APP_VERSION || '3.9.175'}</div>
           </div>
         </aside>
 
@@ -1415,67 +1504,294 @@ export const SettingsPage: React.FC = () => {
                   />
                 )}
 
-                {personalTab === 'profile' && <div className="bg-white border-b border-slate-200 p-3 space-y-3">
-                  <div className="flex items-center gap-3 pb-3 border-b border-slate-200">
-                    <div className="w-12 h-12 rounded-full bg-slate-100 text-[#002060] flex items-center justify-center font-bold text-xl border border-slate-200 overflow-hidden shrink-0">
-                      {currentEngineer?.avatar ? <img src={currentEngineer.avatar} alt="Ảnh người dùng" className="w-full h-full object-cover" /> : (user?.name ? user.name.charAt(0).toUpperCase() : 'A')}
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-slate-900">{user?.name || user?.username}</h3>
-                      <p className="text-xs text-slate-500">Tên đăng nhập: <strong className="font-mono text-slate-700">{user?.username}</strong></p>
-                      <span className="inline-block mt-1 px-2 py-0.5 text-[10px] font-bold bg-blue-50 text-[#002060] border border-blue-200">
-                        {user?.role === 'admin' ? 'Quản trị viên (Admin)' : (user?.title || user?.role || 'Nhân viên')}
+                {personalTab === 'profile' && (() => {
+                  const displayedAvatar = isEditingProfile
+                    ? profileDraft.avatar
+                    : (currentEngineer?.avatar || (user as any)?.avatar || '');
+                  const displayedName = (isEditingProfile ? profileDraft.name : (user?.name || currentEngineer?.name)) || user?.username || 'U';
+                  const displayedRole = user?.role === 'admin'
+                    ? 'Quản trị viên (Admin)'
+                    : (currentEngineer?.title || user?.title || user?.role || 'Nhân viên');
+                  const renderReadField = (label: string, value?: string) => (
+                    <div key={label} className="flex flex-col gap-0.5 py-1.5 border-b border-slate-100 last:border-b-0">
+                      <span className="text-[11px] font-medium text-slate-500">{label}</span>
+                      <span className={`text-[13px] break-words ${value ? 'font-semibold text-slate-900 tabular-nums' : 'font-normal italic text-slate-400'}`}>
+                        {value || 'Chưa cập nhật'}
                       </span>
                     </div>
-                  </div>
+                  );
 
-                  {isEditingProfile && <div className="grid grid-cols-1 md:grid-cols-2 gap-3 border-b border-slate-200 pb-3">
-                    {([
-                      ['name', 'Họ tên', 'text'], ['email', 'Email', 'email'], ['phone', 'Số điện thoại', 'tel'],
-                      ['joinDate', 'Ngày vào công ty', 'date'], ['address', 'Địa chỉ', 'text'], ['identityNumber', 'Số CCCD', 'text'],
-                      ['emergencyContactName', 'Liên hệ khẩn cấp', 'text'], ['emergencyPhone', 'SĐT khẩn cấp', 'tel'],
-                    ] as const).map(([key, label, type]) => (
-                      <label key={key} className="block">
-                        <span className="mb-1 block text-[10px] font-bold uppercase text-slate-500">{label}</span>
-                        <input type={type} value={profileDraft[key]} onChange={e => setProfileDraft(prev => ({ ...prev, [key]: e.target.value }))} className="w-full border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-[#002060]" />
-                      </label>
-                    ))}
-                    <div className="md:col-span-2 flex justify-end gap-2 pt-1">
-                      <button type="button" onClick={() => setIsEditingProfile(false)} disabled={isSavingProfile} className="border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50 cursor-pointer">Hủy</button>
-                      <button type="button" onClick={handleSaveProfile} disabled={isSavingProfile} className="bg-[#002060] px-3 py-1.5 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer">{isSavingProfile ? 'Đang lưu...' : 'Lưu thay đổi'}</button>
-                    </div>
-                  </div>}
+                  return (
+                    <div className="space-y-4">
+                      {/* Header Hồ sơ & Nút thao tác */}
+                      <div className="rounded-xl border border-slate-200 bg-white p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-4">
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <div className="w-14 h-14 rounded-xl border border-slate-200 bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center text-primary font-bold text-xl">
+                              {displayedAvatar ? (
+                                <img src={displayedAvatar} alt="Ảnh đại diện" className="w-full h-full object-cover" />
+                              ) : (
+                                displayedName.charAt(0).toUpperCase()
+                              )}
+                            </div>
+                            <div className="min-w-0 space-y-0.5">
+                              <h3 className="text-base font-bold text-slate-900 truncate">{displayedName}</h3>
+                              <p className="text-xs text-slate-500">
+                                Tên đăng nhập: <span className="font-semibold font-sans tabular-nums text-slate-700">{user?.username || '-'}</span>
+                              </p>
+                              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 pt-0.5">
+                                <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                                <span>{displayedRole}</span>
+                              </div>
+                            </div>
+                          </div>
 
-                  {!isEditingProfile && <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 divide-y divide-slate-100 border-b border-slate-200 pb-2 text-xs">
-                    {[
-                      ['Email', user?.email || currentEngineer?.email],
-                      ['Số điện thoại', user?.phone || currentEngineer?.phone],
-                      ['Ngày vào công ty', currentEngineer?.joinDate],
-                      ['Địa chỉ', currentEngineer?.address],
-                      ['Số CCCD', currentEngineer?.identityNumber],
-                      ['Liên hệ khẩn cấp', currentEngineer?.emergencyContactName],
-                      ['SĐT khẩn cấp', currentEngineer?.emergencyPhone],
-                    ].map(([label, value]) => (
-                      <div key={label} className="py-2 flex items-center justify-between gap-3">
-                        <span className="text-slate-500">{label}</span>
-                        <span className={`font-semibold break-words text-right ${value ? 'text-slate-800' : 'text-amber-700'}`}>{value || 'Chưa cập nhật'}</span>
+                          <input
+                            ref={avatarInputRef}
+                            type="file"
+                            accept="image/*"
+                            onChange={handleAvatarFileChange}
+                            className="hidden"
+                          />
+
+                          {!isEditingProfile ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setIsEditingProfile(true)}
+                                className="h-9 px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer bg-primary text-white hover:opacity-95 transition-opacity"
+                              >
+                                <Pencil size={15} />
+                                <span>Chỉnh sửa hồ sơ</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setIsChangePasswordOpen(true)}
+                                className="h-9 px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
+                              >
+                                <KeyRound size={15} />
+                                <span>Đổi mật khẩu</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setIsConfirmLogoutOpen(true)}
+                                className="h-9 px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 transition-colors"
+                              >
+                                <LogOut size={15} />
+                                <span>Đăng xuất</span>
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => avatarInputRef.current?.click()}
+                                disabled={isUploadingAvatar || isSavingProfile}
+                                className="h-9 px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors"
+                              >
+                                <Camera size={15} />
+                                <span>{isUploadingAvatar ? 'Đang tải...' : 'Đổi ảnh'}</span>
+                              </button>
+                              {profileDraft.avatar && (
+                                <button
+                                  type="button"
+                                  onClick={() => setProfileDraft((prev) => ({ ...prev, avatar: '' }))}
+                                  disabled={isUploadingAvatar || isSavingProfile}
+                                  className="h-9 px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 disabled:opacity-50 transition-colors"
+                                >
+                                  <Trash2 size={15} />
+                                  <span>Xóa ảnh</span>
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    ))}
-                  </div>}
-                  {!isEditingProfile && <div className="flex justify-end gap-2 pt-1">
-                    <div className="relative min-w-52">
-                      <button type="button" onClick={() => setIsAccountActionMenuOpen(open => !open)} className="flex w-full items-center justify-between border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-50 cursor-pointer">
-                        <span>Thao tác tài khoản</span><span className="material-symbols-outlined text-base text-slate-500">{isAccountActionMenuOpen ? 'expand_less' : 'expand_more'}</span>
-                      </button>
-                      {isAccountActionMenuOpen && <div className="absolute right-0 z-30 mt-1 w-full overflow-hidden border border-slate-200 bg-white p-1">
-                        <button type="button" onClick={() => { setIsEditingProfile(true); setIsAccountActionMenuOpen(false); }} className="block w-full px-2.5 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">Chỉnh sửa thông tin</button>
-                        <button type="button" onClick={() => { setIsChangePasswordOpen(true); setIsAccountActionMenuOpen(false); }} className="block w-full px-2.5 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">Đổi mật khẩu</button>
-                        <button type="button" onClick={() => { setIsConfirmLogoutOpen(true); setIsAccountActionMenuOpen(false); }} className="block w-full px-2.5 py-1.5 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer">Đăng xuất</button>
-                      </div>}
-                    </div>
-                  </div>}
 
-                </div>}
+                      {/* 3 Nhóm thông tin hồ sơ */}
+                      {!isEditingProfile ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="md:col-span-2 rounded-xl border border-slate-200 bg-white p-4">
+                            <h4 className="text-xs font-bold text-slate-800 mb-3">Thông tin cá nhân & Liên hệ</h4>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
+                              {renderReadField('Họ tên', currentEngineer?.name || user?.name)}
+                              {renderReadField('Email', currentEngineer?.email || user?.email)}
+                              {renderReadField('Số điện thoại', currentEngineer?.phone || user?.phone)}
+                              {renderReadField('Địa chỉ', currentEngineer?.address)}
+                            </div>
+                          </div>
+
+                          <div className="rounded-xl border border-slate-200 bg-white p-4">
+                            <h4 className="text-xs font-bold text-slate-800 mb-3">Công việc & Pháp lý</h4>
+                            <div>
+                              {renderReadField('Ngày vào công ty', currentEngineer?.joinDate)}
+                              {renderReadField('Số CCCD', currentEngineer?.identityNumber)}
+                            </div>
+                          </div>
+
+                          <div className="rounded-xl border border-slate-200 bg-white p-4">
+                            <h4 className="text-xs font-bold text-slate-800 mb-3">Liên hệ khẩn cấp</h4>
+                            <div>
+                              {renderReadField('Người liên hệ khẩn cấp', currentEngineer?.emergencyContactName)}
+                              {renderReadField('SĐT khẩn cấp', currentEngineer?.emergencyPhone)}
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="space-y-4">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {/* Nhóm 1: Thông tin cá nhân & Liên hệ */}
+                            <div className="md:col-span-2 rounded-xl border border-slate-200 bg-white p-4">
+                              <h4 className="text-xs font-bold text-slate-800 mb-3">Thông tin cá nhân & Liên hệ</h4>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                <label className="block">
+                                  <span className="mb-1 block text-xs font-semibold text-slate-600">
+                                    Họ tên <span className="text-rose-500">*</span>
+                                  </span>
+                                  <input
+                                    type="text"
+                                    value={profileDraft.name}
+                                    onChange={(e) => setProfileDraft((prev) => ({ ...prev, name: e.target.value }))}
+                                    placeholder="Nhập họ tên..."
+                                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-900 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
+                                  />
+                                </label>
+
+                                <label className="block">
+                                  <span className="mb-1 flex items-center gap-1 text-xs font-semibold text-slate-600">
+                                    <span>Email</span>
+                                    {!isAdminOrHr && <Lock size={12} className="text-slate-400" />}
+                                  </span>
+                                  <input
+                                    type="email"
+                                    value={profileDraft.email}
+                                    disabled={!isAdminOrHr}
+                                    onChange={(e) => setProfileDraft((prev) => ({ ...prev, email: e.target.value }))}
+                                    placeholder="name@company.vn"
+                                    className={
+                                      isAdminOrHr
+                                        ? 'h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-900 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10'
+                                        : 'h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-[13px] font-medium text-slate-500 cursor-not-allowed'
+                                    }
+                                  />
+                                  {!isAdminOrHr && (
+                                    <span className="mt-1 block text-[11px] text-slate-500">
+                                      Liên hệ Admin để thay đổi email đăng nhập
+                                    </span>
+                                  )}
+                                </label>
+
+                                <label className="block">
+                                  <span className="mb-1 block text-xs font-semibold text-slate-600">Số điện thoại</span>
+                                  <input
+                                    type="tel"
+                                    value={profileDraft.phone}
+                                    onChange={(e) => setProfileDraft((prev) => ({ ...prev, phone: e.target.value }))}
+                                    placeholder="09xx xxx xxx"
+                                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-900 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 tabular-nums"
+                                  />
+                                </label>
+
+                                <label className="block">
+                                  <span className="mb-1 block text-xs font-semibold text-slate-600">Địa chỉ</span>
+                                  <input
+                                    type="text"
+                                    value={profileDraft.address}
+                                    onChange={(e) => setProfileDraft((prev) => ({ ...prev, address: e.target.value }))}
+                                    placeholder="Nhập địa chỉ hiện tại..."
+                                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-900 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
+                                  />
+                                </label>
+                              </div>
+                            </div>
+
+                            {/* Nhóm 2: Công việc & Pháp lý */}
+                            <div className="rounded-xl border border-slate-200 bg-white p-4">
+                              <h4 className="text-xs font-bold text-slate-800 mb-3">Công việc & Pháp lý</h4>
+                              <div className="space-y-3.5">
+                                <label className="block">
+                                  <span className="mb-1 flex items-center gap-1 text-xs font-semibold text-slate-600">
+                                    <span>Ngày vào công ty</span>
+                                    {!isAdminOrHr && <Lock size={12} className="text-slate-400" />}
+                                  </span>
+                                  <input
+                                    type="date"
+                                    value={profileDraft.joinDate}
+                                    disabled={!isAdminOrHr}
+                                    onChange={(e) => setProfileDraft((prev) => ({ ...prev, joinDate: e.target.value }))}
+                                    className={
+                                      isAdminOrHr
+                                        ? 'h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-900 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 tabular-nums'
+                                        : 'h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-[13px] font-medium text-slate-500 cursor-not-allowed tabular-nums'
+                                    }
+                                  />
+                                </label>
+
+                                <label className="block">
+                                  <span className="mb-1 block text-xs font-semibold text-slate-600">Số CCCD</span>
+                                  <input
+                                    type="text"
+                                    value={profileDraft.identityNumber}
+                                    onChange={(e) => setProfileDraft((prev) => ({ ...prev, identityNumber: e.target.value }))}
+                                    placeholder="Nhập số CCCD..."
+                                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-900 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 tabular-nums"
+                                  />
+                                </label>
+                              </div>
+                            </div>
+
+                            {/* Nhóm 3: Liên hệ khẩn cấp */}
+                            <div className="rounded-xl border border-slate-200 bg-white p-4">
+                              <h4 className="text-xs font-bold text-slate-800 mb-3">Liên hệ khẩn cấp</h4>
+                              <div className="space-y-3.5">
+                                <label className="block">
+                                  <span className="mb-1 block text-xs font-semibold text-slate-600">Người liên hệ khẩn cấp</span>
+                                  <input
+                                    type="text"
+                                    value={profileDraft.emergencyContactName}
+                                    onChange={(e) => setProfileDraft((prev) => ({ ...prev, emergencyContactName: e.target.value }))}
+                                    placeholder="Họ tên người thân..."
+                                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-900 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
+                                  />
+                                </label>
+
+                                <label className="block">
+                                  <span className="mb-1 block text-xs font-semibold text-slate-600">SĐT khẩn cấp</span>
+                                  <input
+                                    type="tel"
+                                    value={profileDraft.emergencyPhone}
+                                    onChange={(e) => setProfileDraft((prev) => ({ ...prev, emergencyPhone: e.target.value }))}
+                                    placeholder="09xx xxx xxx"
+                                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-900 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 tabular-nums"
+                                  />
+                                </label>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-end gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={handleCancelEditProfile}
+                              disabled={isSavingProfile || isUploadingAvatar}
+                              className="h-9 px-4 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer transition-colors"
+                            >
+                              Hủy
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleSaveProfile}
+                              disabled={isSavingProfile || isUploadingAvatar}
+                              className="h-9 px-4 rounded-lg text-xs font-semibold bg-primary text-white hover:opacity-95 disabled:opacity-50 cursor-pointer transition-opacity"
+                            >
+                              {isSavingProfile ? 'Đang lưu...' : 'Lưu thay đổi'}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {personalTab === 'attendance' && (
                   <PersonalAttendanceSubTab
@@ -1556,7 +1872,7 @@ export const SettingsPage: React.FC = () => {
             </div>
             <div className="p-3 bg-slate-50 rounded-none border border-slate-200 text-xs">
               <span className="text-slate-500 font-bold block mb-0.5">Thời gian:</span>
-              <span className="font-mono text-slate-700">{selectedDetailLog.timestamp}</span>
+              <span className="font-sans tabular-nums text-slate-700">{selectedDetailLog.timestamp}</span>
             </div>
             <div className="flex justify-end pt-2">
               <button
@@ -1680,7 +1996,7 @@ export const SettingsPage: React.FC = () => {
               >
                 <div>
                   <div className="text-xs font-bold">{item.label}</div>
-                  <div className="text-[10.5px] text-slate-500 font-normal">{item.desc}</div>
+                  <div className="text-[11px] text-slate-500 font-normal">{item.desc}</div>
                 </div>
                 {fontSize === item.key && (
                   <span className={`material-symbols-outlined text-base font-bold ${appThemeMode === 'ops_erp' ? 'text-[#932616]' : 'text-[#002060]'}`}>check</span>
@@ -1690,14 +2006,6 @@ export const SettingsPage: React.FC = () => {
           </div>
         </Modal>
       )}
-
-      {/* Toast */}
-      <Toast
-        show={toastState.show}
-        message={toastState.message}
-        type={toastState.type}
-        onClose={() => setToastState((prev) => ({ ...prev, show: false }))}
-      />
     </div>
   );
 };

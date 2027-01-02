@@ -14,6 +14,7 @@ import {
 import { Modal } from '../common/Modal';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { CustomSelect } from '../common/CustomSelect';
+import { RowActionMenu } from '../common/RowActionMenu';
 
 interface AdminUsersPanelProps {
   onToast: (msg: string, type?: 'success' | 'info' | 'warning' | 'error') => void;
@@ -440,7 +441,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="text-xs font-extrabold text-[#18181B] truncate">{u.name}</div>
-                    <div className="text-[11px] font-mono text-[#52525B] truncate">
+                    <div className="text-[11px] font-sans tabular-nums text-[#52525B] truncate">
                       {u.username || '—'} · {u.email || u.phone || 'Chưa có liên hệ'}
                     </div>
                   </div>
@@ -467,7 +468,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                         setOpenLevelUserId((prev) => (prev === u.id ? null : u.id));
                       }}
                       title="Nhấn để chọn cấp bậc nhanh"
-                      className="font-mono tabular-nums text-[#2D4A6E] font-semibold hover:underline cursor-pointer disabled:opacity-50"
+                      className="font-sans tabular-nums text-[#2D4A6E] font-semibold hover:underline cursor-pointer disabled:opacity-50"
                     >
                       {updatingLevelUserId === u.id ? 'Đang lưu...' : `Cấp ${getDisplayRankNum(u)}`}
                     </button>
@@ -497,7 +498,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                     )}
                   </span>
                   <span>·</span>
-                  <span className="font-mono tabular-nums text-[#2D4A6E] font-semibold">{permCount} quyền</span>
+                  <span className="font-sans tabular-nums text-[#2D4A6E] font-semibold">{permCount} quyền</span>
                 </div>
                 <div className="grid grid-cols-3 gap-1.5 pt-1">
                   <button
@@ -542,13 +543,13 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
           <table className="w-full text-xs text-left border-collapse min-w-[780px]">
             <thead>
               <tr className="bg-[#F9FAFB] border-b border-[#E4E4E7] text-[11px] font-bold text-[#52525B] uppercase">
-                <th className="py-2.5 px-3">Người dùng</th>
-                <th className="py-2.5 px-3">Username / Liên hệ</th>
-                <th className="py-2.5 px-3">Vai trò &amp; Phòng ban</th>
-                <th className="py-2.5 px-3 text-center">Cấp bậc</th>
-                <th className="py-2.5 px-3 text-center">Quyền</th>
-                <th className="py-2.5 px-3 text-center">Trạng thái</th>
-                <th className="py-2.5 px-3 text-right">Thao tác</th>
+                <th className="py-2 px-3">Người dùng</th>
+                <th className="py-2 px-2.5">Username / Liên hệ</th>
+                <th className="py-2 px-2.5">Vai trò &amp; Phòng ban</th>
+                <th className="py-2 px-2 text-center">Cấp bậc</th>
+                <th className="py-2 px-2 text-center">Quyền</th>
+                <th className="py-2 px-2.5 text-center">Trạng thái</th>
+                <th className="py-2 px-1.5 text-center w-[48px]">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E4E4E7]">
@@ -566,16 +567,16 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                   const openUpward = filteredUsers.length >= 4 && userIdx >= filteredUsers.length - 2;
                   return (
                     <tr key={u.id} className="hover:bg-[#F9FAFB]">
-                      <td className="py-2.5 px-3 font-bold text-[#18181B]">{u.name}</td>
-                      <td className="py-2.5 px-3">
-                        <div className="font-mono text-[#18181B]">{u.username || '—'}</div>
-                        <div className="text-[11px] text-[#52525B]">{u.email || u.phone || '—'}</div>
+                      <td className="py-1.5 px-3 font-bold text-[#18181B]">{u.name}</td>
+                      <td className="py-1.5 px-2.5">
+                        <div className="font-sans tabular-nums text-[#18181B] leading-tight">{u.username || '—'}</div>
+                        <div className="text-[11px] text-[#52525B] leading-tight">{u.email || u.phone || '—'}</div>
                       </td>
-                      <td className="py-2.5 px-3">
-                        <div className="font-semibold text-[#18181B]">{u.role || u.title || 'Nhân viên'}</div>
-                        <div className="text-[11px] text-[#52525B]">{u.departmentName || 'Chưa phân phòng'}</div>
+                      <td className="py-1.5 px-2.5">
+                        <div className="font-semibold text-[#18181B] leading-tight">{u.role || u.title || 'Nhân viên'}</div>
+                        <div className="text-[11px] text-[#52525B] leading-tight">{u.departmentName || 'Chưa phân phòng'}</div>
                       </td>
-                      <td className="py-2.5 px-3 text-center" onClick={(e) => e.stopPropagation()}>
+                      <td className="py-1.5 px-2 text-center" onClick={(e) => e.stopPropagation()}>
                         <div className="relative inline-block">
                           <button
                             type="button"
@@ -585,7 +586,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                               setOpenLevelUserId((prev) => (prev === u.id ? null : u.id));
                             }}
                             title="Nhấn vào đây để đổi cấp bậc"
-                            className="font-mono tabular-nums font-semibold text-[#2D4A6E] hover:underline cursor-pointer disabled:opacity-50"
+                            className="font-sans tabular-nums font-semibold text-[#2D4A6E] hover:underline cursor-pointer disabled:opacity-50"
                           >
                             {updatingLevelUserId === u.id ? 'Đang lưu...' : `Cấp ${getDisplayRankNum(u)}`}
                           </button>
@@ -621,8 +622,8 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                           )}
                         </div>
                       </td>
-                      <td className="py-2.5 px-3 text-center font-mono tabular-nums font-semibold text-[#18181B]">{permCount}</td>
-                      <td className="py-2.5 px-3 text-center">
+                      <td className="py-1.5 px-2 text-center font-sans tabular-nums font-semibold text-[#18181B]">{permCount}</td>
+                      <td className="py-1.5 px-2.5 text-center">
                         <span
                           className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${
                             locked ? 'text-[#991B1B]' : 'text-[#15803D]'
@@ -632,34 +633,32 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                           {locked ? 'Đang khóa' : 'Đang hoạt động'}
                         </span>
                       </td>
-                      <td className="py-2.5 px-3 text-right whitespace-nowrap space-x-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(u)}
-                          className="px-2.5 py-1 border border-[#D4D4D8] rounded-md bg-white hover:bg-[#F9FAFB] text-[11px] font-semibold text-[#18181B] cursor-pointer"
-                        >
-                          Sửa / Phân quyền
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleLock(u)}
-                          className={`px-2.5 py-1 border rounded-md text-[11px] font-semibold cursor-pointer ${
-                            locked
-                              ? 'border-[#D4D4D8] bg-white text-[#18181B] hover:bg-[#F9FAFB]'
-                              : 'border-[#FECACA] bg-white text-[#991B1B] hover:bg-[#FEF2F2]'
-                          }`}
-                        >
-                          {locked ? 'Mở khóa' : 'Khóa'}
-                        </button>
-                        {u.id !== currentUser?.id && (
-                          <button
-                            type="button"
-                            onClick={() => setUserToDelete(u)}
-                            className="px-2.5 py-1 border border-[#D4D4D8] rounded-md bg-white hover:bg-[#FEF2F2] hover:border-[#FECACA] text-[#991B1B] text-[11px] font-semibold cursor-pointer"
-                          >
-                            Xóa
-                          </button>
-                        )}
+                      <td className="py-1.5 px-1.5 text-center w-[48px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <RowActionMenu
+                          items={[
+                            {
+                              key: 'edit',
+                              label: 'Sửa / Phân quyền',
+                              icon: 'edit',
+                              onClick: () => openEditModal(u),
+                            },
+                            {
+                              key: 'toggle_lock',
+                              label: locked ? 'Mở khóa tài khoản' : 'Khóa tài khoản',
+                              icon: locked ? 'lock_open' : 'lock',
+                              danger: !locked,
+                              onClick: () => handleToggleLock(u),
+                            },
+                            {
+                              key: 'delete',
+                              label: 'Xóa tài khoản',
+                              icon: 'delete',
+                              danger: true,
+                              hidden: u.id === currentUser?.id,
+                              onClick: () => setUserToDelete(u),
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                   );
@@ -721,7 +720,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                     }`}
                   >
                     <div className="font-bold text-[#18181B]">{tpl.name}</div>
-                    <div className="text-[10.5px] text-[#52525B] mt-0.5 line-clamp-2">{tpl.description}</div>
+                    <div className="text-[11px] text-[#52525B] mt-0.5 line-clamp-2">{tpl.description}</div>
                   </button>
                 );
               })}
@@ -747,7 +746,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required={!editingUser}
-                className="w-full h-9 px-2.5 border border-[#D4D4D8] rounded-md font-mono text-[#18181B] focus:outline-none focus:border-[#932616]"
+                className="w-full h-9 px-2.5 border border-[#D4D4D8] rounded-md font-sans tabular-nums text-[#18181B] focus:outline-none focus:border-[#932616]"
               />
             </div>
             <div>

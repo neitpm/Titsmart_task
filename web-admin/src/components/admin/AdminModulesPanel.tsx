@@ -165,12 +165,12 @@ export const AdminModulesPanel: React.FC<AdminModulesPanelProps> = ({ onToast })
                         </span>
                       )}
                       {hasSubs && (
-                        <span className="text-[11px] font-mono tabular-nums text-[#52525B]">
+                        <span className="text-[11px] font-sans tabular-nums text-[#52525B]">
                           ({enabledSubCount}/{mod.subTabs!.length} tab con)
                         </span>
                       )}
                     </div>
-                    <p className="text-[11.5px] text-[#52525B] mt-0.5">{mod.description}</p>
+                    <p className="text-xs text-[#52525B] mt-0.5">{mod.description}</p>
                   </div>
                 </div>
 
@@ -239,7 +239,7 @@ export const AdminModulesPanel: React.FC<AdminModulesPanelProps> = ({ onToast })
                       >
                         <div className="min-w-0">
                           <div className="font-semibold text-[#18181B] truncate">{sub.label}</div>
-                          <div className="text-[10px] font-mono text-[#52525B]">{sub.key}</div>
+                          <div className="text-[11px] font-mono text-[#52525B]">{sub.key}</div>
                         </div>
                         <input
                           type="checkbox"

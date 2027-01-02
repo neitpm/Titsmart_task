@@ -1,6 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import ReactDOM from 'react-dom';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Search, X } from 'lucide-react';
 
 interface CustomSelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'onChange'> {
   placeholder?: string;
@@ -9,7 +9,7 @@ interface CustomSelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectEl
   children?: React.ReactNode;
   searchable?: boolean;
   allowCustomInput?: boolean;
-  variant?: 'default' | 'admin';
+  variant?: 'default' | 'admin' | 'toolbar';
 }
 
 export const CustomSelect: React.FC<CustomSelectProps> = ({
@@ -19,7 +19,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   className = '',
   disabled = false,
   required = false,
-  searchable = false,
+  searchable,
   allowCustomInput = false,
   variant = 'default',
   placeholder,
@@ -30,13 +30,14 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
   const containerRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const options: { value: string | number; label: React.ReactNode; className?: string; disabled?: boolean }[] = [];
 
   const collectOptions = (nodes: React.ReactNode) => {
     React.Children.toArray(nodes).forEach((child: any) => {
       if (!React.isValidElement(child)) return;
-      if (child.type === React.Fragment) {
+      if (child.type === React.Fragment || child.type === 'optgroup') {
         collectOptions((child as React.ReactElement).props.children);
       } else if (child.type === 'option') {
         const childElement = child as React.ReactElement;
@@ -50,6 +51,9 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
     });
   };
   collectOptions(children);
+
+  const isSearchable = searchable ?? options.length >= 2;
+  const showDropdownSearch = isSearchable && !allowCustomInput;
 
   const selectedOption = options.find((opt) => String(opt.value) === String(value));
   const isUuid = typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
@@ -78,24 +82,51 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
       setIsOpen(false);
     };
 
+    const handleEscapeKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        setIsOpen(false);
+      }
+    };
+
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside, true);
       window.addEventListener('scroll', handleExternalScroll, true);
+      document.addEventListener('keydown', handleEscapeKey, true);
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside, true);
       window.removeEventListener('scroll', handleExternalScroll, true);
+      document.removeEventListener('keydown', handleEscapeKey, true);
     };
   }, [isOpen]);
+
+  useEffect(() => {
+    if (isOpen && showDropdownSearch) {
+      const frameId = requestAnimationFrame(() => {
+        searchInputRef.current?.focus({ preventScroll: true });
+      });
+      return () => cancelAnimationFrame(frameId);
+    }
+    if (!isOpen) {
+      setSearchTerm('');
+    }
+  }, [isOpen, showDropdownSearch]);
 
   const openDropdown = () => {
     if (disabled || isOpen) return;
     if (containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect();
-      const dropdownHeight = Math.min(options.length * 34 + 8, 240);
+      const dropdownHeight = Math.min(options.length * 34 + 8, 240) + (showDropdownSearch ? 42 : 0);
       const spaceBelow = window.innerHeight - rect.bottom;
 
-      const targetWidth = Math.max(rect.width, 260);
+      const maxViewportWidth = Math.max(220, window.innerWidth - 16);
+      const targetWidth = Math.min(
+        Math.max(rect.width, showDropdownSearch ? 220 : (variant === 'toolbar' ? 160 : 120)),
+        maxViewportWidth
+      );
+      const menuMaxWidth = Math.min(maxViewportWidth, Math.max(460, rect.width));
       const safeLeft = Math.max(8, Math.min(rect.left, window.innerWidth - targetWidth - 8));
 
       if (spaceBelow < dropdownHeight && rect.top > dropdownHeight) {
@@ -104,7 +135,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
           bottom: window.innerHeight - rect.top + 2,
           left: safeLeft,
           minWidth: targetWidth,
-          maxWidth: '94vw',
+          maxWidth: menuMaxWidth,
           zIndex: 999999,
         });
       } else {
@@ -113,7 +144,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
           top: rect.bottom + 2,
           left: safeLeft,
           minWidth: targetWidth,
-          maxWidth: '94vw',
+          maxWidth: menuMaxWidth,
           zIndex: 999999,
         });
       }
@@ -125,6 +156,23 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
     }
     setIsOpen(true);
   };
+
+  useLayoutEffect(() => {
+    if (!isOpen || !dropdownRef.current) return;
+    const dropRect = dropdownRef.current.getBoundingClientRect();
+    const margin = 8;
+    const overflowRight = dropRect.right - (window.innerWidth - margin);
+    if (overflowRight > 0) {
+      const clampedLeft = Math.max(margin, window.innerWidth - dropRect.width - margin);
+      setDropdownStyle((prev) =>
+        prev.left === clampedLeft ? prev : { ...prev, left: clampedLeft }
+      );
+    } else if (dropRect.left < margin) {
+      setDropdownStyle((prev) =>
+        prev.left === margin ? prev : { ...prev, left: margin }
+      );
+    }
+  }, [isOpen, searchTerm, options.length]);
 
   const toggleDropdown = () => {
     if (isOpen) setIsOpen(false);
@@ -152,6 +200,9 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
 
   // Tránh dùng Regex Lookbehind (?<=) vì gây UI Crash trên Safari / iOS < 16.4
   const tokens = className.split(/\s+/).filter(Boolean);
+  const isAdminVariant = variant === 'admin';
+  const isToolbarVariant = variant === 'toolbar';
+
   const layoutClasses = tokens.filter(t => 
     t.startsWith('flex-') || 
     t.startsWith('w-') || 
@@ -160,8 +211,8 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
     t.startsWith('max-w-') || 
     t.startsWith('min-h-') || 
     t.startsWith('max-h-') || 
-    ['hidden', 'block', 'inline-block'].includes(t)
-  ).join(' ') || 'inline-block w-full';
+    ['hidden', 'block', 'inline-block', 'shrink-0'].includes(t)
+  ).join(' ') || (isToolbarVariant ? 'inline-block w-auto shrink-0' : 'inline-block w-full');
 
   const fontSizeToken = tokens.find(t => 
     t === 'text-xs' ||
@@ -182,31 +233,42 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
     !t.startsWith('max-w-') && 
     !t.startsWith('min-h-') && 
     !t.startsWith('max-h-') && 
-    !['hidden', 'block', 'inline-block'].includes(t)
+    !['hidden', 'block', 'inline-block', 'shrink-0'].includes(t)
   ).join(' ');
 
-  const isAdminVariant = variant === 'admin';
-  const triggerClassName = `relative flex items-center justify-between min-w-0 w-full ${
-    isAdminVariant ? (tokens.some(t => t.startsWith('h-')) ? 'h-full' : 'h-9') : 'h-full'
-  } ${
-    hasPadding ? '' : 'px-3 py-1.5'
-  } ${hasBg ? '' : 'bg-white'} ${
-    hasBorder ? '' : isAdminVariant ? 'border border-[#D4D4D8]' : 'border border-slate-300'
-  } ${hasRounded ? '' : isAdminVariant ? 'rounded-md' : 'rounded-none'} text-left focus:outline-none transition-colors cursor-pointer ${
-    disabled
-      ? isAdminVariant
-        ? 'opacity-60 cursor-not-allowed bg-[#F4F4F5] text-[#52525B]'
-        : 'opacity-60 cursor-not-allowed bg-slate-100 text-slate-500'
-      : isAdminVariant
-        ? 'text-[#18181B] hover:border-[#932616]/60'
-        : 'hover:border-[#002060]/60'
-  } ${
-    isOpen
-      ? isAdminVariant
-        ? 'ring-1 ring-[#932616]/25 border-[#932616]'
-        : 'ring-1 ring-[#002060]/20 border-[#002060]'
-      : ''
-  } ${innerClassName}`.replace(/focus:ring-[^\s]+/g, '');
+  const triggerClassName = isToolbarVariant
+    ? `relative inline-flex items-center justify-between gap-1.5 min-w-0 whitespace-nowrap ${
+        tokens.some(t => t.startsWith('h-') || t.startsWith('!h-')) ? '' : 'h-9 md:h-8'
+      } ${hasPadding ? '' : 'px-2.5'} ${hasBg ? '' : isOpen ? 'bg-slate-100' : 'bg-transparent'} ${
+        hasBorder ? '' : 'border border-transparent'
+      } ${hasRounded ? '' : 'rounded-md'} text-left text-xs font-semibold focus:outline-none transition-colors cursor-pointer ${
+        disabled
+          ? 'opacity-60 cursor-not-allowed text-slate-400'
+          : isOpen
+            ? 'text-primary'
+            : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+      } ${innerClassName}`.replace(/focus:ring-[^\s]+/g, '')
+    : `relative flex items-center justify-between min-w-0 w-full ${
+        isAdminVariant ? (tokens.some(t => t.startsWith('h-')) ? 'h-full' : 'h-9') : 'h-full'
+      } ${
+        hasPadding ? '' : 'px-3 py-1.5'
+      } ${hasBg ? '' : 'bg-white'} ${
+        hasBorder ? '' : isAdminVariant ? 'border border-[#D4D4D8]' : 'border border-slate-200'
+      } ${hasRounded ? '' : isAdminVariant ? 'rounded-md' : 'rounded-lg'} text-left focus:outline-none transition-colors cursor-pointer ${
+        disabled
+          ? isAdminVariant
+            ? 'opacity-60 cursor-not-allowed bg-[#F4F4F5] text-[#52525B]'
+            : 'opacity-60 cursor-not-allowed bg-slate-100 text-slate-500'
+          : isAdminVariant
+            ? 'text-[#18181B] hover:border-[#932616]/60'
+            : 'hover:border-primary/60'
+      } ${
+        isOpen
+          ? isAdminVariant
+            ? 'ring-1 ring-[#932616]/25 border-[#932616]'
+            : 'ring-1 ring-primary/20 border-primary'
+          : ''
+      } ${innerClassName}`.replace(/focus:ring-[^\s]+/g, '');
 
   const extractText = (node: any): string => {
     if (typeof node === "string" || typeof node === "number") return String(node);
@@ -214,20 +276,18 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
     if (node && typeof node === "object" && node.props && node.props.children) return extractText(node.props.children);
     return "";
   };
-  const normalizeVN = (str: string) => {
-    return str
+  const normalizeSearchText = (str: string) =>
+    str
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/đ/g, 'd')
       .replace(/Đ/g, 'D')
-      .toLowerCase();
-  };
-  const filteredOptions = searchable 
-    ? options.filter(opt => {
-        const optionText = normalizeVN(extractText(opt.label));
-        const searchWords = normalizeVN(searchTerm).trim().split(/\s+/).filter(Boolean);
-        return searchWords.every(word => optionText.includes(word));
-      }) 
+      .toLowerCase()
+      .trim();
+
+  const normalizedQuery = normalizeSearchText(searchTerm);
+  const filteredOptions = (isSearchable || allowCustomInput) && normalizedQuery
+    ? options.filter((opt) => normalizeSearchText(extractText(opt.label)).includes(normalizedQuery))
     : options;
 
   const dropdownEl = isOpen && !disabled ? (
@@ -236,48 +296,102 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
       style={dropdownStyle}
       onClick={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
-      className={`bg-white ${isAdminVariant ? 'rounded-md shadow-sm border border-[#D4D4D8]' : 'rounded-none shadow-lg border border-slate-300'} py-1 max-h-60 overflow-auto custom-scrollbar text-left`}
+      className="bg-white rounded-lg border border-slate-200 shadow-md overflow-hidden text-left"
     >
-      
-      {filteredOptions.length === 0 ? (
-        <div className={`px-2.5 py-1.5 text-slate-500 italic text-center ${fontSizeClass}`}>Trống</div>
-      ) : (
-        filteredOptions.map((option, idx) => (
-          <div
-            key={String(option.value) + idx}
-            aria-disabled={option.disabled || undefined}
-            className={`px-2.5 py-1.5 transition-colors text-[12px] leading-snug whitespace-nowrap ${option.className || ''} ${
-              option.disabled
-                ? 'opacity-50 cursor-not-allowed bg-slate-50/70 text-rose-500'
-                : String(value) === String(option.value)
-                ? isAdminVariant
-                  ? 'bg-[#F9FAFB] text-[#932616] font-semibold cursor-pointer'
-                  : 'bg-blue-50 text-[#002060] font-semibold cursor-pointer'
-                : isAdminVariant
-                  ? 'hover:bg-[#F3F4F6] text-[#18181B] cursor-pointer'
-                  : 'hover:bg-slate-50 cursor-pointer'
-            } ${!option.className && !option.disabled && !isAdminVariant ? 'text-slate-700' : ''}`}
-            onMouseDown={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-            }}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              if (!option.disabled) handleSelect(option.value);
-            }}
-          >
-            {option.label}
+      {showDropdownSearch && (
+        <div
+          className="sticky top-0 z-10 bg-white border-b border-slate-100 p-1.5"
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="relative flex items-center">
+            <Search size={14} className="absolute left-2 text-slate-400 pointer-events-none" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              data-ignore-dirty="true"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  const firstEnabled = filteredOptions.find((o) => !o.disabled);
+                  if (firstEnabled) handleSelect(firstEnabled.value);
+                } else if (e.key === 'Escape') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsOpen(false);
+                }
+              }}
+              placeholder="Tìm nhanh..."
+              className="w-full h-7 bg-slate-50 border border-slate-200 rounded-md pl-7 pr-7 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:bg-white"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSearchTerm('');
+                  searchInputRef.current?.focus({ preventScroll: true });
+                }}
+                title="Xóa tìm kiếm"
+                className="absolute right-1.5 p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X size={13} />
+              </button>
+            )}
           </div>
-        ))
+        </div>
       )}
+
+      <div className="py-1 max-h-[240px] overflow-y-auto custom-scrollbar">
+        {filteredOptions.length === 0 ? (
+          <div className="px-3 py-2 text-xs text-slate-400 text-center">Không tìm thấy kết quả</div>
+        ) : (
+          filteredOptions.map((option, idx) => (
+            <div
+              key={String(option.value) + idx}
+              aria-disabled={option.disabled || undefined}
+              title={extractText(option.label) || undefined}
+              className={`px-2.5 py-1.5 transition-colors text-[12px] leading-snug truncate ${option.className || ''} ${
+                option.disabled
+                  ? 'opacity-50 cursor-not-allowed bg-slate-50/70 text-rose-500'
+                  : String(value) === String(option.value)
+                  ? isAdminVariant
+                    ? 'bg-[#F9FAFB] text-[#932616] font-semibold cursor-pointer'
+                    : 'bg-blue-50 text-primary font-semibold cursor-pointer'
+                  : isAdminVariant
+                    ? 'hover:bg-[#F3F4F6] text-[#18181B] cursor-pointer'
+                    : 'hover:bg-slate-50 cursor-pointer'
+              } ${!option.className && !option.disabled && !isAdminVariant ? 'text-slate-700' : ''}`}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!option.disabled) handleSelect(option.value);
+              }}
+            >
+              {option.label}
+            </div>
+          ))
+        )}
+      </div>
     </div>
   ) : null;
 
   return (
     <div className={`relative ${layoutClasses} min-w-0`} ref={containerRef}>
       
-      {searchable ? (
+      {allowCustomInput ? (
         <div 
           className={triggerClassName} 
           onClick={(e) => {
@@ -343,8 +457,8 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
           }}
           disabled={disabled}
         >
-          <span className={`block truncate min-w-0 flex-1 ${className.includes('px-1') || className.includes('text-[10px]') || className.includes('text-xs') ? 'pr-4' : 'pr-6'}`} title={typeof displayLabel === "string" ? displayLabel : ""}>{displayLabel || "\u00A0"}</span>
-          <span className={`absolute inset-y-0 right-0 flex items-center ${isAdminVariant ? 'pr-2' : 'pr-1'}`}>
+          <span className={`block truncate min-w-0 flex-1 ${isToolbarVariant ? 'pr-4' : className.includes('px-1') || className.includes('text-[11px]') || className.includes('text-xs') ? 'pr-4' : 'pr-6'}`} title={typeof displayLabel === "string" ? displayLabel : ""}>{displayLabel || "\u00A0"}</span>
+          <span className={`absolute inset-y-0 right-0 flex items-center ${isAdminVariant ? 'pr-2' : isToolbarVariant ? 'pr-1.5' : 'pr-1'}`}>
             {isAdminVariant ? (
               <span className={`material-symbols-outlined text-[18px] text-[#52525B] transition-transform duration-200 ${isOpen ? 'rotate-180 text-[#932616]' : ''}`}>
                 expand_more

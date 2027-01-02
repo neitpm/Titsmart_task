@@ -290,8 +290,12 @@ serve(async (req: Request) => {
     if (method === "POST" && subPath === "/companies") {
       const body = await req.json();
       const rawCode = String(body.code || "").trim().toUpperCase().replace(/\s+/g, "_");
-      const name = String(body.name || "").trim();
-      const slogan = String(body.slogan || "PROJECT MANAGER").trim();
+      const name = String(body.name || "").trim().slice(0, 25);
+      const slogan = String(body.slogan || "PROJECT MANAGER").trim().slice(0, 28);
+      const logoUrl = String(body.logo_url || "").trim() || null;
+      const address = String(body.address || "").trim() || null;
+      const hotline = String(body.hotline || body.admin_phone || "").trim() || null;
+      const brandingEmail = String(body.email || body.admin_email || "").trim().toLowerCase() || null;
       const taxCode = String(body.tax_code || "").trim() || null;
       const plan = String(body.plan || "standard").trim();
       const maxUsers = Math.max(1, Number(body.max_users || 25));
@@ -345,6 +349,9 @@ serve(async (req: Request) => {
           code: rawCode,
           name,
           slogan,
+          logo_url: logoUrl,
+          hotline,
+          address,
           tax_code: taxCode,
           plan,
           status: "active",
@@ -428,10 +435,12 @@ serve(async (req: Request) => {
         await adminClient.from("company_branding").upsert(
           {
             company_id: createdCompany.id,
-            company_name: name,
-            company_slogan: slogan,
-            email: adminEmail,
-            hotline: adminPhone || null,
+            company_name: name.slice(0, 25),
+            company_slogan: slogan.slice(0, 28),
+            company_logo: logoUrl,
+            email: brandingEmail || adminEmail,
+            hotline: hotline || adminPhone || null,
+            address,
             updated_by: platformAdmin.name,
           },
           { onConflict: "company_id" }
@@ -527,6 +536,7 @@ serve(async (req: Request) => {
           { data: subscriptions },
           { data: engineers },
           { data: auditLogs },
+          { data: brandingRow },
         ] = await Promise.all([
           adminClient.from("modules").select("*").order("sort_order", { ascending: true }),
           adminClient.from("company_modules").select("*").eq("company_id", companyId),
@@ -546,6 +556,11 @@ serve(async (req: Request) => {
             .eq("target_company_id", companyId)
             .order("created_at", { ascending: false })
             .limit(100),
+          adminClient
+            .from("company_branding")
+            .select("*")
+            .eq("company_id", companyId)
+            .maybeSingle(),
         ]);
 
         const modList = (allModules || []).map((m: any) => {
@@ -573,8 +588,12 @@ serve(async (req: Request) => {
         return jsonResponse({
           company: {
             ...targetCompany,
+            logo_url: brandingRow?.company_logo ?? targetCompany.logo_url ?? null,
+            hotline: brandingRow?.hotline ?? targetCompany.hotline ?? null,
+            address: brandingRow?.address ?? targetCompany.address ?? null,
             effective_status: computeEffectiveStatus(targetCompany.status, targetCompany.expiry_date),
           },
+          branding: brandingRow || null,
           modules: modList,
           subscriptions: subscriptions || [],
           company_admins: companyAdmins,
@@ -653,8 +672,11 @@ serve(async (req: Request) => {
         const body = await req.json();
         const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
         if (body.status !== undefined) patch.status = String(body.status).toLowerCase();
-        if (body.name !== undefined) patch.name = String(body.name).trim();
-        if (body.slogan !== undefined) patch.slogan = String(body.slogan).trim();
+        if (body.name !== undefined) patch.name = String(body.name).trim().slice(0, 25);
+        if (body.slogan !== undefined) patch.slogan = String(body.slogan).trim().slice(0, 28);
+        if (body.logo_url !== undefined) patch.logo_url = String(body.logo_url || "").trim() || null;
+        if (body.hotline !== undefined) patch.hotline = String(body.hotline || "").trim() || null;
+        if (body.address !== undefined) patch.address = String(body.address || "").trim() || null;
         if (body.plan !== undefined) patch.plan = String(body.plan).trim();
         if (body.max_users !== undefined) patch.max_users = Math.max(1, Number(body.max_users));
         if (body.expires_at !== undefined) {
@@ -671,6 +693,55 @@ serve(async (req: Request) => {
 
         if (updErr || !updatedCompany) {
           return jsonResponse({ error: updErr?.message || "Không thể cập nhật trạng thái công ty" }, 500);
+        }
+
+        const hasBrandingFields =
+          body.name !== undefined ||
+          body.slogan !== undefined ||
+          body.logo_url !== undefined ||
+          body.hotline !== undefined ||
+          body.address !== undefined ||
+          body.email !== undefined;
+
+        if (hasBrandingFields) {
+          const { data: existingBranding } = await adminClient
+            .from("company_branding")
+            .select("*")
+            .eq("company_id", companyId)
+            .maybeSingle();
+
+          await adminClient.from("company_branding").upsert(
+            {
+              company_id: companyId,
+              company_name:
+                body.name !== undefined
+                  ? String(body.name).trim().slice(0, 25)
+                  : existingBranding?.company_name || updatedCompany.name,
+              company_slogan:
+                body.slogan !== undefined
+                  ? String(body.slogan).trim().slice(0, 28)
+                  : existingBranding?.company_slogan ?? updatedCompany.slogan ?? "",
+              company_logo:
+                body.logo_url !== undefined
+                  ? (String(body.logo_url || "").trim() || null)
+                  : (existingBranding?.company_logo ?? updatedCompany.logo_url ?? null),
+              hotline:
+                body.hotline !== undefined
+                  ? (String(body.hotline || "").trim() || null)
+                  : (existingBranding?.hotline ?? updatedCompany.hotline ?? null),
+              address:
+                body.address !== undefined
+                  ? (String(body.address || "").trim() || null)
+                  : (existingBranding?.address ?? updatedCompany.address ?? null),
+              email:
+                body.email !== undefined
+                  ? (String(body.email || "").trim().toLowerCase() || null)
+                  : (existingBranding?.email ?? updatedCompany.admin_email ?? null),
+              updated_by: platformAdmin.name,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "company_id" }
+          );
         }
 
         const isRenewal = Boolean(body.record_subscription || body.price_vnd !== undefined || body.expires_at);

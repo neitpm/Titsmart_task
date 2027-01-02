@@ -2,6 +2,27 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { Modal } from './Modal';
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  CheckSquare,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  Eye,
+  FileSpreadsheet,
+  FileText,
+  HelpCircle,
+  Package,
+  RefreshCw,
+  ShieldCheck,
+  ShoppingCart,
+  Upload,
+  Wallet,
+  X,
+  XCircle,
+} from 'lucide-react';
 import { pushToUsers } from '../../services/notificationDispatchService';
 import { CustomSelect } from './CustomSelect';
 import { PurchaseRequestListModal } from '../purchasing/PurchaseRequestListModal';
@@ -74,7 +95,7 @@ function getApprovalStatusBadgeClass(statusLabel: string, isPending?: boolean): 
 
   // 1. Từ chối / Hủy -> Đỏ hồng
   if (s.includes('từ chối') || s.includes('hủy')) {
-    return 'bg-rose-50 text-rose-700 border-rose-200';
+    return 'text-rose-700';
   }
   // 2. Hoàn tất / Đã nhận đủ / Đã thanh toán / Đã duyệt -> Xanh lá
   if (
@@ -85,7 +106,7 @@ function getApprovalStatusBadgeClass(statusLabel: string, isPending?: boolean): 
     s.includes('đã tự tt') ||
     s.includes('đã duyệt')
   ) {
-    return 'bg-white text-emerald-700 border-emerald-300';
+    return 'text-emerald-700';
   }
   // 3. Chờ Kế toán thanh toán / chi tiền / chuyển khoản
   if (
@@ -94,7 +115,7 @@ function getApprovalStatusBadgeClass(statusLabel: string, isPending?: boolean): 
     s.includes('kt chi') ||
     s.includes('chuyển khoản')
   ) {
-    return 'bg-slate-50 text-slate-800 border-slate-200';
+    return 'text-slate-700';
   }
   // 4. Đã đặt hàng / Đang giao / Chờ nhận hàng / Chờ xác nhận nhận tiền
   if (
@@ -104,17 +125,17 @@ function getApprovalStatusBadgeClass(statusLabel: string, isPending?: boolean): 
     s.includes('nhận một phần') ||
     s.includes('xác nhận nhận tiền')
   ) {
-    return 'bg-slate-50 text-slate-800 border-slate-200';
+    return 'text-blue-700';
   }
   // 5. Chờ duyệt / Chờ duyệt bước 1 / Duyệt thay
   if (s.includes('chờ duyệt') || s.includes('duyệt thay')) {
-    return 'bg-slate-50 text-blue-700 border-slate-200';
+    return 'text-amber-700';
   }
   // 6. Chờ kiểm tra / Chờ xử lý còn lại
   if (s.includes('kiểm tra') || isPending) {
-    return 'bg-slate-50 text-amber-700 border-slate-200';
+    return 'text-amber-700';
   }
-  return 'bg-white text-emerald-700 border-emerald-300';
+  return 'text-emerald-700';
 }
 
 export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
@@ -1182,7 +1203,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             </div>
 
             {/* Quy trình phê duyệt */}
-            <div className="mb-4 p-3 bg-slate-50 border border-slate-200 rounded-none">
+            <div className="mb-4 p-3.5 bg-slate-50 border border-slate-200 rounded-lg">
               <div className="font-bold text-[#002060] mb-2 uppercase text-[11px]">Quy trình phê duyệt cấp quỹ</div>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                 {steps.map((s, i) => (
@@ -1190,15 +1211,15 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     key={i}
                     className={`p-2 rounded border text-center ${
                       s.done
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800' // allow-badge-border
                         : s.active
-                        ? 'bg-amber-50 border-amber-300 text-amber-800'
+                        ? 'bg-amber-50 border-amber-300 text-amber-800' // allow-badge-border
                         : 'bg-white border-slate-200 text-slate-500'
                     }`}
                   >
                     <div className="font-bold text-[11px]">{s.label}</div>
-                    <div className="text-[10px] truncate mt-0.5" title={s.actor}>{s.actor}</div>
-                    <div className="text-[10px] font-semibold mt-0.5">
+                    <div className="text-[11px] truncate mt-0.5" title={s.actor}>{s.actor}</div>
+                    <div className="text-[11px] font-semibold mt-0.5">
                       {s.done ? '✓ Đã xong' : s.active ? '● Đang xử lý' : isRejected ? '✕ Đã hủy' : '○ Chờ'}
                     </div>
                   </div>
@@ -1208,7 +1229,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
 
             {/* Chứng từ UNC */}
             {uncList.length > 0 && (
-              <div className="mb-4 p-3 bg-blue-50/60 border border-blue-200 rounded-none">
+              <div /* allow-badge-border */ className="mb-4 p-3.5 bg-blue-50/60 border border-blue-200 rounded-lg">
                 <div className="font-bold text-[#002060] mb-1.5 text-[11px] uppercase">
                   Chứng từ Ủy nhiệm chi (UNC) / Bill chuyển tiền ({uncList.length})
                 </div>
@@ -1220,7 +1241,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       onClick={() => setPreviewUncDoc(doc)}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white border border-blue-300 rounded text-blue-700 hover:bg-blue-50 font-semibold text-xs cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-[15px]">description</span>
+                      <FileText size={15} strokeWidth={1.85} />
                       <span>{doc.name}</span>
                     </button>
                   ))}
@@ -1232,7 +1253,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 pt-2 text-center text-[11px]">
               <div>
                 <div className="font-bold text-slate-800">Người đề xuất</div>
-                <div className="italic text-slate-500 text-[10px]">(Ký, họ tên)</div>
+                <div className="italic text-slate-500 text-[11px]">(Ký, họ tên)</div>
                 {fr.creatorSignature && (
                   <img src={fr.creatorSignature} alt="Chữ ký người đề xuất" className="h-12 mx-auto object-contain my-1" />
                 )}
@@ -1240,7 +1261,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               </div>
               <div>
                 <div className="font-bold text-slate-800">Người kiểm tra</div>
-                <div className="italic text-slate-500 text-[10px]">(Ký, họ tên)</div>
+                <div className="italic text-slate-500 text-[11px]">(Ký, họ tên)</div>
                 {fr.checkerSignature && (
                   <img src={fr.checkerSignature} alt="Chữ ký người kiểm tra" className="h-12 mx-auto object-contain my-1" />
                 )}
@@ -1250,7 +1271,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               </div>
               <div>
                 <div className="font-bold text-slate-800">Giám đốc / Người duyệt</div>
-                <div className="italic text-slate-500 text-[10px]">(Ký, họ tên)</div>
+                <div className="italic text-slate-500 text-[11px]">(Ký, họ tên)</div>
                 {fr.reviewerSignature && (
                   <img src={fr.reviewerSignature} alt="Chữ ký người duyệt" className="h-12 mx-auto object-contain my-1" />
                 )}
@@ -1260,7 +1281,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               </div>
               <div>
                 <div className="font-bold text-slate-800">Kế toán</div>
-                <div className="italic text-slate-500 text-[10px]">(Ký, họ tên)</div>
+                <div className="italic text-slate-500 text-[11px]">(Ký, họ tên)</div>
                 {fr.accountantSignature && (
                   <img src={fr.accountantSignature} alt="Chữ ký kế toán" className="h-12 mx-auto object-contain my-1" />
                 )}
@@ -1270,7 +1291,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               </div>
               <div>
                 <div className="font-bold text-slate-800">Người nhận tiền</div>
-                <div className="italic text-slate-500 text-[10px]">(Ký, họ tên)</div>
+                <div className="italic text-slate-500 text-[11px]">(Ký, họ tên)</div>
                 {fr.receiverSignature && (
                   <img src={fr.receiverSignature} alt="Chữ ký người nhận tiền" className="h-12 mx-auto object-contain my-1" />
                 )}
@@ -1291,7 +1312,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setFundAccDropdownOpen((v) => !v)}
-                      className="w-full flex items-center justify-between rounded-none border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 hover:border-slate-400 focus:outline-none focus:border-[#002060] cursor-pointer"
+                      className="w-full h-9 flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-800 hover:border-slate-300 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 cursor-pointer"
                     >
                       <span className={fundAccountantId ? 'font-semibold text-slate-800' : 'text-slate-500'}>
                         {(() => {
@@ -1299,12 +1320,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                           return sel ? `${sel.name || sel.username}${sel.title ? ` (${sel.title})` : ''}` : '-- Chọn kế toán --';
                         })()}
                       </span>
-                      <span className="material-symbols-outlined text-[16px] text-slate-500">
-                        {fundAccDropdownOpen ? 'expand_less' : 'expand_more'}
-                      </span>
+                      {fundAccDropdownOpen ? <ChevronUp size={15} strokeWidth={2} className="text-slate-500" /> : <ChevronDown size={15} strokeWidth={2} className="text-slate-500" />}
                     </button>
                     {fundAccDropdownOpen && (
-                      <div className="absolute left-0 right-0 top-full mt-1 max-h-48 overflow-y-auto rounded-none border border-slate-200 bg-white py-1 z-[10050] text-xs">
+                      <div className="absolute left-0 right-0 top-full mt-1 max-h-48 overflow-y-auto rounded-lg border border-slate-200 shadow-md bg-white py-1 z-[10050] text-xs">
                         {accountantOptionsList.length === 0 ? (
                           <div className="px-3 py-2 text-slate-500 italic text-center">Trống</div>
                         ) : (
@@ -1366,7 +1385,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     <label className="block text-slate-700 font-bold mb-1">Đính kèm Ủy nhiệm chi (UNC)</label>
                     <div className="space-y-1.5">
                       <label className="px-2.5 py-1.5 rounded border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer inline-flex items-center gap-1">
-                        <span className="material-symbols-outlined text-[15px]">upload_file</span>
+                        <Upload size={15} strokeWidth={1.85} />
                         <span>{fundUploadingUnc ? 'Đang tải lên...' : 'Chọn ảnh / PDF UNC (nhiều file)'}</span>
                         <input
                           type="file"
@@ -1380,7 +1399,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       {fundTransferDocs.length > 0 && (
                         <div className="flex flex-wrap gap-1.5">
                           {fundTransferDocs.map((doc, idx) => (
-                            <div key={idx} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-700 font-semibold">
+                            <div /* allow-badge-border */ key={idx} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-700 font-semibold">
                               <button
                                 type="button"
                                 onClick={() => setPreviewUncDoc(doc)}
@@ -1419,8 +1438,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 />
               </div>
               {fundFormError && (
-                <div className="px-2.5 py-1.5 rounded border border-rose-200 bg-rose-50 text-rose-700 text-[11px] font-semibold flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[14px]">error</span>
+                <div /* allow-badge-border */ className="px-2.5 py-1.5 rounded border border-rose-200 bg-rose-50 text-rose-700 text-[11px] font-semibold flex items-center gap-1.5">
+                  <AlertCircle size={14} strokeWidth={2} className="shrink-0" />
                   <span>{fundFormError}</span>
                 </div>
               )}
@@ -1534,10 +1553,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     }`}
                     title="Chọn hành động khác"
                   >
-                    <span className="material-symbols-outlined text-[15px]">expand_more</span>
+                    <ChevronDown size={15} strokeWidth={2} />
                   </button>
                   {fundActionMenuOpen && (
-                    <div className="absolute right-0 bottom-full mb-1 w-44 rounded-none border border-slate-200 bg-white py-1 z-50 text-xs">
+                    <div className="absolute right-0 bottom-full mb-1 w-44 rounded-lg border border-slate-200 shadow-md bg-white py-1 z-50 text-xs">
                       <button
                         type="button"
                         onClick={() => { setFundActionType('APPROVE'); setFundActionMenuOpen(false); }}
@@ -1577,10 +1596,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold cursor-pointer"
                 >
                   <span>Thao tác</span>
-                  <span className="material-symbols-outlined text-[15px]">expand_more</span>
+                  <ChevronDown size={15} strokeWidth={2} />
                 </button>
                 {fundExportMenuOpen && (
-                  <div className="absolute right-0 bottom-full mb-1 w-48 bg-white border border-slate-200 rounded-none py-1 z-50">
+                  <div className="absolute right-0 bottom-full mb-1 w-48 bg-white border border-slate-200 rounded-lg shadow-md py-1 z-50">
                     {fr.status === 'PENDING_CHECK' && user?.id && fr.checkerId === user.id && (
                       <>
                         <button
@@ -1589,7 +1608,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                           onClick={() => { setFundExportMenuOpen(false); setFundSigAction('CHECK'); }}
                           className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50 cursor-pointer disabled:opacity-50"
                         >
-                          <span className="material-symbols-outlined text-[16px]">check_circle</span>
+                          <CheckCircle2 size={15} strokeWidth={1.85} />
                           <span>Xác nhận kiểm tra</span>
                         </button>
                         <button
@@ -1602,7 +1621,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                           }}
                           className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
                         >
-                          <span className="material-symbols-outlined text-[16px]">cancel</span>
+                          <XCircle size={15} strokeWidth={1.85} />
                           <span>Từ chối</span>
                         </button>
                         <div className="my-1 border-t border-slate-100" />
@@ -1619,7 +1638,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                           }}
                           className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 cursor-pointer disabled:opacity-50"
                         >
-                          <span className="material-symbols-outlined text-[16px]">verified</span>
+                          <ShieldCheck size={15} strokeWidth={1.85} />
                           <span>Duyệt cấp quỹ</span>
                         </button>
                         <button
@@ -1632,7 +1651,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                           }}
                           className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
                         >
-                          <span className="material-symbols-outlined text-[16px]">cancel</span>
+                          <XCircle size={15} strokeWidth={1.85} />
                           <span>Từ chối</span>
                         </button>
                         <div className="my-1 border-t border-slate-100" />
@@ -1646,7 +1665,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                           onClick={() => { setFundExportMenuOpen(false); setFundSigAction('TRANSFER'); }}
                           className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-[#002060] hover:bg-blue-50 cursor-pointer disabled:opacity-50"
                         >
-                          <span className="material-symbols-outlined text-[16px]">payments</span>
+                          <Wallet size={15} strokeWidth={1.85} />
                           <span>Xác nhận cấp tiền</span>
                         </button>
                         <button
@@ -1659,7 +1678,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                           }}
                           className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
                         >
-                          <span className="material-symbols-outlined text-[16px]">cancel</span>
+                          <XCircle size={15} strokeWidth={1.85} />
                           <span>Từ chối</span>
                         </button>
                         <div className="my-1 border-t border-slate-100" />
@@ -1673,7 +1692,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                           onClick={() => { setFundExportMenuOpen(false); setFundSigAction('RECEIVE'); }}
                           className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 cursor-pointer disabled:opacity-50"
                         >
-                          <span className="material-symbols-outlined text-[16px]">task_alt</span>
+                          <CheckCircle2 size={15} strokeWidth={1.85} />
                           <span>Xác nhận đã nhận tiền</span>
                         </button>
                         <div className="my-1 border-t border-slate-100" />
@@ -1707,7 +1726,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       }}
                       className="w-full flex items-center gap-2 px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-[16px] text-rose-600">picture_as_pdf</span>
+                      <FileText size={15} strokeWidth={1.85} className="text-rose-600" />
                       <span>Xuất PDF</span>
                     </button>
                     <button
@@ -1738,7 +1757,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       }}
                       className="w-full flex items-center gap-2 px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-[16px] text-emerald-600">table_view</span>
+                      <FileSpreadsheet size={15} strokeWidth={1.85} className="text-emerald-600" />
                       <span>Xuất Excel</span>
                     </button>
                   </div>
@@ -1802,7 +1821,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   <CustomSelect
                     value={fundAccountantId || detailFundItem?.raw?.accountantId || ''}
                     onChange={(e) => setFundAccountantId(e.target.value)}
-                    className="w-full px-2.5 py-2 border border-slate-300 rounded-none text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
+                    className="w-full h-9 px-3 border border-slate-200 rounded-lg text-[13px] font-medium text-slate-900 bg-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
                   >
                     <option value="">-- Chọn kế toán --</option>
                     {(initialEngineers.length > 0 ? initialEngineers : (useRealtimeStore.getState().engineers || []))
@@ -1903,10 +1922,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         )}
         {(processingId || fundUploadingUnc) &&
           createPortal(
-            <div className="fixed inset-0 z-[99999] bg-slate-900/60 flex items-center justify-center p-4">
-              <div className="bg-white rounded-none shadow-2xl border border-slate-100 p-6 max-w-xs w-full text-center space-y-3">
+            <div className="fixed inset-0 z-[99999] bg-slate-900/45 flex items-center justify-center p-4">
+              <div className="bg-white rounded-xl shadow-lg border border-slate-200 p-6 max-w-xs w-full text-center space-y-3">
                 <div className="w-11 h-11 mx-auto rounded-full bg-blue-50 flex items-center justify-center">
-                  <div className="w-6 h-6 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+                  <div /* allow-badge-border */ className="w-6 h-6 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
                 </div>
                 <div className="text-sm font-bold text-slate-800">
                   {fundUploadingUnc ? 'Đang tải lên tệp đính kèm' : 'Đang xử lý xác nhận'}
@@ -2028,7 +2047,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               className="h-8 px-2 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center cursor-pointer shrink-0"
               title="Làm mới"
             >
-              <span className={`material-symbols-outlined text-[15px] ${loading ? 'animate-spin' : ''}`}>refresh</span>
+              <RefreshCw size={15} strokeWidth={1.85} className={loading ? 'animate-spin' : ''} />
             </button>
           </div>
         </div>
@@ -2178,7 +2197,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     } ${(item.category === 'FUND' || item.category === 'PAYMENT' || item.category === 'PURCHASE' || item.category === 'ADJUSTMENT' || item.category === 'LEAVE' || item.category === 'ASSET') ? 'cursor-pointer' : ''}`}
                   >
                     <td className="px-2.5 py-2 text-center text-slate-500 whitespace-nowrap">{idx + 1}</td>
-                    <td className="px-2.5 py-2 font-mono font-bold text-[#002060] whitespace-nowrap">{item.code}</td>
+                    <td className="px-2.5 py-2 font-sans tabular-nums font-bold text-[#002060] whitespace-nowrap">{item.code}</td>
                     <td className="px-2.5 py-2 font-semibold text-slate-700 whitespace-nowrap">
                       <span>{item.categoryLabel}</span>
                       {item.sourceBadge && (
@@ -2194,7 +2213,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       {(item.neededDate || item.createdAt) ? new Date(item.neededDate || item.createdAt).toLocaleDateString('vi-VN') : '-'}
                     </td>
                     <td className="px-2.5 py-2 text-center whitespace-nowrap">
-                      <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded border text-[10px] font-bold ${getApprovalStatusBadgeClass(item.statusLabel, item.isPending)}`}>
+                      <span className={`inline-block whitespace-nowrap text-[11px] font-bold ${getApprovalStatusBadgeClass(item.statusLabel, item.isPending)}`}>
                         {item.statusLabel}
                       </span>
                     </td>
@@ -2213,7 +2232,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                             return (
                               <div className="flex flex-col items-center justify-center leading-tight">
                                 <span className="text-[11px] font-bold text-slate-800">{actor}</span>
-                                <span className="text-[10px] font-mono text-slate-500 tabular-nums">{timeStr}</span>
+                                <span className="text-[11px] font-sans text-slate-500 tabular-nums">{timeStr}</span>
                               </div>
                             );
                           })()}
@@ -2253,7 +2272,11 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                                   }}
                                   className="w-full px-3 py-1.5 text-[11px] font-semibold text-[#002060] hover:bg-blue-50 flex items-center gap-2 cursor-pointer"
                                 >
-                                  <span className="material-symbols-outlined text-[15px]">{(item.category === 'ADJUSTMENT' || item.category === 'LEAVE' || item.category === 'ASSET') ? 'open_in_new' : 'check'}</span>
+                                  {(item.category === 'ADJUSTMENT' || item.category === 'LEAVE' || item.category === 'ASSET') ? (
+                                    <ExternalLink size={15} strokeWidth={1.85} />
+                                  ) : (
+                                    <Check size={15} strokeWidth={2} />
+                                  )}
                                   <span>
                                     {item.category === 'PURCHASE'
                                       ? 'Kiểm tra chi tiết'
@@ -2283,7 +2306,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                                   }}
                                   className="w-full px-3 py-1.5 text-[11px] font-semibold text-amber-700 hover:bg-amber-50 flex items-center gap-2 cursor-pointer"
                                 >
-                                  <span className="material-symbols-outlined text-[15px]">help_outline</span>
+                                  <HelpCircle size={15} strokeWidth={1.85} />
                                   <span>Thắc mắc</span>
                                 </button>
                                 <button
@@ -2295,7 +2318,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                                   }}
                                   className="w-full px-3 py-1.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
                                 >
-                                  <span className="material-symbols-outlined text-[15px]">close</span>
+                                  <X size={15} strokeWidth={2} />
                                   <span>Từ chối</span>
                                 </button>
                                   </>
@@ -2320,7 +2343,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             <div className="p-8 text-center text-slate-500 text-xs">Đang tải danh sách cần duyệt...</div>
           ) : displayedItems.length === 0 ? (
             <div className="py-12 px-4 text-center text-slate-500 text-xs bg-white border-b border-slate-200">
-              <span className="material-symbols-outlined text-4xl text-slate-300 block mb-1">verified_user</span>
+              <ShieldCheck size={32} strokeWidth={1.5} className="text-slate-300 mx-auto mb-1.5" />
               <span>{activeTab === 'pending' ? 'Không có yêu cầu nào đang chờ bạn duyệt.' : 'Chưa có lịch sử xử lý.'}</span>
             </div>
           ) : (
@@ -2331,7 +2354,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 {/* Dòng 1: [Mã phiếu] [Loại] · Số tiền đậm bên phải */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                    <span className="font-mono text-xs font-bold text-[#002060] shrink-0">{item.code}</span>
+                    <span className="font-sans tabular-nums text-xs font-bold text-[#002060] shrink-0">{item.code}</span>
                     <span className="text-[11px] font-semibold text-slate-600 shrink-0">
                       · {item.categoryLabel}
                     </span>
@@ -2342,11 +2365,11 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     )}
                   </div>
                   {rawAmt > 0 ? (
-                    <span className="font-mono text-xs font-extrabold text-slate-900 tabular-nums shrink-0">
+                    <span className="font-sans text-xs font-extrabold text-slate-900 tabular-nums shrink-0">
                       {rawAmt.toLocaleString('vi-VN')} đ
                     </span>
                   ) : (
-                    <span className={`px-1.5 py-0.5 rounded-sm text-[10px] font-bold border shrink-0 ${getApprovalStatusBadgeClass(item.statusLabel, item.isPending)}`}>
+                    <span className={`text-[11px] font-bold shrink-0 ${getApprovalStatusBadgeClass(item.statusLabel, item.isPending)}`}>
                       {item.statusLabel}
                     </span>
                   )}
@@ -2358,7 +2381,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     {item.title}
                   </h4>
                   {rawAmt > 0 && (
-                    <span className={`px-1.5 py-0.5 rounded-sm text-[10px] font-bold border shrink-0 mt-0.5 ${getApprovalStatusBadgeClass(item.statusLabel, item.isPending)}`}>
+                    <span className={`text-[11px] font-bold shrink-0 mt-0.5 ${getApprovalStatusBadgeClass(item.statusLabel, item.isPending)}`}>
                       {item.statusLabel}
                     </span>
                   )}
@@ -2368,7 +2391,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 <div className="mt-1.5 text-[11px] text-slate-600 truncate">
                   <span>{item.project}</span>
                   <span> · {item.requester}</span>
-                  {item.neededDate && <span className="font-mono text-[10.5px] text-slate-500"> · {item.neededDate}</span>}
+                  {item.neededDate && <span className="font-sans tabular-nums text-[11px] text-slate-500"> · {item.neededDate}</span>}
                 </div>
 
                 {/* Cụm nút hành động 2x2 cân đối (không rớt nút lẻ) */}
@@ -2394,9 +2417,11 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       }}
                       className="h-9 w-full px-3 rounded-md border border-slate-200 bg-white text-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
                     >
-                      <span className="material-symbols-outlined text-sm">
-                        {(item.category === 'ADJUSTMENT' || item.category === 'LEAVE' || item.category === 'ASSET') ? 'open_in_new' : 'visibility'}
-                      </span>
+                      {(item.category === 'ADJUSTMENT' || item.category === 'LEAVE' || item.category === 'ASSET') ? (
+                        <ExternalLink size={14} strokeWidth={1.85} />
+                      ) : (
+                        <Eye size={14} strokeWidth={1.85} />
+                      )}
                       <span>
                         {(item.category === 'ADJUSTMENT' || item.category === 'LEAVE' || item.category === 'ASSET') ? 'Đi tới mục' : 'Chi tiết'}
                       </span>
@@ -2445,7 +2470,15 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                           onClick={() => setDetailPurchaseReq(pr)}
                           className={`h-9 w-full px-3 rounded-md text-white text-xs font-bold inline-flex items-center justify-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs ${primaryCls}`}
                         >
-                          <span className="material-symbols-outlined text-sm">{primaryIcon}</span>
+                          {primaryIcon === 'shopping_cart' ? (
+                            <ShoppingCart size={14} strokeWidth={1.85} />
+                          ) : primaryIcon === 'inventory' ? (
+                            <Package size={14} strokeWidth={1.85} />
+                          ) : primaryIcon === 'payments' ? (
+                            <Wallet size={14} strokeWidth={1.85} />
+                          ) : (
+                            <CheckSquare size={14} strokeWidth={1.85} />
+                          )}
                           <span>{primaryLabel}</span>
                         </button>
                       </div>
@@ -2476,7 +2509,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                           onClick={() => handleAction(item, true)}
                           className="h-9 w-full px-3 rounded-md bg-[#002060] text-white text-xs font-bold inline-flex items-center justify-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs disabled:opacity-50"
                         >
-                          <span className="material-symbols-outlined text-sm">check</span>
+                          <Check size={14} strokeWidth={2} />
                           <span>{actionLabel}</span>
                         </button>
                       </div>
@@ -2487,9 +2520,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                             setQuestionModalItem(item);
                             setQuestionNote('');
                           }}
+                          // allow-badge-border
                           className="h-9 w-full px-2.5 rounded-md border border-amber-200 bg-amber-50 text-amber-800 text-xs font-semibold inline-flex items-center justify-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
                         >
-                          <span className="material-symbols-outlined text-sm">help_outline</span>
+                          <HelpCircle size={14} strokeWidth={1.85} />
                           <span>Thắc mắc</span>
                         </button>
                         <button
@@ -2498,9 +2532,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                             setRejectModalItem(item);
                             setRejectReason('');
                           }}
+                          // allow-badge-border
                           className="h-9 w-full px-2.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold inline-flex items-center justify-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
                         >
-                          <span className="material-symbols-outlined text-sm">close</span>
+                          <X size={14} strokeWidth={2} />
                           <span>Từ chối</span>
                         </button>
                       </div>
@@ -2638,7 +2673,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setFundAccDropdownOpen((v) => !v)}
-                    className="w-full flex items-center justify-between rounded-none border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 hover:border-slate-400 focus:outline-none focus:border-[#002060] cursor-pointer"
+                    className="w-full h-9 flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-800 hover:border-slate-300 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 cursor-pointer"
                   >
                     <span className={fundAccountantId ? 'font-semibold text-slate-800' : 'text-slate-500'}>
                       {(() => {
@@ -2646,12 +2681,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         return sel ? `${sel.name || sel.username}${sel.title ? ` (${sel.title})` : ''}` : '-- Chọn kế toán --';
                       })()}
                     </span>
-                    <span className="material-symbols-outlined text-[16px] text-slate-500">
-                      {fundAccDropdownOpen ? 'expand_less' : 'expand_more'}
-                    </span>
+                    {fundAccDropdownOpen ? <ChevronUp size={15} strokeWidth={2} className="text-slate-500" /> : <ChevronDown size={15} strokeWidth={2} className="text-slate-500" />}
                   </button>
                   {fundAccDropdownOpen && (
-                    <div className="absolute left-0 right-0 top-full mt-1 max-h-48 overflow-y-auto rounded-none border border-slate-200 bg-white py-1 z-[10050] text-xs">
+                    <div className="absolute left-0 right-0 top-full mt-1 max-h-48 overflow-y-auto rounded-lg border border-slate-200 shadow-md bg-white py-1 z-[10050] text-xs">
                       {accountantOptionsList.length === 0 ? (
                         <div className="px-3 py-2 text-slate-500 italic text-center">Trống</div>
                       ) : (
@@ -2713,7 +2746,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   <label className="block text-slate-700 font-bold mb-1">Đính kèm Ủy nhiệm chi (UNC)</label>
                   <div className="space-y-1.5">
                     <label className="px-2.5 py-1.5 rounded border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer inline-flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[15px]">upload_file</span>
+                      <Upload size={15} strokeWidth={1.85} />
                       <span>{fundUploadingUnc ? 'Đang tải lên...' : 'Chọn ảnh / PDF UNC (nhiều file)'}</span>
                       <input
                         type="file"
@@ -2727,7 +2760,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     {fundTransferDocs.length > 0 && (
                       <div className="flex flex-wrap gap-1.5">
                         {fundTransferDocs.map((doc, idx) => (
-                          <div key={idx} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-700 font-semibold">
+                          <div /* allow-badge-border */ key={idx} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-700 font-semibold">
                             <button
                               type="button"
                               onClick={() => setPreviewUncDoc(doc)}
@@ -2817,7 +2850,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   <CustomSelect
                     value={fundAccountantId || detailFundItem?.raw?.accountantId || ''}
                     onChange={(e) => setFundAccountantId(e.target.value)}
-                    className="w-full px-2.5 py-2 border border-slate-300 rounded-none text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
+                    className="w-full h-9 px-3 border border-slate-200 rounded-lg text-[13px] font-medium text-slate-900 bg-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
                   >
                     <option value="">-- Chọn kế toán --</option>
                     {(initialEngineers.length > 0 ? initialEngineers : (useRealtimeStore.getState().engineers || []))
@@ -3054,7 +3087,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setFundAccDropdownOpen((v) => !v)}
-                    className="w-full flex items-center justify-between rounded-none border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 hover:border-slate-400 focus:outline-none focus:border-[#002060] cursor-pointer"
+                    className="w-full h-9 flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-800 hover:border-slate-300 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 cursor-pointer"
                   >
                     <span className={fundAccountantId ? 'font-semibold text-slate-800' : 'text-slate-500'}>
                       {(() => {
@@ -3062,12 +3095,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         return sel ? `${sel.name || sel.username}${sel.title ? ` (${sel.title})` : ''}` : '-- Chọn kế toán --';
                       })()}
                     </span>
-                    <span className="material-symbols-outlined text-[16px] text-slate-500">
-                      {fundAccDropdownOpen ? 'expand_less' : 'expand_more'}
-                    </span>
+                    {fundAccDropdownOpen ? <ChevronUp size={15} strokeWidth={2} className="text-slate-500" /> : <ChevronDown size={15} strokeWidth={2} className="text-slate-500" />}
                   </button>
                   {fundAccDropdownOpen && (
-                    <div className="absolute left-0 right-0 top-full mt-1 max-h-48 overflow-y-auto rounded-none border border-slate-200 bg-white py-1 z-[10050] text-xs">
+                    <div className="absolute left-0 right-0 top-full mt-1 max-h-48 overflow-y-auto rounded-lg border border-slate-200 shadow-md bg-white py-1 z-[10050] text-xs">
                       {accountantOptionsList.length === 0 ? (
                         <div className="px-3 py-2 text-slate-500 italic text-center">Trống</div>
                       ) : (
@@ -3129,7 +3160,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   <label className="block text-slate-700 font-bold mb-1">Đính kèm Ủy nhiệm chi (UNC)</label>
                   <div className="space-y-1.5">
                     <label className="px-2.5 py-1.5 rounded border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer inline-flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[15px]">upload_file</span>
+                      <Upload size={15} strokeWidth={1.85} />
                       <span>{fundUploadingUnc ? 'Đang tải lên...' : 'Chọn ảnh / PDF UNC (nhiều file)'}</span>
                       <input
                         type="file"
@@ -3143,7 +3174,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     {fundTransferDocs.length > 0 && (
                       <div className="flex flex-wrap gap-1.5">
                         {fundTransferDocs.map((doc, idx) => (
-                          <div key={idx} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-700 font-semibold">
+                          <div /* allow-badge-border */ key={idx} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-700 font-semibold">
                             <button
                               type="button"
                               onClick={() => setPreviewUncDoc(doc)}
@@ -3233,7 +3264,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   <CustomSelect
                     value={fundAccountantId || detailFundItem?.raw?.accountantId || ''}
                     onChange={(e) => setFundAccountantId(e.target.value)}
-                    className="w-full px-2.5 py-2 border border-slate-300 rounded-none text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
+                    className="w-full h-9 px-3 border border-slate-200 rounded-lg text-[13px] font-medium text-slate-900 bg-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
                   >
                     <option value="">-- Chọn kế toán --</option>
                     {(initialEngineers.length > 0 ? initialEngineers : (useRealtimeStore.getState().engineers || []))
@@ -3338,32 +3369,32 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       )}
       {detailPaymentItem && (
         <div
-          className="fixed inset-0 z-[100020] bg-slate-900/50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[100020] bg-slate-900/45 flex items-center justify-center p-4"
           onClick={() => setDetailPaymentItem(null)}
         >
           <div
-            className="bg-white rounded-none border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden"
+            className="bg-white rounded-xl border border-slate-200 shadow-lg w-full max-w-md overflow-hidden font-sans"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-slate-50/80 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between gap-2">
+            <div className="bg-white border-b border-slate-200 px-5 py-3.5 flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   PHÊ DUYỆT THANH TOÁN
                 </div>
-                <div className="text-sm font-bold text-[#002060] truncate">
+                <div className="text-sm font-bold text-primary truncate">
                   {detailPaymentItem.code}
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setDetailPaymentItem(null)}
-                className="p-1.5 rounded-none text-slate-500 hover:text-slate-700 hover:bg-slate-200/60 cursor-pointer"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer transition-colors"
               >
-                <span className="material-symbols-outlined text-[18px]">close</span>
+                <X size={18} strokeWidth={2} />
               </button>
             </div>
-            <div className="p-4 space-y-2.5 text-xs text-slate-700">
-              <div className="p-2.5 rounded-none bg-slate-50 border border-slate-200 font-semibold text-slate-900">
+            <div className="p-4 sm:p-5 space-y-2.5 text-xs text-slate-700">
+              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 font-semibold text-slate-900">
                 {detailPaymentItem.title}
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -3382,7 +3413,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 {detailPaymentItem.raw?.purchaseRequestCode && (
                   <div>
                     <span className="text-slate-500 block text-[11px]">Phiếu mua hàng</span>
-                    <strong className="font-mono text-[#002060]">
+                    <strong className="font-sans tabular-nums text-[#002060]">
                       {detailPaymentItem.raw.purchaseRequestCode}
                     </strong>
                   </div>
@@ -3415,9 +3446,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                           href={doc.url}
                           target="_blank"
                           rel="noreferrer"
+                          // allow-badge-border
                           className="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-50 border border-blue-200 text-[#002060] hover:bg-blue-100 text-[11px] font-semibold"
                         >
-                          <span className="material-symbols-outlined text-[13px]">open_in_new</span>
+                          <ExternalLink size={13} strokeWidth={1.85} />
                           <span className="truncate max-w-[220px]">{doc.label}</span>
                         </a>
                       ))}
@@ -3426,11 +3458,11 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 );
               })()}
             </div>
-            <div className="bg-slate-50/80 border-t border-slate-200 px-4 py-2.5 flex items-center justify-end gap-2">
+            <div className="bg-slate-50/70 border-t border-slate-200 px-5 py-3 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setDetailPaymentItem(null)}
-                className="px-3.5 py-2 rounded-none border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+                className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
               >
                 Đóng
               </button>
@@ -3440,8 +3472,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   String(detailPaymentItem.statusLabel || '').toLowerCase().includes('đã chi')) &&
                 (isHighest || hasPermission(user, 'PROCESS_FUND_TRANSFER')) &&
                 detailPaymentItem.raw?.id && (
-                  <label className="px-3.5 py-2 rounded-none border border-[#002060] bg-white hover:bg-blue-50 text-[#002060] text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
-                    <span className="material-symbols-outlined text-[14px]">upload_file</span>
+                  <label className="h-9 px-3.5 rounded-lg border border-primary bg-white hover:bg-slate-50 text-primary text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                    <Upload size={14} strokeWidth={1.85} />
                     <span>{isUploadingPaymentSuppUnc ? 'Đang tải...' : 'Bổ sung UNC'}</span>
                     <input
                       type="file"
@@ -3510,7 +3542,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       await handleAction(target, false);
                       setDetailPaymentItem(null);
                     }}
-                    className="px-3.5 py-2 rounded-none border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold disabled:opacity-50 cursor-pointer"
+                    // allow-badge-border
+                    className="h-9 px-3.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap disabled:opacity-50 cursor-pointer"
                   >
                     Từ chối
                   </button>
@@ -3522,7 +3555,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       await handleAction(target, true);
                       setDetailPaymentItem(null);
                     }}
-                    className="px-4 py-2 rounded-none bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs disabled:opacity-50 cursor-pointer"
+                    className="h-9 px-3.5 rounded-lg bg-primary hover:opacity-95 text-white text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap disabled:opacity-50 cursor-pointer"
                   >
                     {processingId === detailPaymentItem.id ? 'Đang xử lý...' : 'Xác nhận đã chi'}
                   </button>
@@ -3591,7 +3624,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setFundAccDropdownOpen((v) => !v)}
-                    className="w-full flex items-center justify-between rounded-none border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 hover:border-slate-400 focus:outline-none focus:border-[#002060] cursor-pointer"
+                    className="w-full h-9 flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-800 hover:border-slate-300 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 cursor-pointer"
                   >
                     <span className={fundAccountantId ? 'font-semibold text-slate-800' : 'text-slate-500'}>
                       {(() => {
@@ -3599,12 +3632,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         return sel ? `${sel.name || sel.username}${sel.title ? ` (${sel.title})` : ''}` : '-- Chọn kế toán --';
                       })()}
                     </span>
-                    <span className="material-symbols-outlined text-[16px] text-slate-500">
-                      {fundAccDropdownOpen ? 'expand_less' : 'expand_more'}
-                    </span>
+                    {fundAccDropdownOpen ? <ChevronUp size={15} strokeWidth={2} className="text-slate-500" /> : <ChevronDown size={15} strokeWidth={2} className="text-slate-500" />}
                   </button>
                   {fundAccDropdownOpen && (
-                    <div className="absolute left-0 right-0 top-full mt-1 max-h-48 overflow-y-auto rounded-none border border-slate-200 bg-white py-1 z-[10050] text-xs">
+                    <div className="absolute left-0 right-0 top-full mt-1 max-h-48 overflow-y-auto rounded-lg border border-slate-200 shadow-md bg-white py-1 z-[10050] text-xs">
                       {accountantOptionsList.length === 0 ? (
                         <div className="px-3 py-2 text-slate-500 italic text-center">Trống</div>
                       ) : (
@@ -3666,7 +3697,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   <label className="block text-slate-700 font-bold mb-1">Đính kèm Ủy nhiệm chi (UNC)</label>
                   <div className="space-y-1.5">
                     <label className="px-2.5 py-1.5 rounded border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer inline-flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[15px]">upload_file</span>
+                      <Upload size={15} strokeWidth={1.85} />
                       <span>{fundUploadingUnc ? 'Đang tải lên...' : 'Chọn ảnh / PDF UNC (nhiều file)'}</span>
                       <input
                         type="file"
@@ -3680,7 +3711,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     {fundTransferDocs.length > 0 && (
                       <div className="flex flex-wrap gap-1.5">
                         {fundTransferDocs.map((doc, idx) => (
-                          <div key={idx} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-700 font-semibold">
+                          <div /* allow-badge-border */ key={idx} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-700 font-semibold">
                             <button
                               type="button"
                               onClick={() => setPreviewUncDoc(doc)}
@@ -3770,7 +3801,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   <CustomSelect
                     value={fundAccountantId || detailFundItem?.raw?.accountantId || ''}
                     onChange={(e) => setFundAccountantId(e.target.value)}
-                    className="w-full px-2.5 py-2 border border-slate-300 rounded-none text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
+                    className="w-full h-9 px-3 border border-slate-200 rounded-lg text-[13px] font-medium text-slate-900 bg-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
                   >
                     <option value="">-- Chọn kế toán --</option>
                     {(initialEngineers.length > 0 ? initialEngineers : (useRealtimeStore.getState().engineers || []))
@@ -3912,7 +3943,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   <CustomSelect
                     value={fundAccountantId || detailFundItem?.raw?.accountantId || ''}
                     onChange={(e) => setFundAccountantId(e.target.value)}
-                    className="w-full px-2.5 py-2 border border-slate-300 rounded-none text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
+                    className="w-full h-9 px-3 border border-slate-200 rounded-lg text-[13px] font-medium text-slate-900 bg-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
                   >
                     <option value="">-- Chọn kế toán --</option>
                     {(initialEngineers.length > 0 ? initialEngineers : (useRealtimeStore.getState().engineers || []))
@@ -4015,10 +4046,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       )}
       {(processingId || fundUploadingUnc) &&
         createPortal(
-          <div className="fixed inset-0 z-[99999] bg-slate-900/60 flex items-center justify-center p-4">
-            <div className="bg-white rounded-none shadow-2xl border border-slate-100 p-6 max-w-xs w-full text-center space-y-3">
+          <div className="fixed inset-0 z-[99999] bg-slate-900/45 flex items-center justify-center p-4">
+            <div className="bg-white rounded-xl shadow-lg border border-slate-200 p-6 max-w-xs w-full text-center space-y-3">
               <div className="w-11 h-11 mx-auto rounded-full bg-blue-50 flex items-center justify-center">
-                <div className="w-6 h-6 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+                <div /* allow-badge-border */ className="w-6 h-6 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
               </div>
               <div className="text-sm font-bold text-slate-800">
                 {fundUploadingUnc ? 'Đang tải lên tệp đính kèm' : 'Đang xử lý xác nhận'}
@@ -4214,9 +4245,9 @@ export const ApprovalCenterButton: React.FC = () => {
         }`}
         title="Trung tâm Phê duyệt (Chạm & vuốt để kéo vị trí, nhấp đúp để đặt lại vị trí)"
       >
-        <span className="material-symbols-outlined text-[26px] sm:text-[28px] pointer-events-none">fact_check</span>
+        <CheckSquare size={26} strokeWidth={1.85} className="pointer-events-none" />
         {pendingCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] sm:min-w-[20px] sm:h-[20px] px-1 rounded-full bg-red-500 text-white text-[9px] sm:text-[10px] font-bold leading-none flex items-center justify-center border-2 border-white pointer-events-none z-20">
+          <span /* allow-badge-border */ className="absolute -top-1 -right-1 min-w-[18px] h-[18px] sm:min-w-[20px] sm:h-[20px] px-1 rounded-full bg-red-500 text-white text-[11px] sm:text-[11px] font-bold leading-none flex items-center justify-center border-2 border-white pointer-events-none z-20">
             {pendingCount > 9 ? '9+' : pendingCount}
           </span>
         )}

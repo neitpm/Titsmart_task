@@ -219,7 +219,7 @@ export const ProjectDetailPage: React.FC = () => {
             )}
             {activeTab?.path.endsWith('/overview') && (
               <div className="ml-auto flex items-center gap-2 min-w-0">
-                <span className={`shrink-0 px-1.5 py-0.5 text-[10px] font-bold rounded-sm uppercase border ${project.status === 'active' ? 'border-[#059669] text-[#059669]' : 'border-slate-300 text-slate-600'}`}>
+                <span className={`shrink-0 px-1.5 py-0.5 text-[11px] font-bold rounded-sm uppercase border ${project.status === 'active' ? 'border-[#059669] text-[#059669]' : 'border-slate-300 text-slate-600'}`}>
                   {project.status === 'active' ? 'Đang triển khai' : 'Hoàn thành'}
                 </span>
                 <span className="text-slate-500 text-[11px] truncate">
@@ -235,7 +235,7 @@ export const ProjectDetailPage: React.FC = () => {
 
       {/* Horizontal 8-tab bar on Desktop when ops_erp is active (since left Sidebar is hidden) */}
       {isOpsErp && (
-        <div className="hidden md:flex items-center gap-1 px-4 bg-white border-b border-[#D4D4D8] overflow-x-auto no-scrollbar shrink-0">
+        <div className="hidden md:flex ui-tab-bar px-4 border-[#D4D4D8] shrink-0">
           {tabs.map((tab) => {
             const isTabActive = location.pathname.startsWith(tab.path);
             return (
@@ -243,10 +243,10 @@ export const ProjectDetailPage: React.FC = () => {
                 key={tab.path}
                 href={tab.path}
                 onClick={(e) => handleTabClick(e, tab.path)}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                className={`ui-tab-btn ${
                   isTabActive
                     ? 'border-[#932616] text-[#932616] font-bold'
-                    : 'border-transparent text-[#52525B] hover:text-[#18181B] font-semibold'
+                    : 'border-transparent text-[#52525B] hover:text-[#18181B]'
                 }`}
               >
                 <span className="material-symbols-outlined text-[15px]">{tab.icon}</span>

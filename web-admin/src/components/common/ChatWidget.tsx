@@ -642,13 +642,13 @@ export const ChatWidget: React.FC = () => {
             <React.Fragment key={msg.id}>
               {showDateDivider && (
                 <div className="flex justify-center my-2">
-                  <span className="px-2.5 py-0.5 text-[10px] font-bold text-slate-500 bg-slate-200/80 rounded-full shadow-2xs">
+                  <span className="px-2.5 py-0.5 text-[11px] font-bold text-slate-500 bg-slate-200/80 rounded-full shadow-2xs">
                     {getMessageDateLabel(msg.createdAt)}
                   </span>
                 </div>
               )}
               <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
-                <div className="flex items-center gap-1.5 text-[10px] text-slate-500 mb-0.5">
+                <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mb-0.5">
                   {!isMe && <span className="font-semibold text-slate-600">{msg.senderName}</span>}
                   <span>{formatMessageTime(msg.createdAt)}</span>
                 </div>
@@ -689,7 +689,7 @@ export const ChatWidget: React.FC = () => {
                             <p className="font-semibold text-[12px] truncate leading-tight">
                               {msg.fileName || 'Tệp đính kèm'}
                             </p>
-                            <span className={`text-[10px] ${isMe ? 'text-blue-200' : 'text-slate-500'}`}>Nhấn để tải về / xem</span>
+                            <span className={`text-[11px] ${isMe ? 'text-blue-200' : 'text-slate-500'}`}>Nhấn để tải về / xem</span>
                           </div>
                           <span className="material-symbols-outlined text-[18px] opacity-75 shrink-0">download</span>
                         </a>
@@ -708,7 +708,7 @@ export const ChatWidget: React.FC = () => {
   const renderMessageComposer = (isMobileLayout = false) => (
     <form onSubmit={handleSend} className="p-2 border-t border-slate-100 bg-white flex flex-col gap-1 shrink-0 relative">
       {(sendError || uploadError) && (
-        <div className="flex items-center justify-between gap-2 bg-rose-50 px-2.5 py-1.5 rounded-none text-[11px] text-rose-700 border border-rose-200">
+        <div /* allow-badge-border */ className="flex items-center justify-between gap-2 bg-rose-50 px-2.5 py-1.5 rounded-none text-[11px] text-rose-700 border border-rose-200">
           <span className="truncate font-medium">{sendError || uploadError}</span>
           <button
             type="button"
@@ -723,7 +723,7 @@ export const ChatWidget: React.FC = () => {
         </div>
       )}
       {selectedFile && (
-        <div className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-none text-[11px] text-blue-900 border border-blue-100">
+        <div /* allow-badge-border */ className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-none text-[11px] text-blue-900 border border-blue-100">
           <div className="flex items-center gap-1.5 min-w-0">
             <span className="material-symbols-outlined text-[16px] text-blue-700 shrink-0">
               {selectedFile.type === 'image' ? 'image' : 'attach_file'}
@@ -798,11 +798,11 @@ export const ChatWidget: React.FC = () => {
                 }}
                 className="w-full px-3 py-1.5 text-left text-xs hover:bg-blue-50 flex items-center gap-2 cursor-pointer"
               >
-                <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 font-bold flex items-center justify-center text-[10px] shrink-0">
+                <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 font-bold flex items-center justify-center text-[11px] shrink-0">
                   {(eng.name || '?').charAt(0).toUpperCase()}
                 </span>
                 <span className="font-semibold text-slate-800 truncate">{eng.name}</span>
-                {eng.position && <span className="text-[10px] text-slate-500 truncate ml-auto">{eng.position}</span>}
+                {eng.position && <span className="text-[11px] text-slate-500 truncate ml-auto">{eng.position}</span>}
               </button>
             ))}
           </div>
@@ -854,11 +854,11 @@ export const ChatWidget: React.FC = () => {
       >
         <span className="flex items-center gap-1.5">
           <span>Nhóm Dự Án</span>
-          <span className="text-[10px] text-slate-500 font-normal">({assignedProjects.length})</span>
+          <span className="text-[11px] text-slate-500 font-normal">({assignedProjects.length})</span>
         </span>
         <div className="flex items-center gap-1.5">
           {isProjectsCollapsed && projectsUnreadCount > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[9px] font-bold leading-none shadow-xs">
+            <span className="px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[11px] font-bold leading-none shadow-xs">
               {projectsUnreadCount > 9 ? '9+' : projectsUnreadCount}
             </span>
           )}
@@ -880,7 +880,7 @@ export const ChatWidget: React.FC = () => {
             <span className="text-base shrink-0">🏢</span>
             <span className="flex-1 truncate font-medium">{p.name || p.code}</span>
             {unread > 0 && (
-              <span className="w-5 h-5 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+              <span className="w-5 h-5 rounded-full bg-red-500 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
                 {unread > 9 ? '9+' : unread}
               </span>
             )}
@@ -897,11 +897,11 @@ export const ChatWidget: React.FC = () => {
       >
         <span className="flex items-center gap-1.5">
           <span>Đồng Nghiệp</span>
-          <span className="text-[10px] text-slate-500 font-normal">({otherUsers.length})</span>
+          <span className="text-[11px] text-slate-500 font-normal">({otherUsers.length})</span>
         </span>
         <div className="flex items-center gap-1.5">
           {isColleaguesCollapsed && colleaguesUnreadCount > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[9px] font-bold leading-none shadow-xs">
+            <span className="px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[11px] font-bold leading-none shadow-xs">
               {colleaguesUnreadCount > 9 ? '9+' : colleaguesUnreadCount}
             </span>
           )}
@@ -938,11 +938,11 @@ export const ChatWidget: React.FC = () => {
                       {u.name?.charAt(0)?.toUpperCase()}
                     </div>
                   )}
-                  <span className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white ${isOnline ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                  <span /* allow-badge-border */ className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white ${isOnline ? 'bg-emerald-500' : 'bg-slate-300'}`} />
                 </div>
                 <span className="flex-1 truncate font-medium">{u.name}</span>
                 {unread > 0 && (
-                  <span className="w-5 h-5 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                  <span className="w-5 h-5 rounded-full bg-red-500 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
                     {unread > 9 ? '9+' : unread}
                   </span>
                 )}
@@ -1126,7 +1126,7 @@ export const ChatWidget: React.FC = () => {
           >
             <span className="material-symbols-outlined text-[26px] sm:text-[28px] pointer-events-none">chat</span>
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] sm:min-w-[20px] sm:h-[20px] px-1 rounded-full bg-red-500 text-white text-[9px] sm:text-[10px] font-bold leading-none flex items-center justify-center border-2 border-white pointer-events-none z-20">
+              <span /* allow-badge-border */ className="absolute -top-1 -right-1 min-w-[18px] h-[18px] sm:min-w-[20px] sm:h-[20px] px-1 rounded-full bg-red-500 text-white text-[11px] sm:text-[11px] font-bold leading-none flex items-center justify-center border-2 border-white pointer-events-none z-20">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}

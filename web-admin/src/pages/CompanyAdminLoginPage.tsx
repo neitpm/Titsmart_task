@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Eye, EyeOff, Key, Lock, User } from 'lucide-react';
+import { AlertCircle, ArrowRight, Eye, EyeOff, Lock, User } from 'lucide-react';
 import { platformAuthClient } from '../services/platformAuthClient';
 import { useAuthStore } from '../services/authStore';
 
@@ -16,15 +16,139 @@ export const CompanyAdminLoginPage: React.FC = () => {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
-    if (!email.trim() || !password) { setError('Vui lòng nhập đầy đủ email và mật khẩu.'); return; }
+    if (!email.trim() || !password) {
+      setError('Vui lòng nhập đầy đủ email và mật khẩu.');
+      return;
+    }
     setLoading(true);
     const { error: authError } = await platformAuthClient.auth.signInWithPassword({ email: email.trim(), password });
     setLoading(false);
-    if (!authError) { navigate('/company-admin', { replace: true }); return; }
+    if (!authError) {
+      navigate('/company-admin', { replace: true });
+      return;
+    }
     const productResult = await loginProduct(email.trim(), password);
     if (productResult.ok) navigate('/', { replace: true });
     else setError('Email hoặc mật khẩu không đúng.');
   };
 
-  return <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#F4F6F9] px-4 py-10"><div className="w-full max-w-4xl overflow-hidden rounded-none border border-slate-300 bg-white"><div className="h-1.5 bg-[#002060]" /><div className="flex flex-col gap-12 p-8 md:flex-row md:p-12"><div className="flex flex-1 flex-col justify-center"><div className="mb-4 flex h-14 w-14 items-center justify-center overflow-hidden rounded-none border border-slate-200 bg-white p-2"><img src="./logo.png" alt="WorkCore" className="h-full w-full object-contain" /></div><h1 className="font-display text-3xl font-extrabold tracking-tight text-[#002060]">WORKCORE</h1><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Company App</p><h2 className="mt-8 font-display text-xl font-extrabold text-slate-900">Đăng nhập hệ thống</h2><p className="mt-2 text-sm font-medium text-slate-600">Đăng nhập để sử dụng ứng dụng hoặc cấu hình công ty.</p></div><div className="flex-1"><form onSubmit={submit} className="space-y-5"><label className="block text-sm font-bold text-slate-700">Email đăng nhập<div className="relative mt-2"><User className="absolute left-4 top-3.5 text-slate-500" size={20} /><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-none border border-slate-300 bg-white py-3.5 pl-11 pr-4 text-slate-900 focus:border-[#002060] focus:outline-none" /></div></label><label className="block text-sm font-bold text-slate-700">Mật khẩu<div className="relative mt-2"><Key className="absolute left-4 top-3.5 text-slate-500" size={20} /><input type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-none border border-slate-300 bg-white py-3.5 pl-11 pr-12 text-slate-900 focus:border-[#002060] focus:outline-none" /><button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-3.5 text-slate-500">{showPassword ? <EyeOff size={20} /> : <Eye size={20} />}</button></div></label>{error && <div className="flex items-start gap-3 rounded-none border border-red-200 bg-red-50 p-3.5 text-sm font-semibold text-red-700"><Lock size={18} />{error}</div>}<button disabled={loading} className="w-full rounded-none bg-[#002060] py-4 font-bold text-white hover:bg-[#00184A] disabled:opacity-70"><span className="flex items-center justify-center gap-2">{loading ? 'Đang đăng nhập...' : 'Đăng nhập vào hệ thống'}<ArrowRight size={18} /></span></button></form></div></div></div></div>;
+  return (
+    <div
+      className="h-[100dvh] w-full overflow-y-auto bg-[#F4F6F8] font-sans text-slate-900"
+      style={{
+        backgroundImage: 'radial-gradient(rgba(203, 213, 225, 0.55) 1px, transparent 1px)',
+        backgroundSize: '20px 20px',
+      }}
+    >
+      <div className="w-full min-h-full flex flex-col items-center justify-center px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div className="w-full max-w-[860px] bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="grid grid-cols-1 md:grid-cols-12">
+            {/* Left Column: Branding */}
+            <div className="md:col-span-5 p-6 sm:p-8 md:p-10 bg-slate-50/70 border-b md:border-b-0 md:border-r border-slate-200/80 flex flex-col justify-between">
+              <img src="./logo.png" alt="Logo" className="w-11 h-11 object-contain" />
+
+              <div className="my-6 md:my-8">
+                <h1 className="text-xl font-bold text-slate-900 tracking-tight">Đăng nhập hệ thống</h1>
+                <p className="text-[13px] text-slate-500 mt-2 leading-relaxed">
+                  Vui lòng nhập email và mật khẩu được cấp để tiếp tục.
+                </p>
+              </div>
+
+              <p className="hidden md:block text-xs text-slate-400">
+                Hệ thống Quản lý Công việc &amp; Chi phí Dự án
+              </p>
+            </div>
+
+            {/* Right Column: Form */}
+            <div className="md:col-span-7 p-6 sm:p-8 md:p-10 flex flex-col justify-center">
+              <form onSubmit={submit} className="space-y-4">
+                <div>
+                  <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">
+                    Email đăng nhập
+                  </label>
+                  <div className="relative">
+                    <User
+                      size={18}
+                      strokeWidth={2}
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                    />
+                    <input
+                      type="email"
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="Nhập email đăng nhập"
+                      className="w-full h-11 rounded-lg border border-slate-200 bg-white pl-10 pr-4 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-colors"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">
+                    Mật khẩu
+                  </label>
+                  <div className="relative">
+                    <Lock
+                      size={18}
+                      strokeWidth={2}
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                    />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Nhập mật khẩu"
+                      className="w-full h-11 rounded-lg border border-slate-200 bg-white pl-10 pr-11 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-colors"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff size={18} strokeWidth={2} /> : <Eye size={18} strokeWidth={2} />}
+                    </button>
+                  </div>
+                </div>
+
+                {error && (
+                  <div
+                    role="alert"
+                    // allow-badge-border
+                    className="rounded-lg bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-[13px] font-medium text-rose-700 flex items-start gap-2.5"
+                  >
+                    <AlertCircle size={17} strokeWidth={2} className="shrink-0 mt-0.5 text-rose-600" />
+                    <span className="leading-snug">{error}</span>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full h-11 rounded-lg bg-primary hover:opacity-95 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer mt-1"
+                >
+                  {loading ? (
+                    <>
+                      <span /* allow-badge-border */ className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      <span>Đang đăng nhập...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Đăng nhập vào hệ thống</span>
+                      <ArrowRight size={17} strokeWidth={2.2} />
+                    </>
+                  )}
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <p className="mt-6 text-center text-xs text-slate-500">
+          © {new Date().getFullYear()} Hệ thống Quản lý Công việc &amp; Chi phí Dự án.
+        </p>
+      </div>
+    </div>
+  );
 };

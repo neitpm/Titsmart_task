@@ -27,15 +27,23 @@ html[data-ui-theme] [data-admin-console="true"] .bg-slate-50 {
 }
 
 @layer base {
+  html,
   body,
   .font-sans,
   .font-body,
+  .font-body-sm,
+  .font-body-md,
   .font-display,
-  .font-headline {
+  .font-headline,
+  .font-headline-lg,
+  .font-title,
+  .font-title-md,
+  .font-label,
+  .font-label-caps {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
   }
 
-  h1, h2, .page-title {
+  h1, h2, h3, h4, .page-title {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
   }
 
@@ -73,6 +81,36 @@ html[data-ui-theme] [data-admin-console="true"] .bg-slate-50 {
   }
 }
 
+@layer components {
+  .ui-btn-toolbar {
+    @apply inline-flex items-center justify-center gap-1.5 h-9 md:h-8 min-h-[32px] px-3 text-xs font-semibold whitespace-nowrap shrink-0;
+  }
+
+  .ui-btn-table {
+    @apply inline-flex items-center justify-center gap-1 h-7 px-2.5 text-[11px] font-semibold whitespace-nowrap shrink-0;
+  }
+
+  .ui-btn-icon {
+    @apply inline-flex items-center justify-center w-9 h-9 md:w-8 md:h-8 shrink-0;
+  }
+
+  .ui-segment-wrap {
+    @apply inline-flex items-center h-8 p-0.5 rounded-md border border-slate-200 bg-slate-100 shrink-0;
+  }
+
+  .ui-segment-btn {
+    @apply inline-flex items-center justify-center gap-1 h-7 px-2.5 text-xs font-semibold whitespace-nowrap shrink-0 rounded;
+  }
+
+  .ui-tab-bar {
+    @apply flex items-center gap-1 overflow-x-auto no-scrollbar border-b border-slate-200 bg-white;
+  }
+
+  .ui-tab-btn {
+    @apply inline-flex items-center justify-center gap-1.5 h-10 px-3.5 text-xs font-semibold whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer;
+  }
+}
+
 /* Công Trường ERP (ops_erp) Theme Tokens & Technical Grid */
 html[data-ui-theme="ops_erp"] body {
   background-color: #F3F4F6;
@@ -94,11 +132,16 @@ html[data-ui-theme="ops_erp"] .font-headline {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
-.font-mono:not(code):not(pre),
-html[data-ui-theme="ops_erp"] .font-mono:not(code):not(pre) {
+.font-data-mono,
+html[data-ui-theme="ops_erp"] .font-data-mono {
   font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
+}
+
+.font-mono,
+html[data-ui-theme="ops_erp"] .font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
 .erp-grid-bg {
@@ -134,23 +177,81 @@ html[data-ui-theme="ops_erp"] .border-l-\[\#002060\] {
   border-left-color: #932616;
 }
 
-/* Custom Scrollbar Styling */
+/* Custom Scrollbar Styling — Thống nhất toàn hệ thống (không mũi tên ▲/▼) */
+*::-webkit-scrollbar,
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
+*::-webkit-scrollbar:horizontal,
 ::-webkit-scrollbar:horizontal {
   height: 6px;
 }
-::-webkit-scrollbar-track {
+*::-webkit-scrollbar-button,
+::-webkit-scrollbar-button,
+.always-visible-scrollbar::-webkit-scrollbar-button,
+.custom-scrollbar::-webkit-scrollbar-button,
+.table-scrollbar::-webkit-scrollbar-button,
+.table-hscroll::-webkit-scrollbar-button,
+.overflow-x-auto::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+*::-webkit-scrollbar-corner,
+::-webkit-scrollbar-corner {
   background: transparent;
 }
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 6px;
+*::-webkit-scrollbar-track,
+::-webkit-scrollbar-track,
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
 }
-::-webkit-scrollbar-thumb:hover {
+*::-webkit-scrollbar-thumb,
+::-webkit-scrollbar-thumb,
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+*::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:hover,
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
+}
+
+/* Luôn hiện thanh cuộn cho bảng rộng nhưng vẫn mảnh gọn, không dùng scrollbar-width: thin */
+.always-visible-scrollbar::-webkit-scrollbar {
+  width: 7px !important;
+  height: 7px !important;
+}
+.always-visible-scrollbar::-webkit-scrollbar:horizontal {
+  height: 7px !important;
+  display: block !important;
+}
+.always-visible-scrollbar::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 9999px;
+}
+.always-visible-scrollbar::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 9999px;
+}
+.always-visible-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+
+/* Tương thích theme Công Trường ERP */
+.theme-ops-erp *::-webkit-scrollbar-thumb,
+.theme-ops-erp::-webkit-scrollbar-thumb,
+html[data-ui-theme="ops_erp"] *::-webkit-scrollbar-thumb,
+html[data-ui-theme="ops_erp"] ::-webkit-scrollbar-thumb {
+  background: #a1a1aa;
+}
+.theme-ops-erp *::-webkit-scrollbar-thumb:hover,
+.theme-ops-erp::-webkit-scrollbar-thumb:hover,
+html[data-ui-theme="ops_erp"] *::-webkit-scrollbar-thumb:hover,
+html[data-ui-theme="ops_erp"] ::-webkit-scrollbar-thumb:hover {
+  background: #71717a;
 }
 
 /* Excel HTML Preview Table Styling */
@@ -169,7 +270,7 @@ html[data-ui-theme="ops_erp"] .border-l-\[\#002060\] {
 .excel-viewer-table th {
   border: 1px solid #94a3b8;
   padding: 5px 10px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.4;
   white-space: pre-wrap;
   word-break: break-word;
@@ -181,49 +282,6 @@ html[data-ui-theme="ops_erp"] .border-l-\[\#002060\] {
   font-weight: bold;
   font-size: 12px;
   color: #0f172a;
-}
-
-.always-visible-scrollbar::-webkit-scrollbar {
-  width: 10px !important;
-  height: 10px !important;
-}
-.always-visible-scrollbar::-webkit-scrollbar:horizontal {
-  height: 10px !important;
-  display: block !important;
-}
-.always-visible-scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: #64748b #e2e8f0;
-}
-.always-visible-scrollbar::-webkit-scrollbar-track {
-  background: #e2e8f0;
-  border-radius: 6px;
-}
-.always-visible-scrollbar::-webkit-scrollbar-thumb {
-  background: #64748b;
-  border-radius: 6px;
-  border: 1.5px solid #e2e8f0;
-}
-.always-visible-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #1e293b;
-}
-
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-.custom-scrollbar::-webkit-scrollbar:horizontal {
-  height: 6px !important;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
 }
 
 /* Hide scrollbar utility */
@@ -259,7 +317,7 @@ html[data-ui-theme="ops_erp"] .border-l-\[\#002060\] {
 .table-hscroll::-webkit-scrollbar:horizontal,
 .overflow-x-auto::-webkit-scrollbar:horizontal,
 .always-visible-scrollbar::-webkit-scrollbar:horizontal {
-  height: 9px !important;
+  height: 7px !important;
   display: block !important;
 }
 
@@ -279,7 +337,6 @@ html[data-ui-theme="ops_erp"] .border-l-\[\#002060\] {
 .always-visible-scrollbar::-webkit-scrollbar-thumb:horizontal {
   background: #94a3b8 !important;
   border-radius: 9999px;
-  border: 1.5px solid #f1f5f9;
   min-width: 40px;
   transition: background 0.15s ease;
 }
@@ -289,7 +346,7 @@ html[data-ui-theme="ops_erp"] .border-l-\[\#002060\] {
 .table-hscroll::-webkit-scrollbar-thumb:horizontal:hover,
 .overflow-x-auto::-webkit-scrollbar-thumb:horizontal:hover,
 .always-visible-scrollbar::-webkit-scrollbar-thumb:horizontal:hover {
-  background: #0f294a !important;
+  background: #64748b !important;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:horizontal:active,
@@ -297,24 +354,15 @@ html[data-ui-theme="ops_erp"] .border-l-\[\#002060\] {
 .table-hscroll::-webkit-scrollbar-thumb:horizontal:active,
 .overflow-x-auto::-webkit-scrollbar-thumb:horizontal:active,
 .always-visible-scrollbar::-webkit-scrollbar-thumb:horizontal:active {
-  background: #0a1c33 !important;
+  background: #475569 !important;
 }
 
-.custom-scrollbar,
-.table-scrollbar,
-.table-hscroll,
-.overflow-x-auto,
-.always-visible-scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: #94a3b8 #f1f5f9;
-}
-
-/* Khi cài đặt bật (mặc định): tay kéo luôn hiện rõ ràng */
+/* Khi cài đặt bật (mặc định): tay kéo luôn hiện mảnh gọn rõ ràng */
 html[data-horizontal-scrollbar="always"] .custom-scrollbar::-webkit-scrollbar:horizontal,
 html[data-horizontal-scrollbar="always"] .table-scrollbar::-webkit-scrollbar:horizontal,
 html[data-horizontal-scrollbar="always"] .table-hscroll::-webkit-scrollbar:horizontal,
 html[data-horizontal-scrollbar="always"] .overflow-x-auto::-webkit-scrollbar:horizontal {
-  height: 10px !important;
+  height: 7px !important;
   display: block !important;
 }
 
@@ -376,19 +424,18 @@ input[type="number"] {
 
 .page-title {
   text-transform: uppercase !important;
-  font-family: 'Be Vietnam Pro', sans-serif !important;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
   font-size: 1.125rem !important;
-  line-height: 1 !important;
-  line-height: 2rem !important;
-  font-weight: 800 !important;
-  letter-spacing: 0 !important;
+  line-height: 1.5rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em !important;
   color: #0f172a !important;
 }
 
 /* Shared tab typography */
 .app-tab-button {
   font-size: 12px !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   letter-spacing: 0 !important;
 }
 
@@ -399,7 +446,7 @@ input[type="number"] {
 }
 
 .cost-plan-compact {
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
 .materials-page h2,
@@ -411,9 +458,9 @@ input[type="number"] {
 .doc-tracking-page {
   color: #243244;
   background: #f5f7fb;
-  font-family: ui-sans-serif, system-ui, sans-serif;
-  font-size: 14px;
-  line-height: 1.5;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -434,12 +481,11 @@ input[type="number"] {
 .doc-tracking-page textarea,
 .doc-tracking-page button {
   font-family: inherit;
-  font-size: 13px;
 }
 
 .doc-tracking-page table {
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 12px;
+  line-height: 1.35;
   color: #334155;
   background: #ffffff;
 }
@@ -448,21 +494,19 @@ input[type="number"] {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: #eef3f8 !important;
-  color: #475569 !important;
-  font-size: 12px !important;
-  letter-spacing: 0 !important;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 11px;
+  letter-spacing: 0.025em;
 }
 
 .doc-tracking-page th {
-  padding: 12px 14px !important;
   border-bottom: 1px solid #cbd5e1;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .doc-tracking-page td {
-  padding: 13px 14px !important;
   border-bottom: 1px solid #e5e7eb;
   vertical-align: top;
 }
@@ -473,33 +517,6 @@ input[type="number"] {
 
 .doc-tracking-page tbody tr:hover {
   background: #eef6ff !important;
-}
-
-.doc-tracking-page .font-mono {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-}
-
-.doc-tracking-page .font-extrabold,
-.doc-tracking-page .font-black {
-  font-weight: 700 !important;
-}
-
-.doc-tracking-page .text-\[10px\],
-.doc-tracking-page .text-\[11px\] {
-  font-size: 12px !important;
-}
-
-.doc-tracking-page td .text-\[10px\],
-.doc-tracking-page td .text-\[11px\] {
-  font-size: 12px !important;
-}
-
-.doc-tracking-page td span.rounded-full {
-  padding: 4px 9px !important;
-  border-radius: 6px !important;
-  font-weight: 650 !important;
 }
 
 .doc-tracking-page .text-rose-600 {
@@ -580,9 +597,9 @@ input[type="number"] {
 .materials-page {
   color: #243244;
   background: #f5f7fb;
-  font-family: ui-sans-serif, system-ui, sans-serif;
-  font-size: 14px;
-  line-height: 1.5;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -593,7 +610,7 @@ input[type="number"] {
 
 .materials-page h2 {
   color: #172033;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0;
 }
 
@@ -602,12 +619,11 @@ input[type="number"] {
 .materials-page textarea,
 .materials-page button {
   font-family: inherit;
-  font-size: 13px;
 }
 
 .materials-page table {
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 12px;
+  line-height: 1.35;
   color: #334155;
   background: #ffffff;
 }
@@ -616,21 +632,19 @@ input[type="number"] {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: #eef3f8 !important;
-  color: #475569 !important;
-  font-size: 12px !important;
-  letter-spacing: 0 !important;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 11px;
+  letter-spacing: 0.025em;
 }
 
 .materials-page th {
-  padding: 12px 14px !important;
   border-bottom: 1px solid #cbd5e1;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .materials-page td {
-  padding: 13px 14px !important;
   border-bottom: 1px solid #e5e7eb;
   vertical-align: top;
 }
@@ -641,33 +655,6 @@ input[type="number"] {
 
 .materials-page tbody tr:hover {
   background: #eef6ff !important;
-}
-
-.materials-page .font-mono {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-}
-
-.materials-page .font-extrabold,
-.materials-page .font-black {
-  font-weight: 700 !important;
-}
-
-.materials-page .text-\[10px\],
-.materials-page .text-\[11px\] {
-  font-size: 12px !important;
-}
-
-.materials-page td .text-\[10px\],
-.materials-page td .text-\[11px\] {
-  font-size: 12px !important;
-}
-
-.materials-page td span.rounded-full {
-  padding: 4px 9px !important;
-  border-radius: 6px !important;
-  font-weight: 650 !important;
 }
 
 .materials-page .text-rose-600 {
@@ -727,7 +714,7 @@ input[type="number"] {
 /* Project management list */
 .project-management-page {
   color: #223044;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
 .project-list-grid {
@@ -787,8 +774,8 @@ input[type="number"] {
   border-radius: 6px;
   border: 1px solid transparent;
   padding: 3px 6px;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: 11px;
+  font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
 }
@@ -846,15 +833,15 @@ input[type="number"] {
 
 .project-meta dt {
   color: #64748b;
-  font-size: 10.5px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .project-meta dd {
   min-width: 0;
   color: #334155;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1.25;
   margin: 0;
   text-align: right;
@@ -901,8 +888,8 @@ input[type="number"] {
   border-radius: 6px;
   background: #f5f7fb;
   color: #475569;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: 11px;
+  font-weight: 700;
   line-height: 1.2;
   padding: 5px 4px;
   text-align: center;
@@ -943,8 +930,15 @@ button, a, input, select, textarea, [role="button"] {
   touch-action: manipulation;
 }
 
-/* 3. iPad & Mobile: Prevent iOS Safari auto-zoom on input focus */
+/* 3. iPad & Mobile: Prevent iOS Safari auto-zoom on input focus & force full-width layout wrapper immediately */
 @media screen and (max-width: 1024px) {
+  .layout-content-wrapper {
+    margin-left: 0 !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    transition: none !important;
+  }
+
   input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="color"]):not([type="file"]),
   select,
   textarea {
@@ -992,7 +986,8 @@ button, a, input, select, textarea, [role="button"] {
 
   /* Page title padding and font size on mobile */
   .page-title {
-    font-size: 15px !important;
+    font-size: 1rem !important;
+    line-height: 1.35rem !important;
   }
 
   /* Single column cards on small mobile */
@@ -1018,25 +1013,6 @@ button, a, input, select, textarea, [role="button"] {
   }
 }
 
-
-/* Ẩn thanh cuộn ngang trên toàn hệ thống (đã hỗ trợ giữ chuột trái kéo ngang) */
-html body *::-webkit-scrollbar:horizontal,
-.always-visible-scrollbar::-webkit-scrollbar:horizontal,
-.custom-scrollbar::-webkit-scrollbar:horizontal,
-.table-scrollbar::-webkit-scrollbar:horizontal,
-.table-hscroll::-webkit-scrollbar:horizontal,
-.overflow-x-auto::-webkit-scrollbar:horizontal {
-  height: 0 !important;
-  display: none !important;
-}
-html body *,
-.always-visible-scrollbar,
-.custom-scrollbar,
-.table-scrollbar,
-.table-hscroll,
-.overflow-x-auto {
-  scrollbar-width: auto !important;
-}
 
 /* Hide all scrollbars when user enables the setting in Giao diện */
 html.hide-all-scrollbars,

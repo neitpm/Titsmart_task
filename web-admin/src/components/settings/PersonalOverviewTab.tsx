@@ -1,5 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { KeyRound, LogOut, Pencil, CalendarOff, Clock, FileCheck, Wallet, UserCog } from 'lucide-react';
+import { StatusDot, InfoText } from '@/components/common/StatusDot';
 import type { AuthUser } from '../../services/authStore';
 import { useDepartmentStore } from '../../services/departmentStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
@@ -133,8 +135,6 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
   const tablePageSize = useUIStore((s) => s.tablePageSize);
   const showNotificationBell = useUIStore((s) => s.showNotificationBell);
   const autoShowNotificationPopup = useUIStore((s) => s.autoShowNotificationPopup);
-
-  const [isAccountActionOpen, setIsAccountActionOpen] = useState(false);
 
   useEffect(() => {
     if (departments.length === 0) {
@@ -320,7 +320,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
     const latestPeriod = latestPayroll ? `Tháng ${latestPayroll.month || '-'}/${latestPayroll.year || '-'}` : 'Chưa có kỳ lương';
 
     return (
-      <div className="p-3 md:p-5 space-y-4 bg-[#F8FAFC] text-slate-800 min-w-0 overflow-x-hidden">
+      <div className="p-[2px] space-y-[2px] bg-[#F8FAFC] text-slate-800 min-w-0 overflow-x-hidden">
         {/* TOP ACTION BAR + HERO CARD */}
         <div className="bg-white border border-slate-200 rounded-xl p-4 md:p-5 shadow-2xs space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-3.5">
@@ -351,7 +351,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
 
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-14 h-14 rounded-full bg-blue-50 text-[#002060] flex items-center justify-center font-bold text-xl border border-slate-200 overflow-hidden shrink-0">
+              <div /* allow-badge-border */ className="w-14 h-14 rounded-full bg-blue-50 text-[#002060] flex items-center justify-center font-bold text-xl border border-slate-200 overflow-hidden shrink-0">
                 {currentEngineer?.avatar ? (
                   <img src={currentEngineer.avatar} alt={user?.name || 'Avatar'} className="w-full h-full object-cover" />
                 ) : (
@@ -371,7 +371,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                   </span>
                 </div>
                 <div className="text-xs text-slate-500 truncate">
-                  Mã NV: <span className="font-mono text-slate-700">{empCode}</span> · {empTitle} · {departmentLabel}
+                  Mã NV: <span className="font-sans tabular-nums text-slate-700">{empCode}</span> · {empTitle} · {departmentLabel}
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
                   <span className="inline-flex items-center gap-1">
@@ -392,7 +392,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                 className="cursor-pointer hover:opacity-80"
               >
                 <div className="text-[11px] text-slate-500">Công trong tháng</div>
-                <div className="text-base md:text-lg font-extrabold text-slate-900 font-mono tabular-nums mt-0.5">
+                <div className="text-base md:text-lg font-extrabold text-slate-900 font-sans tabular-nums mt-0.5">
                   {monthlyAttendanceDays} ngày
                 </div>
               </div>
@@ -401,7 +401,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                 className="cursor-pointer hover:opacity-80"
               >
                 <div className="text-[11px] text-slate-500">Phép năm còn lại</div>
-                <div className="text-base md:text-lg font-extrabold text-slate-900 font-mono tabular-nums mt-0.5">
+                <div className="text-base md:text-lg font-extrabold text-slate-900 font-sans tabular-nums mt-0.5">
                   {remainingLeaveDays} ngày
                 </div>
               </div>
@@ -410,7 +410,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                 className="cursor-pointer hover:opacity-80"
               >
                 <div className="text-[11px] text-slate-500">Dự án phụ trách</div>
-                <div className="text-base md:text-lg font-extrabold text-slate-900 font-mono tabular-nums mt-0.5">
+                <div className="text-base md:text-lg font-extrabold text-slate-900 font-sans tabular-nums mt-0.5">
                   {personalProjects.length}
                 </div>
               </div>
@@ -460,27 +460,24 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                               onClick={() => navigate(`/projects/${task.projectCode || ''}/tasks`)}
                               className="hover:bg-slate-50 cursor-pointer transition-colors"
                             >
-                              <td className="py-2.5 pr-3 font-semibold text-slate-800 max-w-[240px] truncate" title={task.name}>
+                              <td className="py-1.5 pr-3 font-semibold text-slate-800 max-w-[240px] truncate" title={task.name}>
                                 {task.name}
                               </td>
-                              <td className="py-2.5 px-2 whitespace-nowrap">
-                                <span
-                                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
-                                    isDone ? 'bg-white text-emerald-700 border-slate-200' : 'bg-slate-50 text-slate-700 border-slate-200'
-                                  }`}
-                                >
-                                  {isDone ? 'Hoàn thành' : task.status || 'Đang làm'}
-                                </span>
+                              <td className="py-1.5 px-2 whitespace-nowrap">
+                                <StatusDot
+                                  status={isDone ? 'Hoàn thành' : task.status || 'Đang làm'}
+                                  tone={isDone ? 'success' : undefined}
+                                />
                               </td>
-                              <td className="py-2.5 px-2">
+                              <td className="py-1.5 px-2">
                                 <div className="flex items-center gap-2 min-w-[90px]">
-                                  <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                  <div className="flex-1 h-1 bg-slate-100 rounded-full overflow-hidden">
                                     <div className="h-full bg-blue-600 rounded-full" style={{ width: `${pct}%` }} />
                                   </div>
-                                  <span className="font-mono text-[11px] text-slate-600 w-8 text-right">{pct}%</span>
+                                  <span className="font-sans tabular-nums text-[11px] text-slate-600 w-8 text-right">{pct}%</span>
                                 </div>
                               </td>
-                              <td className="py-2.5 pl-2 text-right font-mono text-slate-500 whitespace-nowrap">
+                              <td className="py-1.5 pl-2 text-right font-sans tabular-nums text-slate-500 whitespace-nowrap">
                                 {toDayStr(task.dueDate) || '—'}
                               </td>
                             </tr>
@@ -503,20 +500,17 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                         >
                           <div className="flex items-start justify-between gap-2">
                             <span className="text-xs font-semibold text-slate-800 line-clamp-2">{task.name}</span>
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 border ${
-                                isDone ? 'bg-white text-emerald-700 border-slate-200' : 'bg-slate-50 text-slate-700 border-slate-200'
-                              }`}
-                            >
-                              {isDone ? 'Hoàn thành' : task.status || 'Đang làm'}
-                            </span>
+                            <StatusDot
+                              status={isDone ? 'Hoàn thành' : task.status || 'Đang làm'}
+                              tone={isDone ? 'success' : undefined}
+                            />
                           </div>
                           <div className="flex items-center gap-2 text-[11px] text-slate-500">
                             <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
                               <div className="h-full bg-blue-600 rounded-full" style={{ width: `${pct}%` }} />
                             </div>
-                            <span className="font-mono font-semibold text-slate-700">{pct}%</span>
-                            <span className="font-mono">{toDayStr(task.dueDate) || '—'}</span>
+                            <span className="font-sans tabular-nums font-semibold text-slate-700">{pct}%</span>
+                            <span className="font-sans tabular-nums">{toDayStr(task.dueDate) || '—'}</span>
                           </div>
                         </div>
                       );
@@ -538,22 +532,22 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
                 <div className="sm:col-span-3">
                   <div className="text-[11px] text-slate-500">Công trong tháng</div>
-                  <div className="text-base font-extrabold text-slate-900 font-mono">{monthlyAttendanceDays} ngày</div>
+                  <div className="text-base font-extrabold text-slate-900 font-sans tabular-nums">{monthlyAttendanceDays} ngày</div>
                 </div>
                 <div className="sm:col-span-2">
                   <div className="text-[11px] text-slate-500">Phép còn lại</div>
-                  <div className="text-base font-extrabold text-slate-900 font-mono">{remainingLeaveDays} ngày</div>
+                  <div className="text-base font-extrabold text-slate-900 font-sans tabular-nums">{remainingLeaveDays} ngày</div>
                 </div>
                 <div className="sm:col-span-2">
                   <div className="text-[11px] text-slate-500">Chờ duyệt</div>
-                  <div className="text-base font-extrabold text-slate-900 font-mono">
+                  <div className="text-base font-extrabold text-slate-900 font-sans tabular-nums">
                     {pendingLeavesCount + pendingAdjustmentsCount}
                   </div>
                 </div>
                 <div className="sm:col-span-5 space-y-1">
                   <div className="flex justify-between text-[11px] text-slate-500">
                     <span>Tiến độ ngày công tháng</span>
-                    <span className="font-mono font-bold text-slate-700">{attendancePct}%</span>
+                    <span className="font-sans tabular-nums font-bold text-slate-700">{attendancePct}%</span>
                   </div>
                   <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
                     <div className="h-full bg-blue-600 rounded-full transition-all" style={{ width: `${attendancePct}%` }} />
@@ -569,13 +563,13 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 flex-1">
                   <div>
                     <div className="text-[11px] text-slate-500">Hợp đồng</div>
-                    <div className="text-xs font-bold text-slate-900 mt-0.5 font-mono">
+                    <div className="text-xs font-bold text-slate-900 mt-0.5 font-sans tabular-nums">
                       {(currentEngineer as any)?.contractCode || 'HĐLĐ'}
                     </div>
                   </div>
                   <div>
                     <div className="text-[11px] text-slate-500">Ngày vào làm</div>
-                    <div className="text-xs font-bold text-slate-900 mt-0.5 font-mono">
+                    <div className="text-xs font-bold text-slate-900 mt-0.5 font-sans tabular-nums">
                       {toDayStr(currentEngineer?.joinDate) || '—'}
                     </div>
                   </div>
@@ -585,7 +579,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                   </div>
                   <div>
                     <div className="text-[11px] text-slate-500">Thực nhận (Net)</div>
-                    <div className="text-xs font-extrabold text-emerald-700 mt-0.5 font-mono">
+                    <div className="text-xs font-extrabold text-emerald-700 mt-0.5 font-sans tabular-nums">
                       {latestNetPay > 0 ? formatCurrency(latestNetPay) : '—'}
                     </div>
                   </div>
@@ -618,7 +612,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                 <div className="divide-y divide-slate-100">
                   {personalActivityLogs.slice(0, 4).map((log, idx) => (
                     <div key={log.id || idx} className="py-2 flex items-start gap-3 text-xs">
-                      <span className="font-mono text-[11px] text-slate-400 whitespace-nowrap">
+                      <span className="font-sans tabular-nums text-[11px] text-slate-400 whitespace-nowrap">
                         {formatDateTimeVN(log.timestamp)}
                       </span>
                       <span className="text-slate-700 font-medium line-clamp-1">
@@ -637,56 +631,54 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
               <div className="text-xs font-bold uppercase tracking-wider text-slate-500">YÊU CẦU &amp; THỦ TỤC</div>
 
               {/* Tạo yêu cầu nhanh */}
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <div className="text-xs font-bold text-slate-800">Tạo yêu cầu nhanh</div>
-                <div className="space-y-1.5">
+                <div className="divide-y divide-slate-100">
                   <button
                     type="button"
                     onClick={() => onSelectPersonalTab('leave')}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 hover:border-blue-300 hover:bg-blue-50/30 flex items-center justify-between text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                    className="w-full h-9 px-2.5 rounded-lg bg-transparent hover:bg-slate-50 flex items-center justify-between text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
                   >
                     <span className="flex items-center gap-2">
-                      <span className="material-symbols-outlined text-[16px] text-slate-500">event_busy</span>
+                      <CalendarOff size={15} className="text-slate-500 shrink-0" />
                       Đăng ký xin nghỉ phép
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-[10px] font-bold text-slate-600">
-                      Còn {remainingLeaveDays} ngày
-                    </span>
+                    <InfoText>Còn {remainingLeaveDays} ngày</InfoText>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => onSelectPersonalTab('attendance')}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 hover:border-blue-300 hover:bg-blue-50/30 flex items-center gap-2 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                    className="w-full h-9 px-2.5 rounded-lg bg-transparent hover:bg-slate-50 flex items-center gap-2 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[16px] text-slate-500">schedule</span>
+                    <Clock size={15} className="text-slate-500 shrink-0" />
                     Đăng ký làm thêm giờ (OT)
                   </button>
 
                   <button
                     type="button"
                     onClick={() => onSelectPersonalTab('attendance')}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 hover:border-blue-300 hover:bg-blue-50/30 flex items-center gap-2 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                    className="w-full h-9 px-2.5 rounded-lg bg-transparent hover:bg-slate-50 flex items-center gap-2 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[16px] text-slate-500">fact_check</span>
+                    <FileCheck size={15} className="text-slate-500 shrink-0" />
                     Giải trình chấm công / Quên quẹt thẻ
                   </button>
 
                   <button
                     type="button"
                     onClick={() => navigate('/cost-plan?tab=PAYMENT_REQUEST')}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 hover:border-blue-300 hover:bg-blue-50/30 flex items-center gap-2 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                    className="w-full h-9 px-2.5 rounded-lg bg-transparent hover:bg-slate-50 flex items-center gap-2 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[16px] text-slate-500">payments</span>
+                    <Wallet size={15} className="text-slate-500 shrink-0" />
                     Yêu cầu tạm ứng / Thanh toán
                   </button>
 
                   <button
                     type="button"
                     onClick={onEditProfile}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 hover:border-blue-300 hover:bg-blue-50/30 flex items-center gap-2 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                    className="w-full h-9 px-2.5 rounded-lg bg-transparent hover:bg-slate-50 flex items-center gap-2 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[16px] text-slate-500">badge</span>
+                    <UserCog size={15} className="text-slate-500 shrink-0" />
                     Cập nhật thay đổi thông tin hồ sơ
                   </button>
                 </div>
@@ -710,19 +702,12 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                         >
                           <div className="min-w-0">
                             <div className="text-xs font-semibold text-slate-800 truncate">{req.title}</div>
-                            {req.sub && <div className="text-[11px] font-mono text-slate-400">{req.sub}</div>}
+                            {req.sub && <div className="text-[11px] font-sans tabular-nums text-slate-400">{req.sub}</div>}
                           </div>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 border ${
-                              isApproved
-                                ? 'bg-white text-emerald-700 border-slate-200'
-                                : isRejected
-                                  ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                  : 'bg-slate-50 text-slate-700 border-slate-200'
-                            }`}
-                          >
-                            {isApproved ? 'Đã duyệt' : isRejected ? 'Từ chối' : 'Chờ duyệt'}
-                          </span>
+                          <StatusDot
+                            status={isApproved ? 'Đã duyệt' : isRejected ? 'Từ chối' : 'Chờ duyệt'}
+                            tone={isApproved ? 'success' : isRejected ? 'danger' : 'warning'}
+                          />
                         </div>
                       );
                     })}
@@ -742,7 +727,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
       <section className="p-3.5 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-12 h-12 rounded-full bg-slate-100 text-[#002060] flex items-center justify-center font-bold text-lg border border-slate-200 overflow-hidden shrink-0">
+            <div className="w-12 h-12 rounded-full bg-slate-100 text-[#002060] flex items-center justify-center font-bold text-lg overflow-hidden shrink-0">
               {currentEngineer?.avatar ? (
                 <img src={currentEngineer.avatar} alt={user?.name || 'Avatar'} className="w-full h-full object-cover" />
               ) : (
@@ -761,7 +746,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                 </span>
               </div>
               <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span className="font-mono text-slate-700">@{user?.username || '-'}</span>
+                <span className="font-sans tabular-nums text-slate-700">@{user?.username || '-'}</span>
                 <span>·</span>
                 <span>{user?.title || currentEngineer?.title || user?.role || 'Nhân viên'}</span>
                 <span>·</span>
@@ -817,7 +802,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
       {/* 2. Việc cần tôi xử lý */}
       {isLoading ? (
         <section className="px-3 py-5 flex items-center justify-center gap-2 text-xs text-slate-500">
-          <span className="w-4 h-4 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+          <span /* allow-badge-border */ className="w-4 h-4 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
           <span>Đang tải dữ liệu...</span>
         </section>
       ) : error ? (
@@ -852,7 +837,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
           >
             {todayAttendanceStatus.label}
           </div>
-          <div className="text-[10px] text-[#002060] mt-0.5">Mở chấm công cá nhân →</div>
+          <div className="text-[11px] text-[#002060] mt-0.5">Mở chấm công cá nhân →</div>
         </button>
 
         <button
@@ -868,7 +853,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
           >
             {pendingLeavesCount + pendingAdjustmentsCount}
           </div>
-          <div className="text-[10px] text-slate-500">
+          <div className="text-[11px] text-slate-500">
             {pendingLeavesCount} nghỉ phép · {pendingAdjustmentsCount} bù công
           </div>
         </button>
@@ -880,7 +865,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
         >
           <div className="text-[11px] text-slate-500">Công việc đang giao</div>
           <div className="text-base font-bold text-[#002060] tabular-nums mt-0.5">{personalTaskSummary.openCount}</div>
-          <div className="text-[10px] text-rose-600">
+          <div className="text-[11px] text-rose-600">
             {personalTaskSummary.urgentCount > 0
               ? `${personalTaskSummary.urgentCount} việc quá hạn / đến hạn 3 ngày`
               : 'Không có việc gấp'}
@@ -900,7 +885,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
           >
             {unreadNotificationsCount}
           </div>
-          <div className="text-[10px] text-[#002060] mt-0.5">Cài đặt thông báo →</div>
+          <div className="text-[11px] text-[#002060] mt-0.5">Cài đặt thông báo →</div>
         </button>
       </section>
       )}
@@ -991,53 +976,33 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
       <section className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
         {/* 4. Bảo mật & Tài khoản */}
         <div className="p-3.5 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-[11px] font-bold text-[#002060] uppercase tracking-wider">Bảo mật và tài khoản</h3>
-            <div className="relative">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-[11px] font-bold text-primary uppercase tracking-wider">Bảo mật và tài khoản</h3>
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setIsAccountActionOpen((v) => !v)}
-                className="flex items-center gap-1.5 border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-800 hover:bg-slate-50 cursor-pointer"
+                onClick={onEditProfile}
+                className="h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer bg-primary text-white hover:opacity-95 transition-opacity"
               >
-                <span>Thao tác tài khoản</span>
-                <span className="material-symbols-outlined text-[15px] text-slate-500">
-                  {isAccountActionOpen ? 'expand_less' : 'expand_more'}
-                </span>
+                <Pencil size={14} />
+                <span>Chỉnh sửa hồ sơ</span>
               </button>
-              {isAccountActionOpen && (
-                <div className="absolute right-0 z-30 mt-1 w-48 border border-slate-200 bg-white p-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsAccountActionOpen(false);
-                      onEditProfile();
-                    }}
-                    className="block w-full px-2.5 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
-                  >
-                    Chỉnh sửa thông tin
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsAccountActionOpen(false);
-                      onChangePassword();
-                    }}
-                    className="block w-full px-2.5 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
-                  >
-                    Đổi mật khẩu
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsAccountActionOpen(false);
-                      onLogout();
-                    }}
-                    className="block w-full px-2.5 py-1.5 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
-                  >
-                    Đăng xuất
-                  </button>
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={onChangePassword}
+                className="h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
+              >
+                <KeyRound size={14} />
+                <span>Đổi mật khẩu</span>
+              </button>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 transition-colors"
+              >
+                <LogOut size={14} />
+                <span>Đăng xuất</span>
+              </button>
             </div>
           </div>
 
@@ -1079,7 +1044,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
             </div>
             <div className="py-1.5 flex items-center justify-between gap-2">
               <span className="text-slate-600">
-                Hiển thị mặc định: <strong className="text-slate-800">{VIEW_MODE_LABELS[appViewMode] || appViewMode}</strong>
+                Hiển thị mặc định: <strong className="text-slate-800">Bảng chi tiết</strong>
               </span>
               <button
                 type="button"

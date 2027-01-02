@@ -4,6 +4,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { platformAuthClient } from '../services/platformAuthClient';
 import { fetchPlatformEntitlements, PlatformCompanyEntitlements } from '../services/platformEntitlements';
 import { getCompanySettings, updateCompanySettings } from '../services/companySettingsService';
+import { CustomSelect } from '../components/common/CustomSelect';
 
 const apiBase =
   import.meta.env.VITE_PLATFORM_PROVISION_URL ||
@@ -719,27 +720,27 @@ export const CompanyAdminPortalPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead><tr className="border-b bg-slate-100 text-left">
-              <th className="p-3">Email</th>
-              <th className="p-3">Họ tên</th>
-              <th className="p-3">Phòng ban</th>
-              <th className="p-3">Chức vụ</th>
-              <th className="p-3">Vai trò</th>
-              <th className="p-3">Trạng thái</th>
-              <th className="p-3">Thao tác</th>
+              <th className="py-2 px-2.5">Email</th>
+              <th className="py-2 px-2.5">Họ tên</th>
+              <th className="py-2 px-2.5">Phòng ban</th>
+              <th className="py-2 px-2.5">Chức vụ</th>
+              <th className="py-2 px-2.5">Vai trò</th>
+              <th className="py-2 px-2.5">Trạng thái</th>
+              <th className="py-2 px-2">Thao tác</th>
             </tr></thead>
             <tbody>{people.map(p => (
               <tr key={p.id} className="border-b hover:bg-slate-50">
-                <td className="p-3">{p.email}</td>
-                <td className="p-3">{p.name || '—'}</td>
-                <td className="p-3">{p.department || '—'}</td>
-                <td className="p-3">{p.position || '—'}</td>
-                <td className="p-3">{p.company_roles?.title || p.role}</td>
-                <td className="p-3">
+                <td className="py-1.5 px-2.5">{p.email}</td>
+                <td className="py-1.5 px-2.5">{p.name || '—'}</td>
+                <td className="py-1.5 px-2.5">{p.department || '—'}</td>
+                <td className="py-1.5 px-2.5">{p.position || '—'}</td>
+                <td className="py-1.5 px-2.5">{p.company_roles?.title || p.role}</td>
+                <td className="py-1.5 px-2.5">
                   <span className={`rounded-sm px-2 py-0.5 text-xs font-bold ${p.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600'}`}>
                     {p.status === 'active' ? 'Hoạt động' : 'Đã khóa'}
                   </span>
                 </td>
-                <td className="p-3 flex items-center gap-2 flex-wrap">
+                <td className="py-1.5 px-2 flex items-center gap-1.5 flex-wrap">
                   <button onClick={() => togglePersonStatus(p)} className={`rounded-sm px-3 py-1 text-xs font-bold ${p.status === 'active' ? 'bg-red-50 text-red-600 hover:bg-red-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}`}>
                     {p.status === 'active' ? 'Khóa' : 'Mở khóa'}
                   </button>
@@ -804,13 +805,13 @@ export const CompanyAdminPortalPage: React.FC = () => {
         <div>
           {rolesLoading ? <p className="text-slate-500">Đang tải...</p> : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-xs">
                 <thead><tr className="border-b bg-slate-100 text-left">
-                  <th className="p-3">Mã</th>
-                  <th className="p-3">Tên</th>
-                  <th className="p-3">Cấp</th>
-                  <th className="p-3">TT</th>
-                  <th className="p-3">Thao tác</th>
+                  <th className="py-2 px-2.5">Mã</th>
+                  <th className="py-2 px-2.5">Tên</th>
+                  <th className="py-2 px-2">Cấp</th>
+                  <th className="py-2 px-2">TT</th>
+                  <th className="py-2 px-2">Thao tác</th>
                 </tr></thead>
                 <tbody>{roles.map(r => (
                   <tr
@@ -818,15 +819,15 @@ export const CompanyAdminPortalPage: React.FC = () => {
                     className={`cursor-pointer border-b hover:bg-blue-50 ${selectedRoleId === r.id ? 'bg-blue-50' : ''}`}
                     onClick={() => selectRole(r)}
                   >
-                    <td className="p-3 font-mono text-xs">{r.name}</td>
-                    <td className="p-3 font-semibold">{r.title || '—'}</td>
-                    <td className="p-3 text-center">{r.level}</td>
-                    <td className="p-3">
+                    <td className="py-1.5 px-2.5 font-sans tabular-nums text-xs">{r.name}</td>
+                    <td className="py-1.5 px-2.5 font-semibold">{r.title || '—'}</td>
+                    <td className="py-1.5 px-2 text-center">{r.level}</td>
+                    <td className="py-1.5 px-2">
                       <span className={`rounded-sm px-2 py-0.5 text-xs font-bold ${r.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
                         {r.is_active ? 'On' : 'Off'}
                       </span>
                     </td>
-                    <td className="p-3">
+                    <td className="py-1.5 px-2">
                       <button
                         onClick={e => { e.stopPropagation(); toggleRoleStatus(r); }}
                         className={`rounded-sm px-2 py-1 text-xs font-bold ${r.is_active ? 'bg-red-50 text-red-600 hover:bg-red-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}`}
@@ -899,16 +900,16 @@ export const CompanyAdminPortalPage: React.FC = () => {
       {/* Catalog list */}
       {catalogLoading ? <p className="text-slate-500">Đang tải...</p> : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-xs">
             <thead><tr className="border-b bg-slate-100 text-left">
-              <th className="p-3">Tên</th>
-              <th className="p-3 w-24">Thứ tự</th>
-              <th className="p-3 w-24">Trạng thái</th>
-              <th className="p-3 w-32">Thao tác</th>
+              <th className="py-2 px-2.5">Tên</th>
+              <th className="py-2 px-2 w-20">Thứ tự</th>
+              <th className="py-2 px-2 w-24">Trạng thái</th>
+              <th className="py-2 px-2 w-28">Thao tác</th>
             </tr></thead>
             <tbody>{catalog.map(item => (
               <tr key={item.id} className="border-b hover:bg-slate-50">
-                <td className="p-3">
+                <td className="py-1.5 px-2.5">
                   {editingCatalog === item.id ? (
                     <input
                       autoFocus
@@ -919,13 +920,13 @@ export const CompanyAdminPortalPage: React.FC = () => {
                     />
                   ) : item.name}
                 </td>
-                <td className="p-3 text-center">{item.sort_order}</td>
-                <td className="p-3">
+                <td className="py-1.5 px-2 text-center">{item.sort_order}</td>
+                <td className="py-1.5 px-2">
                   <span className={`rounded-sm px-2 py-0.5 text-xs font-bold ${item.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
                     {item.is_active ? 'Hoạt động' : 'Ẩn'}
                   </span>
                 </td>
-                <td className="p-3 flex gap-2">
+                <td className="py-1.5 px-2 flex gap-2">
                   {editingCatalog === item.id ? (
                     <>
                       <button onClick={() => saveCatalogItem(item)} className="rounded-sm bg-emerald-600 px-2 py-1 text-xs font-bold text-white">Lưu</button>
@@ -1051,21 +1052,21 @@ export const CompanyAdminPortalPage: React.FC = () => {
       {/* Log table */}
       {auditLoading && auditLogs.length === 0 ? <p className="text-slate-500">Đang tải...</p> : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-xs">
             <thead><tr className="border-b bg-slate-100 text-left">
-              <th className="p-3 w-40">Thời gian</th>
-              <th className="p-3">Actor</th>
-              <th className="p-3">Hành động</th>
-              <th className="p-3">Loại</th>
-              <th className="p-3">ID</th>
+              <th className="py-2 px-2.5 w-36">Thời gian</th>
+              <th className="py-2 px-2.5">Actor</th>
+              <th className="py-2 px-2.5">Hành động</th>
+              <th className="py-2 px-2">Loại</th>
+              <th className="py-2 px-2">ID</th>
             </tr></thead>
             <tbody>{auditLogs.map(log => (
               <tr key={log.id} className="border-b hover:bg-slate-50">
-                <td className="p-3 text-xs text-slate-500 whitespace-nowrap">{new Date(log.created_at).toLocaleString('vi-VN')}</td>
-                <td className="p-3 text-xs">{log.actor_email}</td>
-                <td className="p-3 font-mono text-xs">{log.action}</td>
-                <td className="p-3 text-xs text-slate-500">{log.resource_type}</td>
-                <td className="p-3 font-mono text-xs text-slate-500">{log.resource_id || '—'}</td>
+                <td className="py-1.5 px-2.5 text-xs text-slate-500 whitespace-nowrap">{new Date(log.created_at).toLocaleString('vi-VN')}</td>
+                <td className="py-1.5 px-2.5 text-xs">{log.actor_email}</td>
+                <td className="py-1.5 px-2.5 font-mono text-xs">{log.action}</td>
+                <td className="py-1.5 px-2 text-xs text-slate-500">{log.resource_type}</td>
+                <td className="py-1.5 px-2 font-mono text-xs text-slate-500">{log.resource_id || '—'}</td>
               </tr>
             ))}</tbody>
           </table>
@@ -1111,7 +1112,7 @@ export const CompanyAdminPortalPage: React.FC = () => {
           Đăng xuất
         </button>
       </header>
-      <div className="mx-auto flex max-w-7xl gap-6 p-6">
+      <div className="mx-auto flex max-w-7xl gap-3 p-3">
         <aside className="w-64 shrink-0 border bg-white p-3">
           {TABS.map(([id, label]) => (
             <button
@@ -1135,7 +1136,7 @@ export const CompanyAdminPortalPage: React.FC = () => {
 
 // ── Shared UI Components ───────────────────────────────────────────────────────
 const Panel = ({ title, subtitle, children }: { title: string; subtitle?: string; children?: React.ReactNode }) => (
-  <section className="border bg-white p-6">
+  <section className="border bg-white p-4">
     <h2 className="text-2xl font-bold">{title}</h2>
     {subtitle && <p className="mt-2 text-slate-500">{subtitle}</p>}
     <div className="mt-6">{children}</div>
@@ -1150,12 +1151,18 @@ const Field = ({ label, value, onChange, placeholder }: { label: string; value: 
 );
 
 const SelectField = ({ label, value, onChange, children }: { label: string; value: string; onChange: (value: string) => void; children: React.ReactNode }) => (
-  <label className="text-sm font-semibold">
-    {label}
-    <select className="mt-2 w-full border p-2 font-normal" value={value} onChange={e => onChange(e.target.value)}>
-      {children}
-    </select>
-  </label>
+  <div className="text-sm font-semibold">
+    <div>{label}</div>
+    <div className="mt-2">
+      <CustomSelect
+        className="w-full h-9 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800"
+        value={value}
+        onChange={e => onChange(e.target.value)}
+      >
+        {children}
+      </CustomSelect>
+    </div>
+  </div>
 );
 
 const Toggle = ({ title, description, value, onChange }: { title: string; description: string; value: boolean; onChange: (value: boolean) => void }) => (

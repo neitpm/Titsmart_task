@@ -15,7 +15,7 @@ interface TransactionModalProps {
   onSave: (transaction: Omit<InventoryTransaction, 'id' | 'createdAt'>) => void;
 }
 
-const inputClass = 'w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white';
+const inputClass = 'w-full h-9 px-3 border border-slate-200 rounded-lg text-[13px] font-medium text-slate-900 focus:border-primary focus:ring-2 focus:ring-primary/10 focus:outline-none bg-white';
 
 export const TransactionModal: React.FC<TransactionModalProps> = ({ isOpen, type, materials, defaultMaterialId, onClose, onSave }) => {
   const [materialId, setMaterialId] = useState('');
@@ -75,7 +75,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({ isOpen, type
               tone={type === 'IMPORT' ? 'emerald' : 'amber'}
             />
             {selectedMaterial && (
-              <span className="font-mono text-[11px] text-slate-600">
+              <span className="font-sans tabular-nums text-[11px] text-slate-600">
                 Tồn: {formatNumber(materialCurrentStock(selectedMaterial))} {selectedMaterial.unit}
               </span>
             )}
@@ -90,14 +90,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({ isOpen, type
           </CustomSelect>
         </Field>
         {selectedMaterial && (
-          <div className="grid grid-cols-3 gap-2 bg-slate-50 border border-slate-200 rounded-none p-3 text-[11px] text-slate-600">
+          <div className="grid grid-cols-3 gap-2 bg-slate-50 border border-slate-200 rounded-lg p-3 text-[11px] text-slate-600">
             <div><b>Danh mục:</b> {selectedMaterial.category || '-'}</div>
             <div><b>Quy cách:</b> {selectedMaterial.specs || selectedMaterial.englishName || '-'}</div>
             <div><b>ĐVT:</b> {selectedMaterial.unit || '-'}</div>
           </div>
         )}
         {type === 'EXPORT' && selectedMaterial && Number(quantity || 0) > materialCurrentStock(selectedMaterial) && (
-          <div className="px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 font-semibold flex items-center gap-1.5">
+          <div /* allow-badge-border */ className="px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 font-semibold flex items-center gap-1.5">
             <span className="material-symbols-outlined text-[16px]">warning</span>
             <span>
               Cảnh báo âm kho: {selectedMaterial.name} chỉ còn {formatNumber(materialCurrentStock(selectedMaterial))} {selectedMaterial.unit}, không đủ xuất {formatNumber(Number(quantity || 0))} {selectedMaterial.unit}.
@@ -112,8 +112,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({ isOpen, type
         {type === 'EXPORT' && <Field label="Người Nhận Vật Tư"><input value={receiverName} onChange={(event) => setReceiverName(event.target.value)} className={inputClass} /></Field>}
         <Field label="Ghi Chú"><input value={notes} onChange={(event) => setNotes(event.target.value)} className={inputClass} /></Field>
         <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
-          <button type="button" onClick={onClose} className="px-4 py-1.5 border border-slate-200 rounded-none font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
-          <button type="submit" className={`px-5 py-1.5 text-white rounded-none font-bold hover:opacity-90 ${type === 'IMPORT' ? 'bg-emerald-600' : 'bg-amber-500'}`}>Lưu {type === 'IMPORT' ? 'Nhập Kho' : 'Xuất Kho'}</button>
+          <button type="button" onClick={onClose} className="h-9 px-3.5 border border-slate-200 rounded-lg bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center justify-center whitespace-nowrap cursor-pointer">Hủy</button>
+          <button type="submit" className={`h-9 px-4 text-white rounded-lg text-xs font-semibold hover:opacity-95 inline-flex items-center justify-center whitespace-nowrap cursor-pointer ${type === 'IMPORT' ? 'bg-emerald-600' : 'bg-amber-600'}`}>Lưu {type === 'IMPORT' ? 'Nhập Kho' : 'Xuất Kho'}</button>
         </div>
       </form>
     </Modal>

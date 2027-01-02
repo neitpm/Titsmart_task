@@ -135,7 +135,7 @@ export const OcrUploadPanel: React.FC<OcrUploadPanelProps> = ({ onExtracted, com
   const previewRows = extractedPreview ? getPreviewRows(extractedPreview) : [];
 
   return (
-    <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-3 text-xs">
+    <div /* allow-badge-border */ className="rounded-xl border border-blue-100 bg-blue-50/60 p-3 text-xs">
       <div className="flex flex-col gap-2 md:gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-2 font-extrabold text-primary text-xs">
@@ -231,7 +231,7 @@ export const OcrUploadPanel: React.FC<OcrUploadPanelProps> = ({ onExtracted, com
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {previewRows.map((row) => (
               <div key={row.label} className="rounded-md border border-slate-100 bg-slate-50 px-3 py-2">
-                <p className="text-[10px] font-bold uppercase text-slate-500">{row.label}</p>
+                <p className="text-[11px] font-bold uppercase text-slate-500">{row.label}</p>
                 <p className="mt-1 line-clamp-2 font-semibold text-slate-800">{row.value}</p>
               </div>
             ))}
@@ -240,7 +240,7 @@ export const OcrUploadPanel: React.FC<OcrUploadPanelProps> = ({ onExtracted, com
       )}
 
       {message && (
-        <div className={`mt-3 rounded-lg border px-3 py-2 font-semibold ${message.type === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : message.type === 'warning' ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-blue-200 bg-blue-50 text-blue-700'}`}>
+        <div /* allow-badge-border */ className={`mt-3 rounded-lg border px-3 py-2 font-semibold ${message.type === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : message.type === 'warning' ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-blue-200 bg-blue-50 text-blue-700'}`}>
           {message.text}
         </div>
       )}

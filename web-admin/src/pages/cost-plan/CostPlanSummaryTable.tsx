@@ -4,11 +4,14 @@ import { useAuthStore, isCompanyAdmin, isDirector } from '../../services/authSto
 import { useRoleLevelStore } from '../../services/roleLevelStore';
 import { isHighestLevelPerson } from '../../utils/taskPermission';
 import { DirectFundTransferTab } from './DirectFundTransferTab';
+import { StatusDot } from '@/components/common/StatusDot';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { useUIStore } from '../../services/uiStore';
 import { Modal } from '../../components/common/Modal';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { ProjectExpense, LaborPayroll } from '../../types';
+import { RowActionMenu } from '../../components/common/RowActionMenu';
+import { AlertTriangle, Check } from 'lucide-react';
 
 interface CostPlanSummaryTableProps {
   expenses: ProjectExpense[];
@@ -57,6 +60,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
   const activeTabTextCls = isOpsErp ? 'bg-white text-[#932616] shadow-xs' : 'bg-white text-[#002060] shadow-xs';
   const expandBtnCls = isOpsErp
     ? 'border-[#D4D4D8] bg-white text-[#932616] hover:bg-[#F9FAFB]'
+    // allow-badge-border
     : 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100';
   const [showAddFundModal, setShowAddFundModal] = useState(false);
   const [fundAmountInput, setFundAmountInput] = useState('');
@@ -268,7 +272,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                   );
                 }).length;
                 return pendingCount > 0 ? (
-                  <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-tight">
+                  <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[11px] font-bold leading-tight">
                     {pendingCount}
                   </span>
                 ) : null;
@@ -320,20 +324,20 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
       {/* THANH TỔNG CỘNG TOÀN DỰ ÁN (MOBILE) */}
       <div className="md:hidden grid grid-cols-3 divide-x divide-slate-200 border-y border-slate-200 bg-slate-50">
         <div className="px-2 py-2 min-w-0">
-          <div className="text-[10px] font-semibold text-slate-500 uppercase truncate">Quỹ nhận</div>
-          <div className={`text-xs font-bold font-mono tabular-nums ${fundTotalTextCls} truncate mt-0.5`}>
+          <div className="text-[11px] font-semibold text-slate-500 uppercase truncate">Quỹ nhận</div>
+          <div className={`text-xs font-bold font-sans tabular-nums ${fundTotalTextCls} truncate mt-0.5`}>
             {money(netProjectFund)} đ
           </div>
         </div>
         <div className="px-2 py-2 min-w-0">
-          <div className="text-[10px] font-semibold text-slate-500 uppercase truncate">Đã chi</div>
-          <div className="text-xs font-bold font-mono tabular-nums text-slate-900 truncate mt-0.5">
+          <div className="text-[11px] font-semibold text-slate-500 uppercase truncate">Đã chi</div>
+          <div className="text-xs font-bold font-sans tabular-nums text-slate-900 truncate mt-0.5">
             {money(netProjectChi)} đ
           </div>
         </div>
         <div className="px-2 py-2 min-w-0">
-          <div className="text-[10px] font-semibold text-slate-500 uppercase truncate">Còn tồn quỹ</div>
-          <div className={`text-xs font-bold font-mono tabular-nums truncate mt-0.5 ${summary.tonCuoiKy < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
+          <div className="text-[11px] font-semibold text-slate-500 uppercase truncate">Còn tồn quỹ</div>
+          <div className={`text-xs font-bold font-sans tabular-nums truncate mt-0.5 ${summary.tonCuoiKy < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
             {money(summary.tonCuoiKy)} đ
           </div>
         </div>
@@ -356,10 +360,11 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
               <span>Danh sách yêu cầu</span>
             </div>
             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap w-full sm:w-auto">
-              <select
+              <CustomSelect
+                variant="toolbar"
                 value={fundStatusFilter}
                 onChange={(e) => setFundStatusFilter(e.target.value)}
-                className="rounded-none border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#002060] cursor-pointer max-w-full"
+                className="h-8 text-xs font-semibold"
               >
                 <option value="ALL">Tất cả trạng thái</option>
                 <option value="Chờ kiểm tra">Chờ kiểm tra</option>
@@ -369,7 +374,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                 <option value="Đã hoàn tất">Đã hoàn tất</option>
                 <option value="Từ chối">Từ chối</option>
                 <option value="Đã chi">Đã chi</option>
-              </select>
+              </CustomSelect>
               <div className="relative flex-1 min-w-[120px] sm:flex-initial">
                 <span className="material-symbols-outlined text-[14px] text-slate-500 absolute left-2 top-1/2 -translate-y-1/2">search</span>
                 <input
@@ -404,6 +409,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                   : 'Chờ kiểm tra';
                 const stBadge =
                   st === 'COMPLETED' || st === 'APPROVED' ? 'bg-white text-emerald-700 border-emerald-300'
+                  // allow-badge-border
                   : st === 'REJECTED' || st === 'REJECTED_BY_CHECKER' ? 'bg-rose-50 text-rose-700 border-rose-200'
                   : 'bg-slate-50 text-slate-800 border-slate-200';
                 return {
@@ -470,7 +476,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                 {/* Mobile Card List (Danh sách yêu cầu) */}
                 <div className="md:hidden divide-y divide-slate-200 bg-white">
                   {list.length === 0 ? (
-                    <div className="px-4 py-6 text-center text-xs text-slate-500 italic">
+                    <div className="px-3 py-4 text-center text-xs text-slate-500 italic">
                       Chưa có phiếu chi hoặc yêu cầu cấp quỹ nào cho dự án này.
                     </div>
                   ) : (
@@ -482,12 +488,12 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="font-mono text-[11px] font-bold text-slate-700 shrink-0">{item.code}</span>
+                            <span className="font-sans tabular-nums text-[11px] font-bold text-slate-700 shrink-0">{item.code}</span>
                             <span className="text-[11px] font-semibold text-slate-500 truncate">
                               · {item.typeLabel}
                             </span>
                           </div>
-                          <span className="font-mono font-bold text-xs tabular-nums text-slate-900 shrink-0">
+                          <span className="font-sans font-bold text-xs tabular-nums text-slate-900 shrink-0">
                             {item.amount.toLocaleString('vi-VN')} đ
                           </span>
                         </div>
@@ -527,7 +533,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                     <tbody className="divide-y divide-slate-100">
                       {list.length === 0 ? (
                         <tr>
-                          <td colSpan={9} className="px-4 py-6 text-center text-slate-500 italic">
+                          <td colSpan={9} className="px-3 py-2 text-center text-slate-500 italic">
                             Chưa có phiếu chi hoặc yêu cầu cấp quỹ nào cho dự án này.
                           </td>
                         </tr>
@@ -542,7 +548,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                               title={canOpen ? 'Nhấn để xem chi tiết / xử lý phiếu cấp quỹ' : undefined}
                             >
                               <td className="px-3 py-2 text-center text-slate-500">{idx + 1}</td>
-                              <td className="px-3 py-2 font-mono font-semibold text-slate-700">{item.code}</td>
+                              <td className="px-3 py-2 font-sans tabular-nums font-semibold text-slate-700">{item.code}</td>
                               <td className="px-3 py-2 text-slate-600">{item.dateStr}</td>
                               <td className="px-3 py-2 text-right font-bold text-slate-900">{item.amount.toLocaleString('vi-VN')} đ</td>
                               <td className="px-3 py-2">
@@ -606,16 +612,16 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                           </span>
                           <span className="font-bold text-xs text-slate-900 truncate">{name}</span>
                           {isSelected && (
-                            <span className={`text-[10px] font-bold shrink-0 ${primaryTextCls}`}>
+                            <span className={`text-[11px] font-bold shrink-0 ${primaryTextCls}`}>
                               · Đang lọc
                             </span>
                           )}
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
-                          <span className={`font-mono font-bold text-xs tabular-nums ${isOver ? 'text-rose-600' : 'text-emerald-700'}`}>
+                          <span className={`font-sans font-bold text-xs tabular-nums ${isOver ? 'text-rose-600' : 'text-emerald-700'}`}>
                             {money(ton)} đ
                           </span>
-                          <span className={`inline-flex items-center gap-1 text-[10px] font-bold ${
+                          <span className={`inline-flex items-center gap-1 text-[11px] font-bold ${
                             isOver
                               ? 'text-rose-700'
                               : ton === 0
@@ -629,7 +635,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                       </div>
 
                       <div className="flex items-center justify-between gap-2">
-                        <div className="text-[11px] font-mono text-slate-600 truncate min-w-0">
+                        <div className="text-[11px] font-sans tabular-nums text-slate-600 truncate min-w-0">
                           Quỹ: {money(quyNhan)} · Đã chi: {money(daChi)}
                         </div>
                         <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
@@ -700,13 +706,13 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                   <th className="py-2 px-3 text-right min-w-[110px]">Đã chi (đ)</th>
                   <th className="py-2 px-3 text-right min-w-[110px]">Còn tồn quỹ (đ)</th>
                   <th className="py-2 px-3 text-center min-w-[100px]">Trạng thái</th>
-                  <th className="py-2 px-3 text-center w-28">Thao tác</th>
+                  <th className="py-2 px-2 text-center w-[56px]">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
                 {spenderNames.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-4 text-center text-slate-500 italic">Chưa có giao dịch chi phí của nhân sự nào.</td>
+                    <td colSpan={7} className="px-3 py-2 text-center text-slate-500 italic">Chưa có giao dịch chi phí của nhân sự nào.</td>
                   </tr>
                 ) : (
                   spenderNames.map((name, idx) => {
@@ -732,7 +738,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                             </span>
                             <span>{name}</span>
                             {isSelected && (
-                              <span className="text-[10px] px-1.5 py-0.2 bg-blue-100 text-blue-700 rounded-full font-bold">Đang lọc</span>
+                              <span className="text-[11px] px-1.5 py-0.2 bg-blue-100 text-blue-700 rounded-full font-bold">Đang lọc</span>
                             )}
                           </div>
                         </td>
@@ -758,48 +764,38 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                               {isOver ? 'Âm quỹ' : ton === 0 ? 'Hết quỹ' : 'Còn giữ quỹ'}
                             </span>
                             {isOver && data.transferredOut > 0 && (
-                              <span className="text-[10px] text-slate-600 font-semibold" title={`Nhân sự này đã chuyển ${money(data.transferredOut)} đ sang dự án khác`}>
+                              <span className="text-[11px] text-slate-600 font-semibold" title={`Nhân sự này đã chuyển ${money(data.transferredOut)} đ sang dự án khác`}>
                                 Đã chuyển DA khác {money(data.transferredOut)} đ
                               </span>
                             )}
                           </div>
                         </td>
-                        <td className="py-2 px-3 text-center" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex items-center justify-center gap-1">
-                            {onSelectSpender && (
-                              <button
-                                type="button"
-                                onClick={() => onSelectSpender(isSelected ? 'all' : name)}
-                                className={`p-1 rounded text-xs cursor-pointer ${
-                                  isSelected ? 'bg-blue-600 text-white' : 'text-primary hover:bg-blue-100'
-                                }`}
-                                title={isSelected ? 'Hủy lọc' : `Lọc xem phiếu chi của ${name}`}
-                              >
-                                <span className="material-symbols-outlined text-[15px]">filter_alt</span>
-                              </button>
-                            )}
-                            {onAllocateFund && (
-                              <button
-                                type="button"
-                                onClick={() => onAllocateFund(name)}
-                                className="p-1 text-emerald-600 hover:bg-emerald-100 rounded text-xs cursor-pointer"
-                                title={`Cấp / Nạp thêm quỹ cho ${name}`}
-                              >
-                                <span className="material-symbols-outlined text-[15px]">add_circle</span>
-                              </button>
-                            )}
-                            {onTransferFund && (
-                              <button
-                                type="button"
-                                onClick={() => openTransferModal(name)}
-                                className="p-1 text-amber-600 hover:bg-amber-100 rounded text-xs cursor-pointer"
-                                title={`Chuyển quỹ từ ${name} sang dự án khác`}
-                              >
-                                <span className="material-symbols-outlined text-[15px]">swap_horiz</span>
-                              </button>
-                            )}
-
-                          </div>
+                        <td className="py-2 px-2 text-center w-[56px]" onClick={(e) => e.stopPropagation()}>
+                          <RowActionMenu
+                            items={[
+                              {
+                                key: 'filter',
+                                label: isSelected ? 'Hủy lọc phiếu chi' : `Lọc phiếu chi (${name})`,
+                                icon: 'filter_alt',
+                                hidden: !onSelectSpender,
+                                onClick: () => onSelectSpender?.(isSelected ? 'all' : name),
+                              },
+                              {
+                                key: 'allocate',
+                                label: 'Cấp / Nạp thêm quỹ',
+                                icon: 'add_circle',
+                                hidden: !onAllocateFund,
+                                onClick: () => onAllocateFund?.(name),
+                              },
+                              {
+                                key: 'transfer',
+                                label: 'Chuyển quỹ sang DA khác',
+                                icon: 'swap_horiz',
+                                hidden: !onTransferFund,
+                                onClick: () => openTransferModal(name),
+                              },
+                            ]}
+                          />
                         </td>
                       </tr>
                     );
@@ -808,20 +804,30 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
               </tbody>
               <tfoot>
                 <tr className="bg-slate-100 font-black border-t-2 border-slate-300 text-slate-900 text-xs">
-                  <td colSpan={2} className="py-2.5 px-3 text-right uppercase text-[11px] text-slate-700">
+                  <td colSpan={2} className="py-1.5 px-2.5 text-right uppercase text-[11px] text-slate-700">
                     Tổng cộng toàn dự án:
                   </td>
-                  <td className={`py-2.5 px-3 text-right ${fundTotalTextCls} font-bold`}>
+                  <td className={`py-1.5 px-2.5 text-right ${fundTotalTextCls} font-bold`}>
                     {money(summary.totalProjectFund - Object.values(summary.bySpender).reduce((s, d) => s + (d.transferredOut || 0), 0))} đ
                   </td>
-                  <td className="py-2.5 px-3 text-right text-indigo-900 font-bold">
+                  <td className="py-1.5 px-2.5 text-right text-indigo-900 font-bold">
                     {money(summary.totalChi - Object.values(summary.bySpender).reduce((s, d) => s + (d.transferredOut || 0), 0))} đ
                   </td>
-                  <td className={`py-2.5 px-3 text-right font-black ${summary.tonCuoiKy < 0 ? 'text-red-600' : 'text-emerald-700'}`}>
+                  <td className={`py-1.5 px-2.5 text-right font-black ${summary.tonCuoiKy < 0 ? 'text-red-600' : 'text-emerald-700'}`}>
                     {money(summary.tonCuoiKy)} đ
                   </td>
-                  <td colSpan={2} className="py-2.5 px-3 text-center text-[11px] font-semibold text-slate-600">
-                    {summary.tonCuoiKy < 0 ? '⚠️ Toàn DA đang âm quỹ' : '✓ Toàn DA còn tồn quỹ'}
+                  <td colSpan={2} className="py-1.5 px-2.5 text-center text-[11px] font-semibold text-slate-600">
+                    {summary.tonCuoiKy < 0 ? (
+                      <span className="inline-flex items-center justify-center gap-1 text-rose-600">
+                        <AlertTriangle size={14} strokeWidth={2} className="shrink-0" />
+                        <span>Toàn DA đang âm quỹ</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center justify-center gap-1 text-emerald-700">
+                        <Check size={14} strokeWidth={2} className="shrink-0" />
+                        <span>Toàn DA còn tồn quỹ</span>
+                      </span>
+                    )}
                   </td>
                 </tr>
               </tfoot>
@@ -833,7 +839,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
       {/* MODAL TỔNG HỢP CHI TIẾT TẤT CẢ NHÂN SỰ (FULL DIALOG KHI CẦN XEM TOÀN MÀN HÌNH) */}
       <Modal isOpen={showPersonalModal} onClose={() => setShowPersonalModal(false)} title="DASHBOARD CHI PHÍ & TỒN QUỸ THEO TỪNG NHÂN SỰ" size="xl">
         <div className="space-y-4 p-1 md:p-3 max-h-[75vh] overflow-y-auto custom-scrollbar">
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-blue-50/60 p-3 rounded-none border border-blue-100 text-xs text-slate-700">
+          <div /* allow-badge-border */ className="flex flex-wrap items-center justify-between gap-2 bg-blue-50/60 p-3 rounded-none border border-blue-100 text-xs text-slate-700">
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-blue-600 text-base">info</span>
               <span>Bảng tổng hợp phản ánh số tiền được cấp (Quỹ nhận), số tiền đã chi tiêu và số dư tồn quỹ của từng nhân sự phụ trách.</span>
@@ -850,13 +856,13 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
               <table className="w-full text-left border-collapse min-w-[650px] text-xs">
                 <thead>
                   <tr className="bg-slate-100/80 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-tight">
-                    <th className="py-2.5 px-3 text-center w-12">STT</th>
-                    <th className="py-2.5 px-3 min-w-[140px]">Người phụ trách / Nhân sự</th>
-                    <th className="py-2.5 px-3 text-right min-w-[110px]">Quỹ nhận (đ)</th>
-                    <th className="py-2.5 px-3 text-right min-w-[110px]">Đã chi (đ)</th>
-                    <th className="py-2.5 px-3 text-right min-w-[110px]">Tồn quỹ (đ)</th>
-                    <th className="py-2.5 px-3 text-center w-28">Trạng thái</th>
-                    <th className="py-2.5 px-3 text-center w-28">Thao tác</th>
+                    <th className="py-2 px-2 text-center w-10">STT</th>
+                    <th className="py-2 px-2.5 min-w-[140px]">Người phụ trách / Nhân sự</th>
+                    <th className="py-2 px-2.5 text-right min-w-[105px]">Quỹ nhận (đ)</th>
+                    <th className="py-2 px-2.5 text-right min-w-[105px]">Đã chi (đ)</th>
+                    <th className="py-2 px-2.5 text-right min-w-[105px]">Tồn quỹ (đ)</th>
+                    <th className="py-2 px-2 text-center w-24">Trạng thái</th>
+                    <th className="py-2 px-1.5 text-center w-[48px]">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
@@ -871,80 +877,68 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                         key={name}
                         className={`hover:bg-blue-50/40 transition-colors ${isSelected ? 'bg-blue-50/70 font-semibold' : ''}`}
                       >
-                        <td className="py-2.5 px-3 text-center text-slate-500 text-[11px]">{idx + 1}</td>
-                        <td className="py-2.5 px-3 font-bold text-slate-900">
+                        <td className="py-1.5 px-2 text-center text-slate-500 text-[11px]">{idx + 1}</td>
+                        <td className="py-1.5 px-2.5 font-bold text-slate-900">
                           <div className="flex items-center gap-1.5">
                             <span className="material-symbols-outlined text-[15px] text-slate-500">
                               {name === 'DỰ ÁN' ? 'apartment' : 'person'}
                             </span>
                             <span>{name}</span>
                             {isSelected && (
-                              <span className="text-[10px] px-1 py-0.2 bg-blue-100 text-blue-700 rounded">Đang lọc</span>
+                              <span className="text-[11px] px-1 py-0.2 bg-blue-100 text-blue-700 rounded">Đang lọc</span>
                             )}
                           </div>
                         </td>
-                        <td className="py-2.5 px-3 text-right font-semibold text-slate-800">
+                        <td className="py-1.5 px-2.5 text-right font-semibold text-slate-800">
                           {money(data.quy)}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-semibold text-slate-800">
+                        <td className="py-1.5 px-2.5 text-right font-semibold text-slate-800">
                           {money(data.chi)}
                         </td>
-                        <td className={`py-2.5 px-3 text-right font-bold ${isOver ? 'text-red-600' : 'text-emerald-700'}`}>
+                        <td className={`py-1.5 px-2.5 text-right font-bold ${isOver ? 'text-red-600' : 'text-emerald-700'}`}>
                           {money(ton)}
                         </td>
-                        <td className="py-2.5 px-3 text-center">
-                          <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            isOver 
-                              ? 'bg-rose-50 text-rose-700 border border-rose-200' 
-                              : ton === 0 
-                                ? 'bg-slate-50 text-slate-600 border border-slate-200' 
-                                : 'bg-white text-emerald-700 border border-emerald-300'
-                          }`}>
-                            {isOver ? 'Âm quỹ' : ton === 0 ? 'Đã hết quỹ' : 'Còn giữ quỹ'}
-                          </span>
+                        <td className="py-1.5 px-2 text-center">
+                          <StatusDot
+                            status={isOver ? 'Âm quỹ' : ton === 0 ? 'Đã hết quỹ' : 'Còn giữ quỹ'}
+                            tone={isOver ? 'danger' : ton === 0 ? 'neutral' : 'success'}
+                          />
                         </td>
-                        <td className="py-2.5 px-3 text-center">
-                          <div className="flex items-center justify-center gap-1">
-                            {onSelectSpender && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  onSelectSpender(isSelected ? 'all' : name);
+                        <td className="py-1.5 px-1.5 text-center w-[48px]" onClick={(e) => e.stopPropagation()}>
+                          <RowActionMenu
+                            items={[
+                              {
+                                key: 'filter',
+                                label: isSelected ? 'Hủy lọc phiếu chi' : 'Lọc xem phiếu chi',
+                                icon: 'filter_alt',
+                                hidden: !onSelectSpender,
+                                onClick: () => {
+                                  onSelectSpender?.(isSelected ? 'all' : name);
                                   setShowPersonalModal(false);
-                                }}
-                                className="p-1 text-primary hover:bg-blue-100 rounded text-xs font-semibold cursor-pointer"
-                                title="Lọc xem phiếu chi của nhân sự này"
-                              >
-                                <span className="material-symbols-outlined text-[16px]">filter_alt</span>
-                              </button>
-                            )}
-                            {onAllocateFund && (
-                              <button
-                                type="button"
-                                onClick={() => {
+                                },
+                              },
+                              {
+                                key: 'allocate',
+                                label: 'Cấp / Nạp thêm quỹ',
+                                icon: 'add_circle',
+                                hidden: !onAllocateFund,
+                                onClick: () => {
                                   setShowPersonalModal(false);
-                                  onAllocateFund(name);
-                                }}
-                                className="p-1 text-emerald-600 hover:bg-emerald-100 rounded text-xs cursor-pointer"
-                                title="Cấp / Nạp thêm quỹ cho nhân sự này"
-                              >
-                                <span className="material-symbols-outlined text-[16px]">add_circle</span>
-                              </button>
-                            )}
-                            {onTransferFund && (
-                              <button
-                                type="button"
-                                onClick={() => {
+                                  onAllocateFund?.(name);
+                                },
+                              },
+                              {
+                                key: 'transfer',
+                                label: 'Chuyển quỹ sang DA khác',
+                                icon: 'swap_horiz',
+                                hidden: !onTransferFund,
+                                onClick: () => {
                                   setShowPersonalModal(false);
                                   openTransferModal(name);
-                                }}
-                                className="p-1 text-amber-600 hover:bg-amber-100 rounded text-xs cursor-pointer"
-                                title="Chuyển quỹ từ nhân sự này sang dự án khác"
-                              >
-                                <span className="material-symbols-outlined text-[16px]">swap_horiz</span>
-                              </button>
-                            )}
-                          </div>
+                                },
+                              },
+                            ]}
+                          />
                         </td>
                       </tr>
                     );
@@ -952,19 +946,19 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                 </tbody>
                 <tfoot>
                   <tr className="bg-slate-100/90 font-black border-t-2 border-slate-300 text-slate-900">
-                    <td colSpan={2} className="py-2.5 px-3 text-right uppercase text-[11px]">
+                    <td colSpan={2} className="py-1.5 px-2.5 text-right uppercase text-[11px]">
                       Tổng cộng toàn dự án:
                     </td>
-                    <td className="py-2.5 px-3 text-right text-blue-900">
+                    <td className="py-1.5 px-2.5 text-right text-blue-900">
                       {money(summary.totalProjectFund)}
                     </td>
-                    <td className="py-2.5 px-3 text-right text-indigo-900">
+                    <td className="py-1.5 px-2.5 text-right text-indigo-900">
                       {money(summary.totalChi)}
                     </td>
-                    <td className={`py-2.5 px-3 text-right ${summary.tonCuoiKy < 0 ? 'text-red-600' : 'text-emerald-700'}`}>
+                    <td className={`py-1.5 px-2.5 text-right ${summary.tonCuoiKy < 0 ? 'text-red-600' : 'text-emerald-700'}`}>
                       {money(summary.tonCuoiKy)}
                     </td>
-                    <td colSpan={2} className="py-2.5 px-3 text-center text-slate-500 font-normal text-[11px]">
+                    <td colSpan={2} className="py-1.5 px-2.5 text-center text-slate-500 font-normal text-[11px]">
                       {summary.tonCuoiKy < 0 ? 'Dự án đang âm quỹ' : 'Dự án còn tồn quỹ'}
                     </td>
                   </tr>
@@ -978,7 +972,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
       {/* MODAL THÊM / NẠP QUỸ CÔNG TRÌNH */}
       <Modal isOpen={showAddFundModal} onClose={() => setShowAddFundModal(false)} title="THÊM / NẠP QUỸ CÔNG TRÌNH" size="md">
         <form onSubmit={handleSaveFundModal} className="p-4 space-y-4">
-          <div className="bg-blue-50/60 p-3.5 rounded-none border border-blue-100 space-y-2 text-xs">
+          <div /* allow-badge-border */ className="bg-blue-50/60 p-3.5 rounded-none border border-blue-100 space-y-2 text-xs">
             <div className="flex justify-between items-center text-slate-600">
               <span className="font-medium">Quỹ ban đầu / hiện tại:</span>
               <span className="font-bold text-slate-800 text-sm">{money(summary.totalProjectFund)} VNĐ</span>
@@ -1053,7 +1047,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
       {/* MODAL CHUYỂN QUỸ */}
       <Modal isOpen={showTransferFundModal} onClose={() => setShowTransferFundModal(false)} title="CHUYỂN QUỸ DỰ ÁN" size="md">
         <form onSubmit={handleSaveTransferModal} className="p-4 space-y-4">
-          <div className="bg-amber-50/70 p-3.5 rounded-none border border-amber-200 space-y-1.5 text-xs text-amber-900">
+          <div /* allow-badge-border */ className="bg-amber-50/70 p-3.5 rounded-none border border-amber-200 space-y-1.5 text-xs text-amber-900">
             <div className="flex justify-between items-center font-bold">
               <span>Dự án nguồn:</span>
               <span className="text-primary font-black">{currentProjectCode || 'Dự án hiện tại'}</span>

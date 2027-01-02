@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { TelemetryRingGauge, BentoPanel } from '../dashboard/TelemetryRingGauge';
+import { StatusDot } from '@/components/common/StatusDot';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -449,7 +450,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
   };
 
   return (
-    <div className="flex-1 w-full max-w-full min-w-0 overflow-y-auto overflow-x-hidden bg-white text-slate-800 divide-y divide-slate-200 custom-scrollbar pb-16 md:pb-0">
+    <div className="flex-1 w-full max-w-full min-w-0 overflow-y-auto overflow-x-hidden p-[2px] bg-white text-slate-800 divide-y divide-slate-200 custom-scrollbar pb-16 md:pb-0">
       {/* 1. Header & Bộ lọc dùng chung */}
       <section className="px-3 py-2 bg-white flex flex-col md:flex-row md:flex-wrap items-stretch md:items-center gap-2 border-b border-slate-200">
         {/* Search Input FIRST */}
@@ -468,39 +469,37 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
 
         {/* 2 Dropdowns Side-by-Side */}
         <div className="grid grid-cols-2 md:flex items-center gap-2 w-full md:w-auto">
-          <div className="w-full md:w-48 min-w-0">
-            <CustomSelect
-              value={selectedScope}
-              onChange={(e) => setSelectedScope(e.target.value)}
-              searchable
-              className="text-xs py-1.5 px-2.5 !rounded bg-white border border-slate-200 w-full"
-            >
-              <option value="ALL">Tất cả kho</option>
-              <option value="MAIN">Kho tổng</option>
-              <option value="PROJECT_ALL">Tất cả kho dự án</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.code}>
-                  {p.name}
-                </option>
-              ))}
-            </CustomSelect>
-          </div>
+          <CustomSelect
+            variant="toolbar"
+            value={selectedScope}
+            onChange={(e) => setSelectedScope(e.target.value)}
+            searchable
+            className="w-full md:w-auto md:max-w-[210px]"
+          >
+            <option value="ALL">Tất cả kho</option>
+            <option value="MAIN">Kho tổng</option>
+            <option value="PROJECT_ALL">Tất cả kho dự án</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.code}>
+                {p.name}
+              </option>
+            ))}
+          </CustomSelect>
 
-          <div className="w-full md:w-40 min-w-0">
-            <CustomSelect
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              searchable
-              className="text-xs py-1.5 px-2.5 !rounded bg-white border border-slate-200 w-full"
-            >
-              <option value="ALL">Tất cả danh mục</option>
-              {categories.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </CustomSelect>
-          </div>
+          <CustomSelect
+            variant="toolbar"
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            searchable
+            className="w-full md:w-auto md:max-w-[180px]"
+          >
+            <option value="ALL">Tất cả danh mục</option>
+            {categories.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </CustomSelect>
         </div>
 
         {/* Time Presets */}
@@ -551,7 +550,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
         <>
           <div className="p-2 bg-[#F4F6F9]">
             <BentoPanel title="Chỉ số Điều hành Kho Vật tư (MES)" subtitle="Còn tồn – Sắp hết – Hết tồn – Tài sản" bodyClassName="p-2">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-[2px]">
                 <TelemetryRingGauge
                   label="Còn tồn an toàn"
                   valuePct={filteredMaterials.length > 0 ? Math.min(100, Math.round((stockSummary.inStockCount / filteredMaterials.length) * 100)) : 0}
@@ -647,17 +646,15 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
                     className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-bold text-[#002060]">{r.code || '—'}</span>
-                      <span className="px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                        {r.status}
-                      </span>
+                      <span className="font-sans tabular-nums text-xs font-bold text-[#002060]">{r.code || '—'}</span>
+                      <StatusDot status={r.status} tone="danger" />
                     </div>
                     <div className="mt-1 text-xs font-bold text-slate-900 line-clamp-2">{r.name}</div>
                     <div className="flex items-center justify-between gap-2 mt-1 text-[11px] text-slate-500">
                       <span className="truncate">📍 {r.warehouseOrProject}</span>
-                      <span className="font-mono font-bold text-slate-800 shrink-0">Tồn: {r.stockText}</span>
+                      <span className="font-sans tabular-nums font-bold text-slate-800 shrink-0">Tồn: {r.stockText}</span>
                     </div>
-                    <div className="mt-1 text-[10.5px] font-semibold text-rose-700 line-clamp-1">
+                    <div className="mt-1 text-[11px] font-semibold text-rose-700 line-clamp-1">
                       • {r.reason}
                     </div>
                   </div>
@@ -708,7 +705,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
             <div className="p-3 flex flex-col">
               <div className="mb-2">
                 <div className="text-[11px] font-bold text-[#002060] uppercase tracking-wider">A. Nhập – xuất theo thời gian</div>
-                <div className="text-[10px] text-slate-500">
+                <div className="text-[11px] text-slate-500">
                   {txTimeSeries.useCountMode
                     ? 'Đơn vị: Số lượt giao dịch (nhiều ĐVT khác nhau)'
                     : `Đơn vị: Số lượng (${txTimeSeries.singleUnit || 'đơn vị'})`}
@@ -737,7 +734,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
             <div className="p-3 flex flex-col">
               <div className="mb-2">
                 <div className="text-[11px] font-bold text-[#002060] uppercase tracking-wider">B. Vật tư cần bổ sung</div>
-                <div className="text-[10px] text-slate-500">Tồn thực tế so với mức tồn tối thiểu</div>
+                <div className="text-[11px] text-slate-500">Tồn thực tế so với mức tồn tối thiểu</div>
               </div>
               {!stockSummary.hasMinConfig ? (
                 <div className="py-6 text-center text-xs text-slate-500">Chưa cấu hình mức tồn tối thiểu</div>
@@ -770,7 +767,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
               <div className="flex items-center justify-between gap-2 mb-2">
                 <div>
                   <div className="text-[11px] font-bold text-[#002060] uppercase tracking-wider">C. Phân bổ tài sản</div>
-                  <div className="text-[10px] text-slate-500">Bấm để mở danh sách tài sản cấp phát</div>
+                  <div className="text-[11px] text-slate-500">Bấm để mở danh sách tài sản cấp phát</div>
                 </div>
                 <div className="inline-flex border-b border-slate-200 text-[11px]">
                   {(['holder', 'project'] as const).map((g) => (
@@ -846,20 +843,19 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
                       className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-bold text-[#002060]">{m.code || '—'}</span>
-                        <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border ${
-                          stock < 0 ? 'bg-rose-50 text-rose-700 border-rose-200' : stock === 0 ? 'bg-rose-50 text-rose-600 border-rose-200' : min !== null && stock <= min ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        }`}>
-                          {stock < 0 ? 'Tồn âm' : stock === 0 ? 'Hết tồn' : min !== null && stock <= min ? 'Dưới ngưỡng' : 'Còn tồn'}
-                        </span>
+                        <span className="font-sans tabular-nums text-xs font-bold text-[#002060]">{m.code || '—'}</span>
+                        <StatusDot
+                          status={stock < 0 ? 'Tồn âm' : stock === 0 ? 'Hết tồn' : min !== null && stock <= min ? 'Dưới ngưỡng' : 'Còn tồn'}
+                          tone={stock < 0 || stock === 0 ? 'danger' : min !== null && stock <= min ? 'warning' : 'success'}
+                        />
                       </div>
                       <div className="mt-1 text-xs font-bold text-slate-900 line-clamp-2">{m.name}</div>
                       <div className="flex items-center justify-between gap-2 mt-1 text-[11px] text-slate-500">
                         <span className="truncate">📍 {loc}</span>
-                        <span className="font-mono font-bold text-slate-900 shrink-0">Tồn: {stock.toLocaleString('vi-VN')} {m.unit || ''}</span>
+                        <span className="font-sans tabular-nums font-bold text-slate-900 shrink-0">Tồn: {stock.toLocaleString('vi-VN')} {m.unit || ''}</span>
                       </div>
                       {holders.length > 0 && (
-                        <div className="mt-1 text-[10.5px] font-semibold text-blue-700 truncate">
+                        <div className="mt-1 text-[11px] font-semibold text-blue-700 truncate">
                           👤 Người giữ: {holders.join(', ')}
                         </div>
                       )}

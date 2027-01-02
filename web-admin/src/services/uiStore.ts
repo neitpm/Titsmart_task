@@ -15,6 +15,9 @@ import {
   PlatformCompanyEntitlements,
 } from './platformEntitlements';
 
+export const MAX_COMPANY_NAME_LEN = 25;
+export const MAX_COMPANY_SLOGAN_LEN = 28;
+
 export type AppThemeMode = 'classic' | 'ops_erp';
 
 export const normalizeThemeMode = (raw: unknown): AppThemeMode =>
@@ -102,6 +105,7 @@ interface UIStoreState {
   setCompanyAddress: (val: string) => void;
   setCompanyEmail: (val: string) => void;
   setIsApplyingBranding: (val: boolean) => void;
+  resetBranding: () => void;
   fetchBrandingFromCloud: () => Promise<void>;
   saveBrandingToCloud: (branding: { companyName: string; companySlogan: string; companyLogo: string | null; hotline?: string; address?: string; adminEmail?: string; updatedBy?: string }) => Promise<void>;
 }
@@ -168,10 +172,28 @@ export const useUIStore = create<UIStoreState>()(
           companyBlockReason: null,
           companyBlockInfo: null,
         }),
+      resetBranding: () => {
+        try {
+          for (let i = sessionStorage.length - 1; i >= 0; i--) {
+            const k = sessionStorage.key(i);
+            if (k && k.startsWith('titsmart_branding_cache_')) {
+              sessionStorage.removeItem(k);
+            }
+          }
+        } catch {}
+        set({
+          companyName: 'Hệ thống Quản lý Công việc',
+          companySlogan: '',
+          companyLogo: null,
+          companyHotline: '',
+          companyAddress: '',
+          companyEmail: '',
+        });
+      },
       resetTenantUIState: () =>
         set({
-          companyName: 'TITSMART',
-          companySlogan: 'Project Manager',
+          companyName: 'Hệ thống Quản lý Công việc',
+          companySlogan: '',
           companyLogo: null,
           companyHotline: '',
           companyAddress: '',
@@ -294,7 +316,7 @@ export const useUIStore = create<UIStoreState>()(
         }),
       setTablePaginationMode: (val) => set({ tablePaginationMode: val }),
       setTablePageSize: (val) => set({ tablePageSize: val }),
-      setAppViewMode: (val) => set({ appViewMode: val }),
+      setAppViewMode: () => set({ appViewMode: 'table_detailed' }),
       setAllowDirectFundApproval: (val) => set({ allowDirectFundApproval: val }),
       setAllowDualCheckerReviewerRole: (val) => set({ allowDualCheckerReviewerRole: val }),
       setDefaultAccountant: (id, name) => set({ defaultAccountantId: id || '', defaultAccountantName: name || '' }),
@@ -340,8 +362,8 @@ export const useUIStore = create<UIStoreState>()(
       },
 
       saveBrandingToCloud: async (branding) => {
-        const nextName = branding.companyName.trim() || 'TITSMART';
-        const nextSlogan = branding.companySlogan.trim() || 'Project Manager';
+        const nextName = (branding.companyName.trim() || 'TITSMART').slice(0, MAX_COMPANY_NAME_LEN);
+        const nextSlogan = (branding.companySlogan.trim() || 'Project Manager').slice(0, MAX_COMPANY_SLOGAN_LEN);
         const nextLogo = branding.companyLogo || null;
 
         // Lưu trước vào store cục bộ
@@ -399,6 +421,7 @@ export const useUIStore = create<UIStoreState>()(
         if (!state) return;
         const normalized = normalizeThemeMode(state.appThemeMode);
         state.appThemeMode = normalized;
+        state.appViewMode = 'table_detailed';
         state.dashboardLayoutMode = 'operational';
         state.costOverviewLayoutMode = 'modern';
         state.personalOverviewLayoutMode = 'modern';

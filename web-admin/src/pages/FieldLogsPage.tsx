@@ -118,7 +118,7 @@ const UploadModal: React.FC<{
     <Modal isOpen={true} onClose={onClose} title={editLog ? (isAllowedToManage ? 'Sửa ảnh hiện trường' : 'Chi tiết ảnh hiện trường (Chỉ xem)') : 'Upload ảnh hiện trường'} icon="add_a_photo" size="md">
       <form onSubmit={handleSubmit} className="flex flex-col gap-4 py-2">
         {!isAllowedToManage && (
-          <div className="p-2.5 rounded-none bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
+          <div /* allow-badge-border */ className="p-2.5 rounded-none bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
             <span className="material-symbols-outlined text-base text-amber-600">lock</span>
             <span>Bạn đang xem ở chế độ chỉ đọc. Chỉ người tạo ({editLog?.createdByName || editLog?.updatedBy || 'Chính chủ'}) hoặc Quản trị viên mới có quyền chỉnh sửa/xóa nhật ký này.</span>
           </div>
@@ -142,7 +142,7 @@ const UploadModal: React.FC<{
                   <img src={url} alt="preview" className="h-full w-full object-cover" />
                   {isAllowedToManage && (
                     <button type="button" onClick={() => removeFile(i)}
-                      className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white shadow hover:bg-red-600 cursor-pointer">
+                      className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[11px] font-bold text-white shadow hover:bg-red-600 cursor-pointer">
                       <span className="material-symbols-outlined text-[12px]">close</span>
                     </button>
                   )}
@@ -153,7 +153,7 @@ const UploadModal: React.FC<{
                   <button type="button" onClick={() => setShowAttachMenu(!showAttachMenu)}
                     className={`h-full w-full flex flex-col items-center justify-center rounded-none border-2 border-dashed transition cursor-pointer ${showAttachMenu ? 'border-primary bg-blue-50 text-primary' : 'border-slate-300 text-slate-500 hover:bg-slate-50 hover:text-primary'}`}>
                     <span className="material-symbols-outlined mb-0.5 text-xl">add_a_photo</span>
-                    <span className="text-[10px] font-bold">Thêm ảnh</span>
+                    <span className="text-[11px] font-bold">Thêm ảnh</span>
                   </button>
 
                   {/* Popover / Menu for Camera or Gallery/Files */}
@@ -248,7 +248,7 @@ const UploadModal: React.FC<{
               className="px-4 py-2 bg-primary text-white font-bold rounded-none hover:bg-blue-800 disabled:opacity-50 transition-colors flex items-center gap-2 cursor-pointer">
               {isUploading ? (
                 <>
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                  <span /* allow-badge-border */ className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
                   Đang lưu...
                 </>
               ) : (
@@ -418,20 +418,25 @@ export const FieldLogsPage: React.FC = () => {
                   placeholder="Tìm nhật ký..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-none pl-8 pr-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all h-9"
+                  className="w-full bg-slate-100 border border-transparent rounded-md pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-slate-300 focus:bg-white transition-all h-9 md:h-8"
                 />
               </div>
 
-              <CustomSelect value={selectedProject} onChange={e => setSelectedProject(e.target.value)}
-                className="max-w-xs flex-1 rounded-none border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 md:w-64">
+              <CustomSelect
+                variant="toolbar"
+                value={selectedProject}
+                onChange={e => setSelectedProject(e.target.value)}
+                className="max-w-xs"
+              >
                 <option value="">Tất cả dự án</option>
                 {projects.map(p => <option key={p.code} value={p.code}>{p.name}</option>)}
               </CustomSelect>
 
               <button onClick={handleExportExcel}
-                className="flex items-center gap-1.5 rounded-none border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-700 shadow-2xs hover:bg-emerald-100 transition-all">
-                <span className="material-symbols-outlined text-lg">download</span>
-                Xuất Excel
+                // allow-badge-border
+                className="ui-btn-toolbar rounded-md border border-emerald-300 bg-emerald-50 font-bold text-emerald-700 shadow-2xs hover:bg-emerald-100 transition-all cursor-pointer">
+                <span className="material-symbols-outlined text-[16px]">download</span>
+                <span>Xuất Excel</span>
               </button>
             </div>
           </div>
@@ -448,7 +453,7 @@ export const FieldLogsPage: React.FC = () => {
               placeholder="Tìm nhật ký..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-none pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all h-8"
+              className="w-full bg-slate-100 border border-transparent rounded-md pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-slate-300 focus:bg-white transition-all h-8"
             />
           </div>
 

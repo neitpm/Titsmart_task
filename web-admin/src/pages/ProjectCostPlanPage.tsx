@@ -4,6 +4,7 @@ import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import * as XLSX from 'xlsx';
 import { exportToStyledExcel } from '../utils/excelExportUtils';
+import { StatusDot } from '@/components/common/StatusDot';
 import { cleanNotes } from '../utils/cleanNotesUtils';
 import { pushToUsers } from '../services/notificationDispatchService';
 import { useParams, useOutletContext, useSearchParams } from 'react-router-dom';
@@ -28,6 +29,7 @@ import { supabase } from '../lib/supabase';
 import { api } from '../services/apiSupabase';
 
 import { DocumentCertificateTab } from './cost-plan/DocumentCertificateTab';
+import { RowActionMenu } from '../components/common/RowActionMenu';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { ImportExportDropdown } from '../components/common/ImportExportDropdown';
 import { PullToRefresh } from '../components/common/PullToRefresh';
@@ -456,10 +458,49 @@ export const ProjectCostPlanPage: React.FC = () => {
     }
 
     const norm = (s?: string) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
-    const matchingMaterial = materialPlans.find(m =>
+    const normStt = (s?: string) => String(s || '').trim().toLowerCase().replace(/\.+$/, '').replace(/\s+/g, '');
+    const latestMaterials = useRealtimeStore.getState().materialPlans || materialPlans;
+    const latestTasks = useRealtimeStore.getState().tasks || tasks;
+
+    const matchingMaterial = latestMaterials.find(m =>
       (existing.materialPlanId && m.id === existing.materialPlanId) ||
-      (m.projectCode === existing.projectCode && norm(m.stt) === norm(existing.stt) && norm(m.jobContent) === norm(existing.content))
-    );
+      (
+        String(m.projectCode || '').trim().toLowerCase() === String(existing.projectCode || '').trim().toLowerCase() &&
+        normStt(m.stt) === normStt(existing.stt) &&
+        norm(m.jobContent) === norm(existing.content)
+      )
+    ) || (() => {
+      const targetProj = String(existing.projectCode || '').trim().toLowerCase();
+      const targetName = norm(existing.content);
+      const byName = latestMaterials.filter(
+        m => String(m.projectCode || '').trim().toLowerCase() === targetProj && norm(m.jobContent) === targetName
+      );
+      return byName.length === 1 ? byName[0] : undefined;
+    })();
+
+    const findMatchingTask = (projectCode?: string, stt?: string, name?: string) => {
+      const targetProj = String(projectCode || '').trim().toLowerCase();
+      const targetStt = normStt(stt);
+      const targetName = norm(name);
+      if (!targetProj || !targetName) return undefined;
+
+      const exact = latestTasks.find(
+        t =>
+          !t.isSectionHeader &&
+          String(t.projectCode || '').trim().toLowerCase() === targetProj &&
+          normStt(t.stt) === targetStt &&
+          norm(t.name) === targetName
+      );
+      if (exact) return exact;
+
+      const byName = latestTasks.filter(
+        t =>
+          !t.isSectionHeader &&
+          String(t.projectCode || '').trim().toLowerCase() === targetProj &&
+          norm(t.name) === targetName
+      );
+      return byName.length === 1 ? byName[0] : undefined;
+    };
 
     if (matchingMaterial) {
       syncingIdsRef.current.add(matchingMaterial.id);
@@ -488,17 +529,13 @@ export const ProjectCostPlanPage: React.FC = () => {
           triggerToast(`Không tìm thấy mục tương ứng trong Kế hoạch vật tư! (STT: ${existing.stt}, Nội dung: ${existing.content})`, 'warning');
         }
 
-        const matchingTask = tasks.find(t =>
-          t.projectCode === existing.projectCode &&
-          norm(t.stt) === norm(existing.stt) &&
-          norm(t.name) === norm(existing.content)
-        );
+        const matchingTask = findMatchingTask(existing.projectCode, existing.stt, existing.content);
         if (matchingTask) {
           const nextPurchaseStatus = updates.orderStatus !== undefined ? updates.orderStatus : (matchingTask.purchaseStatus || 'Chưa đặt hàng');
           const nextConstrStatus = matchingTask.constrStatus || 'Chưa thi công';
           const nextProgress = calculateAutoProgressRatio(nextPurchaseStatus, nextConstrStatus);
 
-          updateTask(matchingTask.id, {
+          await updateTask(matchingTask.id, {
             stt: updates.stt !== undefined ? updates.stt : matchingTask.stt,
             name: updates.content !== undefined ? updates.content : matchingTask.name,
             unit: updates.unit !== undefined ? updates.unit : matchingTask.unit,
@@ -643,6 +680,9 @@ export const ProjectCostPlanPage: React.FC = () => {
       if (!existing) return;
 
       const norm = (s?: string) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      const normStt = (s?: string) => String(s || '').trim().toLowerCase().replace(/\.+$/, '').replace(/\s+/g, '');
+      const latestPurchasingPlans = useRealtimeStore.getState().purchasingPlans || purchasingPlans;
+      const latestTasks = useRealtimeStore.getState().tasks || tasks;
 
       // Đồng bộ STT, tên, đơn vị, khối lượng, trạng thái đặt hàng, tình trạng kỹ thuật sang Purchasing + Task
       if (
@@ -653,12 +693,23 @@ export const ProjectCostPlanPage: React.FC = () => {
         updates.orderedStatus !== undefined ||
         updates.techSpecStatus !== undefined
       ) {
-        const matchingPurchasing = purchasingPlans.find(p =>
-          p.materialPlanId === id ||
-          (p.projectCode === existing.projectCode &&
-          norm(p.stt) === norm(existing.stt) &&
-          norm(p.content) === norm(existing.jobContent))
-        );
+        const targetProj = String(existing.projectCode || '').trim().toLowerCase();
+        const matchingPurchasing =
+          latestPurchasingPlans.find(
+            p =>
+              p.materialPlanId === id ||
+              (String(p.projectCode || '').trim().toLowerCase() === targetProj &&
+                normStt(p.stt) === normStt(existing.stt) &&
+                norm(p.content) === norm(existing.jobContent))
+          ) ||
+          (() => {
+            const byName = latestPurchasingPlans.filter(
+              p =>
+                String(p.projectCode || '').trim().toLowerCase() === targetProj &&
+                norm(p.content) === norm(existing.jobContent)
+            );
+            return byName.length === 1 ? byName[0] : undefined;
+          })();
         if (matchingPurchasing) {
           await updatePurchasingPlan(matchingPurchasing.id, {
             stt: updates.stt !== undefined ? updates.stt : matchingPurchasing.stt,
@@ -669,11 +720,25 @@ export const ProjectCostPlanPage: React.FC = () => {
           });
         }
 
-        const matchingTask = tasks.find(t =>
-          t.projectCode === existing.projectCode &&
-          norm(t.stt) === norm(existing.stt) &&
-          norm(t.name) === norm(existing.jobContent)
-        );
+        const targetStt = normStt(existing.stt);
+        const targetName = norm(existing.jobContent);
+        const matchingTask =
+          latestTasks.find(
+            t =>
+              !t.isSectionHeader &&
+              String(t.projectCode || '').trim().toLowerCase() === targetProj &&
+              normStt(t.stt) === targetStt &&
+              norm(t.name) === targetName
+          ) ||
+          (() => {
+            const byName = latestTasks.filter(
+              t =>
+                !t.isSectionHeader &&
+                String(t.projectCode || '').trim().toLowerCase() === targetProj &&
+                norm(t.name) === targetName
+            );
+            return byName.length === 1 ? byName[0] : undefined;
+          })();
         if (matchingTask) {
           const nextPurchaseStatus = updates.orderedStatus !== undefined ? updates.orderedStatus : (matchingTask.purchaseStatus || 'Chưa đặt hàng');
           const nextConstrStatus = matchingTask.constrStatus || 'Chưa thi công';
@@ -699,7 +764,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             nextNotes = updates.techSpecStatus ? (clean ? `${clean}\n[tech-status:${updates.techSpecStatus}]` : `[tech-status:${updates.techSpecStatus}]`) : clean;
           }
 
-          updateTask(matchingTask.id, {
+          await updateTask(matchingTask.id, {
             stt: updates.stt !== undefined ? updates.stt : matchingTask.stt,
             name: updates.jobContent !== undefined ? updates.jobContent : matchingTask.name,
             unit: updates.unit !== undefined ? updates.unit : matchingTask.unit,
@@ -2627,14 +2692,16 @@ export const ProjectCostPlanPage: React.FC = () => {
       (p.code && p.code.toLowerCase().replace(/[_\-\s]+/g, ' ').trim() === cleanNorm)
     );
 
-    const isOffice = 
-      clean === 'chi_phi_van_phong' || 
-      clean === 'office' || 
-      clean === 'van_phong' || 
+    const objCodeLower = (projObj?.code || '').trim().toLowerCase();
+    const isOffice =
+      clean === 'chi_phi_van_phong' ||
+      clean === 'office' ||
+      clean === 'van_phong' ||
       clean === 'company' ||
-      projObj?.code?.toLowerCase() === 'chi_phi_van_phong' ||
-      projObj?.code?.toLowerCase() === 'office' ||
-      String(projObj?.name || '').toLowerCase().includes('văn phòng');
+      objCodeLower === 'chi_phi_van_phong' ||
+      objCodeLower === 'office' ||
+      objCodeLower === 'van_phong' ||
+      objCodeLower === 'company';
 
     const validCodes = [
       projCodeOrId,
@@ -3094,7 +3161,7 @@ export const ProjectCostPlanPage: React.FC = () => {
   return (
     <PullToRefresh onRefresh={fetchAccounting} className="flex flex-col flex-1 overflow-y-auto pb-16 md:pb-0">
       {debugText && (
-        <div className="bg-red-50 border-b-2 border-red-500 p-4 text-xs font-mono text-red-950 whitespace-pre-wrap select-all z-[9999] relative">
+        <div className="bg-red-50 border-b-2 border-red-500 p-4 text-xs font-sans tabular-nums text-red-950 whitespace-pre-wrap select-all z-[9999] relative">
           <div className="font-bold text-sm mb-2">DEBUG IMPORT REPORT (VUI LÒNG CHỤP HÌNH GỬI TÔI):</div>
           {debugText}
         </div>
@@ -3110,19 +3177,20 @@ export const ProjectCostPlanPage: React.FC = () => {
 
       {/* HEADER SECTION */}
       {!projectId && (
-        <section className="sticky top-0 z-10 border-b border-slate-200 bg-white shadow-sm pl-3 pr-16 md:pr-20 py-4 md:py-0 md:h-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <section className="sticky top-0 z-10 border-b border-slate-200 bg-white shadow-sm pl-3 pr-16 md:pr-20 py-2 md:py-0 md:h-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
           <div className="flex items-center gap-4">
             <h1 className="text-lg font-black text-slate-900 border-l-4 border-primary pl-2 uppercase font-['Inter']">MUA HÀNG & CHI PHÍ</h1>
           </div>
 
           {/* Project Selector & Actions */}
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2 bg-slate-100 p-1.5 rounded-none border border-slate-200">
-              <span className="text-[13px] font-bold text-slate-500 uppercase px-2 whitespace-nowrap">Dự án:</span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-bold text-slate-500 uppercase whitespace-nowrap">Dự án:</span>
               <CustomSelect
+                variant="toolbar"
                 value={selectedProject}
                 onChange={(e) => setSelectedProject(e.target.value)}
-                className="bg-white border border-slate-200 px-3 py-1.5 rounded-md text-[13px] font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary shadow-xs"
+                className="max-w-[240px]"
               >
                 {projectOptions.length === 0 ? (
                   <option value="">-- Chưa có dự án --</option>
@@ -3139,7 +3207,7 @@ export const ProjectCostPlanPage: React.FC = () => {
       )}
 
       {isOpsErp && (
-        <div className="hidden md:flex items-center gap-1 px-3 bg-white border border-[#D4D4D8] rounded-md mb-2 overflow-x-auto no-scrollbar shrink-0">
+        <div className="hidden md:flex ui-tab-bar px-3 border border-[#D4D4D8] rounded-md mb-2 shrink-0">
           {([
             { key: 'OVERVIEW', label: 'Tổng quan chi phí', icon: 'analytics' },
             { key: 'TECH', label: 'Đặt hàng', icon: 'shopping_cart' },
@@ -3165,10 +3233,10 @@ export const ProjectCostPlanPage: React.FC = () => {
                     return next;
                   });
                 }}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                className={`ui-tab-btn ${
                   isTabActive
                     ? 'border-[#932616] text-[#932616] font-bold'
-                    : 'border-transparent text-[#52525B] hover:text-[#18181B] font-semibold'
+                    : 'border-transparent text-[#52525B] hover:text-[#18181B]'
                 }`}
               >
                 <span className="material-symbols-outlined text-[15px]">{t.icon}</span>
@@ -3294,12 +3362,13 @@ export const ProjectCostPlanPage: React.FC = () => {
                               st === 'COMPLETED'
                                 ? 'bg-white text-emerald-700 border-emerald-300'
                                 : st === 'REJECTED'
+                                // allow-badge-border
                                 ? 'bg-rose-50 text-rose-700 border-rose-200'
                                 : 'bg-slate-50 text-slate-800 border-slate-200';
                             return (
                               <tr key={fr.id || idx} className="hover:bg-slate-50/70">
                                 <td className="px-3 py-2 text-center text-slate-500">{idx + 1}</td>
-                                <td className="px-3 py-2 font-mono font-bold text-[#002060]">{fr.code || '-'}</td>
+                                <td className="px-3 py-2 font-sans tabular-nums font-bold text-[#002060]">{fr.code || '-'}</td>
                                 <td className="px-3 py-2 text-center text-slate-600">
                                   {fr.createdAt ? new Date(fr.createdAt).toLocaleDateString('vi-VN') : '-'}
                                 </td>
@@ -3313,7 +3382,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                                   KT: {fr.checkerName || '-'} • Duyệt: {fr.reviewerName || '-'}
                                 </td>
                                 <td className="px-3 py-2 text-center">
-                                  <span className={`inline-block px-2 py-0.5 rounded border text-[10px] font-bold ${stBadge}`}>
+                                  <span className={`inline-block px-2 py-0.5 rounded border text-[11px] font-bold ${stBadge}`}>
                                     {stLabel}
                                   </span>
                                 </td>
@@ -3459,7 +3528,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                       e.stopPropagation();
                       setShowExpenseActionMenu(v => !v);
                     }}
-                    className="flex items-center justify-center gap-1 bg-primary text-white px-2.5 sm:px-3 h-8 rounded-none text-xs font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag"
+                    className="ui-btn-toolbar bg-primary text-white rounded-md font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs cursor-pointer no-drag-region electron-no-drag"
                     title="Thêm chi phí hoặc yêu cầu cấp quỹ"
                   >
                     <span className="inline">Chức năng</span>
@@ -3681,13 +3750,13 @@ export const ProjectCostPlanPage: React.FC = () => {
                             {exp.content || exp.description || (isLabor ? 'Chi phí nhân công' : 'Khoản chi')}
                           </h4>
                         </div>
-                        <span className={`text-xs font-black font-mono shrink-0 ${isIncomeRow ? 'text-emerald-700' : 'text-rose-600'}`}>
+                        <span className={`text-xs font-black font-sans tabular-nums shrink-0 ${isIncomeRow ? 'text-emerald-700' : 'text-rose-600'}`}>
                           {isIncomeRow ? `+${formatCurrency(incomeAmt)}` : `-${formatCurrency(amount)}`}
                         </span>
                       </div>
 
                       {/* Row 2: Ngày chi & Người chi */}
-                      <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-1.5 rounded-none border border-slate-100 font-mono">
+                      <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-1.5 rounded-none border border-slate-100 font-sans tabular-nums">
                         <span>📅 {exp.date ? exp.date.substring(0, 10).split('-').reverse().join('/') : '—'}</span>
                         <span className="truncate max-w-[140px]">👤 {exp.spenderName || exp.createdByName || '—'}</span>
                       </div>
@@ -3701,7 +3770,7 @@ export const ProjectCostPlanPage: React.FC = () => {
 
                       {/* Row 4: File đính kèm hóa đơn nếu có */}
                       {exp.invoiceUrl && (
-                        <div className="flex items-center gap-1 text-[10.5px] text-primary font-bold pt-0.5" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center gap-1 text-[11px] text-primary font-bold pt-0.5" onClick={(e) => e.stopPropagation()}>
                           <span className="material-symbols-outlined text-xs">attach_file</span>
                           <a href={exp.invoiceUrl} target="_blank" rel="noopener noreferrer" className="hover:underline truncate max-w-[200px]">
                             Xem hóa đơn đính kèm
@@ -3735,6 +3804,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                                   openExpenseDeleteConfirm(exp);
                                 }
                               }}
+                              // allow-badge-border
                               className="h-7 px-2.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                             >
                               <span className="material-symbols-outlined text-[13px]">delete</span>
@@ -3806,7 +3876,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                     <th className="px-2 py-1.5 w-[70px]">Tình trạng</th>
                     <th className="px-2 py-1.5 text-center min-w-[70px] whitespace-nowrap">H.Đơn / CCCD</th>
                     <th className="px-2 py-1.5 min-w-[80px]">Ghi chú</th>
-                    <th className="px-2 py-1.5 text-center w-[40px]"></th>
+                    <th className="px-2 py-1.5 text-center w-[56px]">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-[12px] text-slate-700 leading-tight">
@@ -3827,7 +3897,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                             </td>
                             <td className="px-2 py-1.5">
                               <div className="font-bold text-slate-900 line-clamp-1" title={exp.content}>{exp.content}</div>
-                              <div className="text-[10px] text-slate-500 mt-0.5 line-clamp-1" title={exp.description}>{exp.description}</div>
+                              <div className="text-[11px] text-slate-500 mt-0.5 line-clamp-1" title={exp.description}>{exp.description}</div>
                             </td>
                             <td className="px-2 py-1.5 text-left">{exp.unit}</td>
                             <td className="px-2 py-1.5 text-right">{exp.quantity || '-'}</td>
@@ -3847,7 +3917,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                                     <button
                                       type="button"
                                       onClick={() => openPreview(urls, 0)}
-                                      className="inline-flex items-center gap-1 text-[10px] text-primary hover:underline font-bold whitespace-nowrap"
+                                      className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline font-bold whitespace-nowrap"
                                       title="Xem hóa đơn / chứng từ"
                                     >
                                       <span className="material-symbols-outlined text-[13px]">attachment</span>
@@ -3859,47 +3929,42 @@ export const ProjectCostPlanPage: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => openPreview(urls, 0)}
-                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 text-[10px] font-bold whitespace-nowrap transition-colors"
+                                    className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline font-bold whitespace-nowrap"
                                     title={`Xem ${urls.length} hóa đơn / chứng từ đính kèm`}
                                   >
-                                    <span className="material-symbols-outlined text-[12px]">attachment</span>
+                                    <span className="material-symbols-outlined text-[13px]">attachment</span>
                                     <span>Xem ({urls.length})</span>
                                   </button>
                                 );
                               })()}
                             </td>
-                            <td className="px-2 py-1.5 text-[10px] max-w-[100px] truncate" title={cleanNotes(exp.notes)}>{cleanNotes(exp.notes) || '-'}</td>
-                            <td className="px-2 py-1.5 text-center" onClick={(e) => e.stopPropagation()}>
-                              <div className="flex items-center justify-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => setHistoryExpense(exp)}
-                                  className="inline-flex items-center justify-center w-6 h-6 rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
-                                  title="Xem lịch sử"
-                                >
-                                  <span className="material-symbols-outlined text-[14px]">history</span>
-                                </button>
-                                {allowEdit && (
-                                  <button
-                                    type="button"
-                                    onClick={() => setEditingExpense(exp)}
-                                    className="inline-flex items-center justify-center w-6 h-6 rounded-md border border-slate-200 bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-primary transition-colors cursor-pointer"
-                                    title="Chỉnh sửa khoản chi"
-                                  >
-                                    <span className="material-symbols-outlined text-[14px]">edit</span>
-                                  </button>
-                                )}
-                                {allowDelete && (
-                                  <button
-                                    type="button"
-                                    onClick={() => openExpenseDeleteConfirm(exp)}
-                                    className="text-slate-500 hover:text-rose-500 transition-colors p-1 rounded-md hover:bg-rose-50 flex items-center justify-center cursor-pointer"
-                                    title="Xóa khoản chi này"
-                                  >
-                                    <span className="material-symbols-outlined text-[14px]">delete</span>
-                                  </button>
-                                )}
-                              </div>
+                            <td className="px-2 py-1.5 text-[11px] max-w-[100px] truncate" title={cleanNotes(exp.notes)}>{cleanNotes(exp.notes) || '-'}</td>
+                            <td className="px-2 py-1.5 text-center w-[56px]" onClick={(e) => e.stopPropagation()}>
+                              <RowActionMenu
+                                items={[
+                                  {
+                                    key: 'history',
+                                    label: 'Xem lịch sử',
+                                    icon: 'history',
+                                    onClick: () => setHistoryExpense(exp),
+                                  },
+                                  {
+                                    key: 'edit',
+                                    label: 'Chỉnh sửa khoản chi',
+                                    icon: 'edit',
+                                    hidden: !allowEdit,
+                                    onClick: () => setEditingExpense(exp),
+                                  },
+                                  {
+                                    key: 'delete',
+                                    label: 'Xóa khoản chi này',
+                                    icon: 'delete',
+                                    danger: true,
+                                    hidden: !allowDelete,
+                                    onClick: () => openExpenseDeleteConfirm(exp),
+                                  },
+                                ]}
+                              />
                             </td>
                           </tr>
                         );
@@ -3917,7 +3982,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                             </td>
                             <td className="px-2 py-1.5">
                               <div className="font-bold text-blue-900 line-clamp-1" title={lab.content}>{lab.content}</div>
-                              <div className="text-[10px] text-blue-600 mt-0.5 line-clamp-1" title={lab.description}>{lab.description}</div>
+                              <div className="text-[11px] text-blue-600 mt-0.5 line-clamp-1" title={lab.description}>{lab.description}</div>
                             </td>
                             <td className="px-2 py-1.5 text-left">{lab.unit}</td>
                             <td className="px-2 py-1.5 text-right">{lab.quantity || '-'}</td>
@@ -3928,60 +3993,53 @@ export const ProjectCostPlanPage: React.FC = () => {
                             <td className="px-2 py-1.5 text-right font-bold text-slate-700 whitespace-nowrap">{(lab.autoBalance ?? 0).toLocaleString('vi-VN')}</td>
                             <td className="px-2 py-1.5">
                               <div className="font-bold text-slate-900 line-clamp-1" title={lab.bankInfo}>{lab.bankInfo}</div>
-                              <div className="font-mono text-[10px] text-slate-500 mt-0.5 whitespace-nowrap">{lab.bankAccount}</div>
+                              <div className="font-sans tabular-nums text-[11px] text-slate-500 mt-0.5 whitespace-nowrap">{lab.bankAccount}</div>
                             </td>
-                            <td className="px-2 py-1.5 text-[10px]" title={lab.paymentStatus}>
-                              <span className={`inline-flex px-1 py-0.5 rounded text-[10px] whitespace-nowrap font-bold border ${
-                                lab.paymentStatus === 'Đã thanh toán'
-                                  ? 'bg-emerald-50 text-emerald-600 border-emerald-200'
-                                  : 'bg-amber-50 text-amber-600 border-amber-200'
-                              }`}>
-                                {lab.paymentStatus === 'Đã thanh toán' ? 'Đã T.Toán' : 'Chưa T.Toán'}
-                              </span>
+                            <td className="px-2 py-1.5 text-[11px]" title={lab.paymentStatus}>
+                              <StatusDot
+                                status={lab.paymentStatus === 'Đã thanh toán' ? 'Đã thanh toán' : 'Chưa thanh toán'}
+                                customText={lab.paymentStatus === 'Đã thanh toán' ? 'Đã T.Toán' : 'Chưa T.Toán'}
+                                tone={lab.paymentStatus === 'Đã thanh toán' ? 'success' : 'warning'}
+                              />
                             </td>
                             <td className="px-2 py-1.5 text-center" onClick={(e) => e.stopPropagation()}>
                               <div className="flex flex-col gap-0.5">
                                 {lab.idCardFrontUrl ? (
-                                  <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); openPreview(lab.idCardFrontUrl!); }} className="text-[10px] text-blue-600 hover:underline font-bold whitespace-nowrap">M.trước</button>
+                                  <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); openPreview(lab.idCardFrontUrl!); }} className="text-[11px] text-blue-600 hover:underline font-bold whitespace-nowrap">M.trước</button>
                                 ) : null}
                                 {lab.idCardBackUrl ? (
-                                  <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); openPreview(lab.idCardBackUrl!); }} className="text-[10px] text-blue-600 hover:underline font-bold whitespace-nowrap">M.sau</button>
+                                  <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); openPreview(lab.idCardBackUrl!); }} className="text-[11px] text-blue-600 hover:underline font-bold whitespace-nowrap">M.sau</button>
                                 ) : null}
                                 {!lab.idCardFrontUrl && !lab.idCardBackUrl && <span className="text-slate-300">-</span>}
                               </div>
                             </td>
-                            <td className="px-2 py-1.5 text-[10px] max-w-[100px] truncate" title={lab.notes}>{lab.notes || '-'}</td>
-                            <td className="px-2 py-1.5 text-center" onClick={(e) => e.stopPropagation()}>
-                              <div className="flex items-center justify-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => setHistoryExpense(lab)}
-                                  className="inline-flex items-center justify-center w-6 h-6 rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
-                                  title="Xem lịch sử"
-                                >
-                                  <span className="material-symbols-outlined text-[14px]">history</span>
-                                </button>
-                                {canManageExpensePerm && (
-                                  <>
-                                    <button
-                                      type="button"
-                                      onClick={() => setEditingLabor({ ...lab, date: lab.date || new Date().toISOString().split('T')[0] })}
-                                      className="inline-flex items-center justify-center w-6 h-6 rounded-md border border-slate-200 bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-primary transition-colors cursor-pointer"
-                                      title="Chỉnh sửa nhân công"
-                                    >
-                                      <span className="material-symbols-outlined text-[14px]">edit</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setDeleteConfirm({ isOpen: true, id: lab.id, type: 'labor', title: 'Xóa nhân công', itemName: `nhân công "${lab.workerName}"` })}
-                                      className="text-slate-500 hover:text-rose-500 transition-colors p-1 rounded-md hover:bg-rose-50 flex items-center justify-center cursor-pointer"
-                                      title="Xóa khoản này"
-                                    >
-                                      <span className="material-symbols-outlined text-[14px]">delete</span>
-                                    </button>
-                                  </>
-                                )}
-                              </div>
+                            <td className="px-2 py-1.5 text-[11px] max-w-[100px] truncate" title={lab.notes}>{lab.notes || '-'}</td>
+                            <td className="px-2 py-1.5 text-center w-[56px]" onClick={(e) => e.stopPropagation()}>
+                              <RowActionMenu
+                                items={[
+                                  {
+                                    key: 'history',
+                                    label: 'Xem lịch sử',
+                                    icon: 'history',
+                                    onClick: () => setHistoryExpense(lab),
+                                  },
+                                  {
+                                    key: 'edit',
+                                    label: 'Chỉnh sửa nhân công',
+                                    icon: 'edit',
+                                    hidden: !canManageExpensePerm,
+                                    onClick: () => setEditingLabor({ ...lab, date: lab.date || new Date().toISOString().split('T')[0] }),
+                                  },
+                                  {
+                                    key: 'delete',
+                                    label: 'Xóa nhân công',
+                                    icon: 'delete',
+                                    danger: true,
+                                    hidden: !canManageExpensePerm,
+                                    onClick: () => setDeleteConfirm({ isOpen: true, id: lab.id, type: 'labor', title: 'Xóa nhân công', itemName: `nhân công "${lab.workerName}"` }),
+                                  },
+                                ]}
+                              />
                             </td>
                           </tr>
                         );
@@ -4001,6 +4059,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <span>Hiển thị {combinedCashFlow.length === 0 ? 0 : (expensePage - 1) * effectiveExpensePageSize + 1}-{Math.min(expensePage * effectiveExpensePageSize, combinedCashFlow.length)} / {combinedCashFlow.length} khoản mục</span>
                     <CustomSelect
+                      searchable={false}
                       value={String(expensePageSize)}
                       onChange={(e) => {
                         setExpensePageSize(Number(e.target.value));
@@ -4167,7 +4226,7 @@ export const ProjectCostPlanPage: React.FC = () => {
         <div className="py-4">
           <p className="mb-4 text-sm font-medium text-slate-700">Bạn chắc chắn muốn xóa {deleteConfirm?.itemName}?</p>
           {deleteConfirm?.warningMessage && (
-            <div className="mb-4 p-3 rounded-none border border-amber-200 bg-amber-50 text-xs text-amber-900 leading-relaxed">
+            <div /* allow-badge-border */ className="mb-4 p-3 rounded-none border border-amber-200 bg-amber-50 text-xs text-amber-900 leading-relaxed">
               {deleteConfirm.warningMessage}
             </div>
           )}
@@ -4365,12 +4424,12 @@ export const ProjectCostPlanPage: React.FC = () => {
 
           {/* Banner chế độ hiện tại */}
           {isCreatingSectionHeader ? (
-            <div className="flex items-center gap-2 rounded-none bg-blue-50 border border-blue-200 px-3 py-2">
+            <div /* allow-badge-border */ className="flex items-center gap-2 rounded-none bg-blue-50 border border-blue-200 px-3 py-2">
               <span className="material-symbols-outlined text-base text-primary">folder_open</span>
               <span className="font-bold text-primary">Chế độ: Thêm Đầu mục lớn (nhóm cha)</span>
             </div>
           ) : parentPlanIdForNew ? (
-            <div className="flex items-center gap-2 rounded-none bg-emerald-50 border border-emerald-200 px-3 py-2">
+            <div /* allow-badge-border */ className="flex items-center gap-2 rounded-none bg-emerald-50 border border-emerald-200 px-3 py-2">
               <span className="material-symbols-outlined text-base text-emerald-600">subdirectory_arrow_right</span>
               <span className="font-bold text-emerald-700">
                 Đang thêm mục con của:{' '}
@@ -4408,6 +4467,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => { setIsCreatingSectionHeader(true); setSectionPlanIdForNew(null); setParentPlanIdForNew(null); setNewPlanData(prev => ({ ...prev, stt: '' })); }}
+                    // allow-badge-border
                     className="flex-shrink-0 w-8 h-8 flex items-center justify-center border border-blue-300 bg-blue-50 text-primary rounded-md text-sm font-bold hover:bg-blue-100 transition-all"
                     title="Tạo Đầu mục lớn mới"
                   >
@@ -4448,7 +4508,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 placeholder="Nhập STT"
                 value={newPlanData.stt || ''}
                 onChange={(e) => setNewPlanData({...newPlanData, stt: e.target.value})}
-                className="w-full border border-slate-200 rounded-none px-3 py-2 bg-white focus:ring-2 focus:ring-primary focus:outline-none font-mono"
+                className="w-full border border-slate-200 rounded-none px-3 py-2 bg-white focus:ring-2 focus:ring-primary focus:outline-none font-sans tabular-nums"
               />
             </div>
             <div className="col-span-3">
@@ -4574,16 +4634,32 @@ export const ProjectCostPlanPage: React.FC = () => {
             {isParent ? (
               <>
                 <div className="grid grid-cols-3 gap-3">
-                  <div><label className="block font-bold mb-1">STT / Mã</label><input type="text" value={editingPlan.stt} onChange={(e) => setEditingPlan({...editingPlan, stt: e.target.value})} className="w-full border border-slate-200 rounded-none px-3 py-2 bg-white font-mono font-bold focus:ring-2 focus:ring-primary focus:outline-none" /></div>
-                  <div className="col-span-2"><label className="block font-bold mb-1">Dự án</label><input type="text" disabled value={projects.find(p => p.code === selectedProject)?.name || editingPlan.projectCode} className="w-full px-3 py-2 border border-slate-200 rounded-none bg-slate-100 font-bold text-slate-500 cursor-not-allowed" /></div>
+                  <div>
+                    <label className="block font-bold mb-1">STT / Mã</label>
+                    <input type="text" disabled readOnly value={editingPlan.stt} className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 font-sans tabular-nums font-bold text-slate-500 cursor-not-allowed" />
+                    <span className="mt-1 block text-[11px] text-slate-400">Đồng bộ từ tab Tiến độ</span>
+                  </div>
+                  <div className="col-span-2"><label className="block font-bold mb-1">Dự án</label><input type="text" disabled value={projects.find(p => p.code === selectedProject)?.name || editingPlan.projectCode} className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 font-bold text-slate-500 cursor-not-allowed" /></div>
                 </div>
-                <div><label className="block font-bold text-slate-700 mb-1">Nội dung Công việc *</label><textarea required rows={4} value={editingPlan.jobContent} onChange={(e) => setEditingPlan({...editingPlan, jobContent: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-bold" /></div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Nội dung Công việc</label>
+                  <textarea rows={4} disabled readOnly value={editingPlan.jobContent} className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 font-bold text-slate-500 cursor-not-allowed" />
+                  <span className="mt-1 block text-[11px] text-slate-400">Đồng bộ từ tab Tiến độ</span>
+                </div>
               </>
             ) : (
               <>
                 <div className="grid grid-cols-3 gap-3">
-                  <div><label className="block font-bold mb-1">STT</label><input type="text" value={editingPlan.stt} onChange={(e) => setEditingPlan({...editingPlan, stt: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
-                  <div className="col-span-2"><label className="block font-bold mb-1">Tên vật tư *</label><textarea required rows={3} value={editingPlan.jobContent} onChange={(e) => setEditingPlan({...editingPlan, jobContent: e.target.value})} className="w-full border rounded-none p-2 font-bold bg-white" /></div>
+                  <div>
+                    <label className="block font-bold mb-1">STT</label>
+                    <input type="text" disabled readOnly value={editingPlan.stt} className="w-full border border-slate-200 rounded-lg p-2 bg-slate-50 text-slate-500 cursor-not-allowed" />
+                    <span className="mt-1 block text-[11px] text-slate-400">Đồng bộ từ tab Tiến độ</span>
+                  </div>
+                  <div className="col-span-2">
+                    <label className="block font-bold mb-1">Nội dung / Tên vật tư</label>
+                    <textarea rows={3} disabled readOnly value={editingPlan.jobContent} className="w-full border border-slate-200 rounded-lg p-2 font-bold bg-slate-50 text-slate-500 cursor-not-allowed" />
+                    <span className="mt-1 block text-[11px] text-slate-400">Đồng bộ từ tab Tiến độ</span>
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div><label className="block font-bold mb-1">ĐVT</label><input type="text" value={editingPlan.unit} onChange={(e) => setEditingPlan({...editingPlan, unit: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
@@ -4813,12 +4889,12 @@ export const ProjectCostPlanPage: React.FC = () => {
 
           {/* Banner chế độ hiện tại */}
           {isCreatingSectionHeader ? (
-            <div className="flex items-center gap-2 rounded-none bg-blue-50 border border-blue-200 px-3 py-2">
+            <div /* allow-badge-border */ className="flex items-center gap-2 rounded-none bg-blue-50 border border-blue-200 px-3 py-2">
               <span className="material-symbols-outlined text-base text-primary">folder_open</span>
               <span className="font-bold text-primary">Chế độ: Thêm Đầu mục lớn (nhóm cha)</span>
             </div>
           ) : parentPurchasingIdForNew ? (
-            <div className="flex items-center gap-2 rounded-none bg-emerald-50 border border-emerald-200 px-3 py-2">
+            <div /* allow-badge-border */ className="flex items-center gap-2 rounded-none bg-emerald-50 border border-emerald-200 px-3 py-2">
               <span className="material-symbols-outlined text-base text-emerald-600">subdirectory_arrow_right</span>
               <span className="font-bold text-emerald-700">
                 Đang thêm mục con của:{' '}
@@ -4856,6 +4932,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => { setIsCreatingSectionHeader(true); setSectionPurchasingIdForNew(null); setParentPurchasingIdForNew(null); setNewPurchasingData(prev => ({ ...prev, stt: '' })); }}
+                    // allow-badge-border
                     className="flex-shrink-0 w-8 h-8 flex items-center justify-center border border-blue-300 bg-blue-50 text-primary rounded-md text-sm font-bold hover:bg-blue-100 transition-all"
                     title="Tạo Đầu mục lớn mới"
                   >
@@ -4896,7 +4973,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 placeholder="Nhập STT"
                 value={newPurchasingData.stt || ''}
                 onChange={(e) => setNewPurchasingData({...newPurchasingData, stt: e.target.value})}
-                className="w-full border border-slate-200 rounded-none px-3 py-2 bg-white focus:ring-2 focus:ring-primary focus:outline-none font-mono"
+                className="w-full border border-slate-200 rounded-none px-3 py-2 bg-white focus:ring-2 focus:ring-primary focus:outline-none font-sans tabular-nums"
               />
             </div>
             <div className="col-span-3">
@@ -4944,7 +5021,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 const liveRemainingAmount = liveTotalAmount - livePrepayAmount;
 
                 return (
-                  <div className="bg-slate-50 p-3 rounded-none border border-slate-200 space-y-1.5 text-[11px] font-mono text-slate-600 mt-2">
+                  <div className="bg-slate-50 p-3 rounded-none border border-slate-200 space-y-1.5 text-[11px] font-sans tabular-nums text-slate-600 mt-2">
                     <div className="flex justify-between">
                       <span>Thành tiền (chưa VAT):</span>
                       <span className="font-bold text-slate-800">{liveRawTotal.toLocaleString('vi-VN')} đ</span>
@@ -5042,8 +5119,16 @@ export const ProjectCostPlanPage: React.FC = () => {
             }
           }} className="space-y-3 text-xs">
             <div className="grid grid-cols-3 gap-3">
-              <div><label className="block font-bold mb-1">STT</label><input type="text" value={editingPurchasing.stt} onChange={(e) => setEditingPurchasing({...editingPurchasing, stt: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
-              <div className="col-span-2"><label className="block font-bold mb-1">Hạng mục mua sắm *</label><input type="text" required value={editingPurchasing.content} onChange={(e) => setEditingPurchasing({...editingPurchasing, content: e.target.value})} className="w-full border rounded-none p-2 font-bold bg-white" /></div>
+              <div>
+                <label className="block font-bold mb-1">STT</label>
+                <input type="text" disabled readOnly value={editingPurchasing.stt} className="w-full border border-slate-200 rounded-lg p-2 bg-slate-50 text-slate-500 cursor-not-allowed" />
+                <span className="mt-1 block text-[11px] text-slate-400">Đồng bộ từ tab Tiến độ</span>
+              </div>
+              <div className="col-span-2">
+                <label className="block font-bold mb-1">Hạng mục mua sắm</label>
+                <input type="text" disabled readOnly value={editingPurchasing.content} className="w-full border border-slate-200 rounded-lg p-2 font-bold bg-slate-50 text-slate-500 cursor-not-allowed" />
+                <span className="mt-1 block text-[11px] text-slate-400">Đồng bộ từ tab Tiến độ</span>
+              </div>
             </div>
             <div className="grid grid-cols-4 gap-3">
               <div><label className="block font-bold mb-1">ĐVT</label><input type="text" value={editingPurchasing.unit} onChange={(e) => setEditingPurchasing({...editingPurchasing, unit: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
@@ -5074,7 +5159,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               const editRemainingAmount = editTotalAmount - editPrepayAmount;
 
               return (
-                <div className="bg-slate-50 p-3 rounded-none border border-slate-200 space-y-1.5 text-[11px] font-mono text-slate-600 mt-2">
+                <div className="bg-slate-50 p-3 rounded-none border border-slate-200 space-y-1.5 text-[11px] font-sans tabular-nums text-slate-600 mt-2">
                   <div className="flex justify-between">
                     <span>Thành tiền (chưa VAT):</span>
                     <span className="font-bold text-slate-800">{editRawTotal.toLocaleString('vi-VN')} đ</span>
@@ -5185,7 +5270,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             }}
             className="space-y-4 text-xs text-slate-700"
           >
-            <div className="p-3 bg-blue-50 border border-blue-200 rounded-none flex items-center justify-between">
+            <div /* allow-badge-border */ className="p-3 bg-blue-50 border border-blue-200 rounded-none flex items-center justify-between">
               <div>
                 <div className="text-[11px] text-blue-700 font-medium">Người nhận / Quỹ:</div>
                 <div className="text-sm font-extrabold text-blue-900">{allocateModal.name}</div>
@@ -5268,7 +5353,7 @@ export const ProjectCostPlanPage: React.FC = () => {
       >
         {refundPrompt && (
           <div className="space-y-4 text-xs text-slate-700">
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded-none text-amber-900 flex items-start gap-2.5">
+            <div /* allow-badge-border */ className="p-3 bg-amber-50 border border-amber-200 rounded-none text-amber-900 flex items-start gap-2.5">
               <span className="material-symbols-outlined text-amber-600 text-[20px] shrink-0 mt-0.5">warning</span>
               <div>
                 <div className="font-bold text-sm">Quỹ tại dự án này không đủ (Số dư sẽ bị ÂM)</div>
@@ -5301,7 +5386,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                           className="text-primary focus:ring-primary"
                         />
                         <span className="font-bold text-slate-900">{cp.projectName}</span>
-                        <span className="font-mono text-slate-500 text-[10px]">({cp.projectCode})</span>
+                        <span className="font-sans tabular-nums text-slate-500 text-[11px]">({cp.projectCode})</span>
                       </div>
                       <div className="font-bold text-emerald-700">
                         Còn tồn: {cp.balance.toLocaleString('vi-VN')} đ
@@ -5317,7 +5402,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             )}
 
             {/* BẮT BUỘC LIÊN HỆ XÁC NHẬN TRƯỚC VỚI NGƯỜI ĐÓ */}
-            <div className="p-3 bg-blue-50 border border-blue-200 rounded-none space-y-2">
+            <div /* allow-badge-border */ className="p-3 bg-blue-50 border border-blue-200 rounded-none space-y-2">
               <div className="font-bold text-blue-900 flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-blue-600 text-[16px]">support_agent</span>
                 <span>Yêu cầu xác nhận từ người phụ trách:</span>
@@ -5782,7 +5867,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               return (
                 <>
                   {isExpenseAmountLocked && (
-                    <div className="px-3 py-2 rounded-none bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">
+                    <div /* allow-badge-border */ className="px-3 py-2 rounded-none bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">
                       Khoản chi đã liên kết phiếu Quỹ / YCTT / YCMH hoặc đã có chứng từ UNC/hóa đơn — khóa chỉnh sửa số lượng, đơn giá và số tiền.
                     </div>
                   )}
@@ -6126,7 +6211,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div className="p-3 bg-blue-50/70 rounded-none border border-blue-100 text-center">
+              <div /* allow-badge-border */ className="p-3 bg-blue-50/70 rounded-none border border-blue-100 text-center">
                 <div className="text-slate-500 text-[11px] mb-1">Số lượng & ĐVT</div>
                 <div className="font-bold text-blue-900 text-sm">{historyExpense.quantity || 1} {historyExpense.unit || ''}</div>
               </div>
@@ -6134,11 +6219,11 @@ export const ProjectCostPlanPage: React.FC = () => {
                 <div className="text-slate-500 text-[11px] mb-1">Đơn giá</div>
                 <div className="font-bold text-slate-800 text-sm">{(historyExpense.unitPrice || 0).toLocaleString('vi-VN')} đ</div>
               </div>
-              <div className="p-3 bg-amber-50/70 rounded-none border border-amber-100 text-center">
+              <div /* allow-badge-border */ className="p-3 bg-amber-50/70 rounded-none border border-amber-100 text-center">
                 <div className="text-slate-500 text-[11px] mb-1">Thuế VAT</div>
                 <div className="font-bold text-amber-800 text-sm">{historyExpense.taxAmount || 0}%</div>
               </div>
-              <div className="p-3 bg-emerald-50/70 rounded-none border border-emerald-100 text-center">
+              <div /* allow-badge-border */ className="p-3 bg-emerald-50/70 rounded-none border border-emerald-100 text-center">
                 <div className="text-slate-500 text-[11px] mb-1">Thực thu / Nạp quỹ</div>
                 <div className="font-bold text-emerald-700 text-sm">
                   {(historyExpense.incomeAmount || 0).toLocaleString('vi-VN')} đ
@@ -6338,7 +6423,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             setIsSubmittingFundReq(false);
           }
         }}>
-          <div className="rounded-none bg-blue-50 border border-blue-100 p-3 text-xs text-blue-800">
+          <div /* allow-badge-border */ className="rounded-none bg-blue-50 border border-blue-100 p-3 text-xs text-blue-800">
             Dự án: <strong>{projects.find(p => p.code === selectedProject)?.name || selectedProject || 'Chưa chọn dự án'}</strong>
           </div>
 
@@ -6384,7 +6469,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                       Bằng chữ: <span className="text-primary font-bold">{words}</span>
                     </div>
                     {isVeryHigh && (
-                      <div className="mt-0.5 text-[10px] font-bold text-rose-600 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded flex items-center gap-1">
+                      <div /* allow-badge-border */ className="mt-0.5 text-[11px] font-bold text-rose-600 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded flex items-center gap-1">
                         <span className="material-symbols-outlined text-[12px]">warning</span>
                         <span>CẢNH BÁO: Số tiền trên 1 TỶ ĐỒNG. Vui lòng kiểm tra lại để tránh nhầm lẫn!</span>
                       </div>
@@ -6429,7 +6514,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                   <span>Người kiểm tra {!useUIStore.getState().allowDirectFundApproval && '*'}</span>
                 </span>
                 {useUIStore.getState().allowDirectFundApproval && (
-                  <span className="text-[10px] text-slate-500 font-normal">(Tùy chọn do duyệt trực tiếp)</span>
+                  <span className="text-[11px] text-slate-500 font-normal">(Tùy chọn do duyệt trực tiếp)</span>
                 )}
               </label>
               <CustomSelect
@@ -6492,7 +6577,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                         <span>Người duyệt cuối cùng {isCheckerHighest ? <span className="text-slate-500 font-normal">(Không bắt buộc)</span> : <span className="text-rose-500">*</span>}</span>
                       </span>
                       {isCheckerHighest && (
-                        <span className="text-[10px] text-emerald-700 font-semibold flex items-center gap-1">
+                        <span className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
                           <span className="material-symbols-outlined text-[12px]">verified</span>
                           Đã chọn thẳng người có cấp cao nhất
                         </span>
@@ -6644,7 +6729,7 @@ export const ProjectCostPlanPage: React.FC = () => {
           <div className="fixed inset-0 z-[9999] bg-slate-900/60 flex items-center justify-center p-4">
             <div className="bg-white rounded-none shadow-2xl border border-slate-100 p-6 max-w-xs w-full text-center space-y-3">
               <div className="w-11 h-11 mx-auto rounded-full bg-blue-50 flex items-center justify-center">
-                <div className="w-6 h-6 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+                <div /* allow-badge-border */ className="w-6 h-6 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
               </div>
               <div className="text-sm font-bold text-slate-800">Đang gửi yêu cầu cấp quỹ</div>
               <div className="text-xs text-slate-500">Vui lòng đợi trong giây lát, hệ thống đang lưu dữ liệu...</div>
@@ -6701,6 +6786,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                   }
                 }}
                 disabled={fundRequestsLoading}
+                // allow-badge-border
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-none text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
                 title="Tải lại danh sách yêu cầu mới nhất từ máy chủ"
               >
@@ -6779,7 +6865,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                   <th className="p-2.5">Người duyệt</th>
                   <th className="p-2.5">Kế toán xử lý</th>
                   <th className="p-2.5 text-center">Trạng thái</th>
-                  <th className="p-2.5 text-center w-36">Thao tác</th>
+                  <th className="p-2 text-center w-[56px]">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -6936,7 +7022,7 @@ export const ProjectCostPlanPage: React.FC = () => {
 
                     return (
                       <tr key={req.id} className="hover:bg-slate-50/70 transition-colors">
-                        <td className="p-2.5 font-mono text-slate-700 whitespace-nowrap">
+                        <td className="p-2.5 font-sans tabular-nums text-slate-700 whitespace-nowrap">
                           {req.neededDate || '-'}
                         </td>
                         <td className="p-2.5 font-bold text-slate-800 whitespace-nowrap">
@@ -6950,9 +7036,9 @@ export const ProjectCostPlanPage: React.FC = () => {
                         </td>
                         <td className="p-2.5 text-slate-700 max-w-xs break-words" title={req.note ? `Ghi chú: ${req.note}` : undefined}>
                           <div className="font-medium">{req.purpose}</div>
-                          {req.note && <div className="text-[10px] text-slate-500 italic">Ghi chú: {req.note}</div>}
-                          {req.rejectReason && <div className="text-[10px] text-rose-600 font-semibold mt-0.5">Lý do từ chối: {req.rejectReason}</div>}
-                          {req.moreInfoReason && <div className="text-[10px] text-cyan-700 font-semibold mt-0.5">Yêu cầu bổ sung: {req.moreInfoReason}</div>}
+                          {req.note && <div className="text-[11px] text-slate-500 italic">Ghi chú: {req.note}</div>}
+                          {req.rejectReason && <div className="text-[11px] text-rose-600 font-semibold mt-0.5">Lý do từ chối: {req.rejectReason}</div>}
+                          {req.moreInfoReason && <div className="text-[11px] text-cyan-700 font-semibold mt-0.5">Yêu cầu bổ sung: {req.moreInfoReason}</div>}
                         </td>
                         <td className="p-2.5 font-medium text-slate-700 whitespace-nowrap">
                           {req.checkerName || (allowDirectApproval ? 'Bỏ qua (Duyệt TT)' : 'Chưa chỉ định')}
@@ -6964,316 +7050,244 @@ export const ProjectCostPlanPage: React.FC = () => {
                           {req.accountantName || 'Kế toán chung'}
                         </td>
                         <td className="p-2.5 text-center whitespace-nowrap">
-                          {isPendingCheck && (
-                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-amber-700 border border-slate-200">
-                              <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                              Chờ kiểm tra
-                            </span>
-                          )}
-                          {isNeedMoreInfo && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-amber-700 border border-slate-200">
-                              Cần bổ sung TT
-                            </span>
-                          )}
-                          {isCheckedWaiting && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-blue-700 border border-slate-200">
-                              Đã kiểm tra - Chờ duyệt
-                            </span>
-                          )}
-                          {isRejectedChecker && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                              Ktra từ chối
-                            </span>
-                          )}
-                          {isApprovedWaitingAcc && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-slate-800 border border-slate-200">
-                              Đã duyệt - Chờ chuyển tiền
-                            </span>
-                          )}
-                          {isAccountingProcessing && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-slate-800 border border-slate-200">
-                              Kế toán đang xử lý
-                            </span>
-                          )}
-                          {isTransferredWaiting && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-slate-800 border border-slate-200">
-                              Chờ xác nhận nhận tiền
-                            </span>
-                          )}
-                          {isDiscrepancy && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                              ⚠ Cần đối soát (Lệch tiền)
-                            </span>
-                          )}
-                          {isCompleted && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white text-emerald-700 border border-emerald-300">
-                              ✓ Đã cấp tiền
-                            </span>
-                          )}
-                          {isRejected && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                              ✕ Lãnh đạo từ chối
-                            </span>
-                          )}
+                          {isPendingCheck && <StatusDot status="Chờ kiểm tra" tone="warning" />}
+                          {isNeedMoreInfo && <StatusDot status="Cần bổ sung TT" tone="warning" />}
+                          {isCheckedWaiting && <StatusDot status="Đã kiểm tra - Chờ duyệt" tone="info" />}
+                          {isRejectedChecker && <StatusDot status="Ktra từ chối" tone="danger" />}
+                          {isApprovedWaitingAcc && <StatusDot status="Đã duyệt - Chờ chuyển tiền" tone="success" />}
+                          {isAccountingProcessing && <StatusDot status="Kế toán đang xử lý" tone="info" />}
+                          {isTransferredWaiting && <StatusDot status="Chờ xác nhận nhận tiền" tone="warning" />}
+                          {isDiscrepancy && <StatusDot status="Cần đối soát (Lệch tiền)" tone="danger" />}
+                          {isCompleted && <StatusDot status="Đã cấp tiền" tone="success" />}
+                          {isRejected && <StatusDot status="Lãnh đạo từ chối" tone="danger" />}
                         </td>
-                        <td className="p-2.5 text-center whitespace-nowrap">
-                          <div className="flex items-center justify-center gap-1 flex-wrap">
-                            <button
-                              type="button"
-                              onClick={() => setFundRequestHistoryModal({ isOpen: true, req })}
-                              className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-[10px]"
-                              title="Xem lịch sử luân chuyển & audit log"
-                            >
-                              Lịch sử
-                            </button>
+                        <td className="p-2 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                          <RowActionMenu
+                            items={[
+                              {
+                                key: 'history',
+                                label: 'Xem lịch sử luân chuyển',
+                                icon: 'history',
+                                onClick: () => setFundRequestHistoryModal({ isOpen: true, req }),
+                              },
+                              {
+                                key: 'view_unc',
+                                label: 'Xem chứng từ UNC',
+                                icon: 'receipt_long',
+                                hidden: !req.transferDocUrl,
+                                onClick: () => openPreview(req.transferDocUrl),
+                              },
+                              {
+                                key: 'check_ok',
+                                label: 'Đã kiểm tra (Chuyển duyệt)',
+                                icon: 'fact_check',
+                                hidden: !(isPendingCheck && canDoCheck),
+                                onClick: async () => {
+                                  const nowIso = new Date().toISOString();
+                                  const auditEntry = {
+                                    action: 'XÁC NHẬN ĐÃ KIỂM TRA',
+                                    actorId: user?.id || '',
+                                    actorName: reviewerName,
+                                    actorRole: 'Người kiểm tra',
+                                    timestamp: nowIso,
+                                    note: 'Hồ sơ, số tiền và mục đích hợp lệ. Chuyển Lãnh đạo phê duyệt.'
+                                  };
 
-                            {req.transferDocUrl && (
-                              <button
-                                type="button"
-                                onClick={() => openPreview(req.transferDocUrl)}
-                                className="px-1.5 py-0.5 rounded bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-[10px] border border-purple-200"
-                                title="Xem chứng từ UNC chuyển khoản"
-                              >
-                                Xem UNC
-                              </button>
-                            )}
-
-                            {/* BƯỚC 1: NGƯỜI KIỂM TRA */}
-                            {isPendingCheck && canDoCheck && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={async () => {
-                                    const nowIso = new Date().toISOString();
-                                    const auditEntry = {
-                                      action: 'XÁC NHẬN ĐÃ KIỂM TRA',
-                                      actorId: user?.id || '',
-                                      actorName: reviewerName,
-                                      actorRole: 'Người kiểm tra',
-                                      timestamp: nowIso,
-                                      note: 'Hồ sơ, số tiền và mục đích hợp lệ. Chuyển Lãnh đạo phê duyệt.'
-                                    };
-
-                                    if (req.id && !req.id.startsWith('notif-') && !req.id.startsWith('fund-')) {
-                                      try {
-                                        await api.fundRequests.review(req.id, {
-                                          status: 'CHECKED_WAITING_APPROVAL',
-                                          checkedAt: nowIso,
-                                          auditEntry
-                                        });
-                                      } catch (err: any) {
-                                        console.error('Lỗi khi cập nhật kiểm tra:', err);
-                                        triggerToast(err?.message || 'Lỗi máy chủ! Không thể xác nhận kiểm tra.', 'warning');
-                                        return;
-                                      }
+                                  if (req.id && !req.id.startsWith('notif-') && !req.id.startsWith('fund-')) {
+                                    try {
+                                      await api.fundRequests.review(req.id, {
+                                        status: 'CHECKED_WAITING_APPROVAL',
+                                        checkedAt: nowIso,
+                                        auditEntry
+                                      });
+                                    } catch (err: any) {
+                                      console.error('Lỗi khi cập nhật kiểm tra:', err);
+                                      triggerToast(err?.message || 'Lỗi máy chủ! Không thể xác nhận kiểm tra.', 'warning');
+                                      return;
                                     }
+                                  }
 
-                                    setReviewedFundActions(prev => ({
-                                      ...prev,
-                                      [req.id]: { status: 'CHECKED_WAITING_APPROVAL', time: nowIso, reviewer: reviewerName },
-                                      ...(req.notificationId ? { [req.notificationId]: { status: 'CHECKED_WAITING_APPROVAL', time: nowIso, reviewer: reviewerName } } : {})
-                                    }));
+                                  setReviewedFundActions(prev => ({
+                                    ...prev,
+                                    [req.id]: { status: 'CHECKED_WAITING_APPROVAL', time: nowIso, reviewer: reviewerName },
+                                    ...(req.notificationId ? { [req.notificationId]: { status: 'CHECKED_WAITING_APPROVAL', time: nowIso, reviewer: reviewerName } } : {})
+                                  }));
 
-                                    cachedFundRequests = cachedFundRequests.map(r => r.id === req.id ? {
-                                      ...r,
-                                      status: 'CHECKED_WAITING_APPROVAL',
-                                      checkedAt: nowIso,
-                                      history: [...(r.history || []), auditEntry]
-                                    } : r);
-                                    setFundRequests(prev => prev.map(r => r.id === req.id ? {
-                                      ...r,
-                                      status: 'CHECKED_WAITING_APPROVAL',
-                                      checkedAt: nowIso,
-                                      history: [...(r.history || []), auditEntry]
-                                    } : r));
+                                  cachedFundRequests = cachedFundRequests.map(r => r.id === req.id ? {
+                                    ...r,
+                                    status: 'CHECKED_WAITING_APPROVAL',
+                                    checkedAt: nowIso,
+                                    history: [...(r.history || []), auditEntry]
+                                  } : r);
+                                  setFundRequests(prev => prev.map(r => r.id === req.id ? {
+                                    ...r,
+                                    status: 'CHECKED_WAITING_APPROVAL',
+                                    checkedAt: nowIso,
+                                    history: [...(r.history || []), auditEntry]
+                                  } : r));
 
-                                    if (addNotification && req.reviewerId) {
-                                      const nowTimeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + new Date().toLocaleDateString('vi-VN');
-                                      const pCodeParam = req.projectCode || selectedProject || '';
-                                      const linkBase = pCodeParam
-                                        ? `/projects/${encodeURIComponent(pCodeParam)}/cost-plan?tab=EXPENSE&openFundRequests=true&fundId=${encodeURIComponent(req.id)}`
-                                        : `/cost-plan?tab=EXPENSE&openFundRequests=true&fundId=${encodeURIComponent(req.id)}`;
+                                  if (addNotification && req.reviewerId) {
+                                    const nowTimeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + new Date().toLocaleDateString('vi-VN');
+                                    const pCodeParam = req.projectCode || selectedProject || '';
+                                    const linkBase = pCodeParam
+                                      ? `/projects/${encodeURIComponent(pCodeParam)}/cost-plan?tab=EXPENSE&openFundRequests=true&fundId=${encodeURIComponent(req.id)}`
+                                      : `/cost-plan?tab=EXPENSE&openFundRequests=true&fundId=${encodeURIComponent(req.id)}`;
 
-                                      await addNotification({
-                                        title: `Yêu cầu cấp quỹ đã kiểm tra: ${pName}`,
-                                        message: `Người kiểm tra: ${reviewerName} lúc ${nowTimeStr}. Nội dung: Đã kiểm tra hồ sơ hợp lệ. Số tiền: ${numericAmount.toLocaleString('vi-VN')} đ cho ${req.creatorName}. Trạng thái: Đã kiểm tra - Chờ duyệt. Vui lòng phê duyệt & chỉ định kế toán.`,
-                                        type: `fund_request_pending:::${req.reviewerId}:::${req.reviewerName}`,
-                                        icon: 'verified_user',
-                                        link: linkBase,
-                                        senderId: user?.id,
-                                        senderName: reviewerName
-                                      }).catch(() => {});
-                                    }
+                                    await addNotification({
+                                      title: `Yêu cầu cấp quỹ đã kiểm tra: ${pName}`,
+                                      message: `Người kiểm tra: ${reviewerName} lúc ${nowTimeStr}. Nội dung: Đã kiểm tra hồ sơ hợp lệ. Số tiền: ${numericAmount.toLocaleString('vi-VN')} đ cho ${req.creatorName}. Trạng thái: Đã kiểm tra - Chờ duyệt. Vui lòng phê duyệt & chỉ định kế toán.`,
+                                      type: `fund_request_pending:::${req.reviewerId}:::${req.reviewerName}`,
+                                      icon: 'verified_user',
+                                      link: linkBase,
+                                      senderId: user?.id,
+                                      senderName: reviewerName
+                                    }).catch(() => {});
+                                  }
 
-                                    broadcastRealtimeSync('activity_logs');
-                                    // fund-request-updated is emitted by reviewFundRequestRpc
-                                    triggerToast('Đã xác nhận kiểm tra và gửi Lãnh đạo duyệt!', 'success');
-                                  }}
-                                  className="px-2 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[10px] shadow-xs active:scale-95 transition-all"
-                                  title="Xác nhận hồ sơ hợp lệ và chuyển Lãnh đạo duyệt"
-                                >
-                                  Đã kiểm tra
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setFundRequestRejectModal({
-                                      isOpen: true,
-                                      req,
-                                      reason: '',
-                                      actionType: 'NEED_MORE_INFO'
-                                    });
-                                  }}
-                                  className="px-1.5 py-1 rounded bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border border-cyan-200 font-bold text-[10px] active:scale-95 transition-all"
-                                  title="Yêu cầu người tạo bổ sung hồ sơ / thông tin"
-                                >
-                                  Bổ sung
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setFundRequestRejectModal({
-                                      isOpen: true,
-                                      req,
-                                      reason: '',
-                                      actionType: 'REJECT_CHECKER'
-                                    });
-                                  }}
-                                  className="px-1.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[10px] active:scale-95 transition-all"
-                                  title="Người kiểm tra từ chối"
-                                >
-                                  Từ chối
-                                </button>
-                              </>
-                            )}
+                                  broadcastRealtimeSync('activity_logs');
+                                  triggerToast('Đã xác nhận kiểm tra và gửi Lãnh đạo duyệt!', 'success');
+                                },
+                              },
+                              {
+                                key: 'need_info',
+                                label: 'Yêu cầu bổ sung hồ sơ',
+                                icon: 'post_add',
+                                hidden: !(isPendingCheck && canDoCheck),
+                                onClick: () => {
+                                  setFundRequestRejectModal({
+                                    isOpen: true,
+                                    req,
+                                    reason: '',
+                                    actionType: 'NEED_MORE_INFO'
+                                  });
+                                },
+                              },
+                              {
+                                key: 'reject_checker',
+                                label: 'Từ chối (Kiểm tra)',
+                                icon: 'cancel',
+                                danger: true,
+                                hidden: !(isPendingCheck && canDoCheck),
+                                onClick: () => {
+                                  setFundRequestRejectModal({
+                                    isOpen: true,
+                                    req,
+                                    reason: '',
+                                    actionType: 'REJECT_CHECKER'
+                                  });
+                                },
+                              },
+                              {
+                                key: 'approve_leader',
+                                label: 'Lãnh đạo phê duyệt',
+                                icon: 'check_circle',
+                                hidden: !((isCheckedWaiting || (isPendingCheck && allowDirectApproval)) && canDoApprove),
+                                onClick: () => {
+                                  const defaultAccId = useUIStore.getState().defaultAccountantId || '';
+                                  const defaultAccName = useUIStore.getState().defaultAccountantName || '';
+                                  const matchedAcc = engineers.find(e => e.id === (req.accountantId || defaultAccId));
+                                  setFundRequestApproveModal({
+                                    isOpen: true,
+                                    req,
+                                    selectedAccountantId: req.accountantId || defaultAccId || '',
+                                    selectedAccountantName: req.accountantName || matchedAcc?.name || defaultAccName || '',
+                                    note: ''
+                                  });
+                                },
+                              },
+                              {
+                                key: 'reject_leader',
+                                label: 'Từ chối yêu cầu',
+                                icon: 'cancel',
+                                danger: true,
+                                hidden: !((isCheckedWaiting || (isPendingCheck && allowDirectApproval)) && canDoApprove),
+                                onClick: () => {
+                                  setFundRequestRejectModal({
+                                    isOpen: true,
+                                    req,
+                                    reason: '',
+                                    actionType: 'REJECT'
+                                  });
+                                },
+                              },
+                              {
+                                key: 'acc_receive',
+                                label: isDiscrepancy ? 'Tiếp nhận đối soát' : 'Kế toán tiếp nhận',
+                                icon: 'pending_actions',
+                                hidden: !((isApprovedWaitingAcc || isAccountingProcessing || isDiscrepancy) && canDoTransfer && (isApprovedWaitingAcc || isDiscrepancy)),
+                                onClick: async () => {
+                                  const nowIso = new Date().toISOString();
+                                  const auditEntry = {
+                                    action: isDiscrepancy ? 'KẾ TOÁN TIẾP NHẬN ĐỐI SOÁT' : 'KẾ TOÁN TIẾP NHẬN XỬ LÝ',
+                                    actorId: user?.id || '',
+                                    actorName: reviewerName,
+                                    actorRole: 'Kế toán',
+                                    timestamp: nowIso,
+                                    note: isDiscrepancy
+                                      ? 'Kế toán đã tiếp nhận hồ sơ đối soát chênh lệch và đang kiểm tra đối chiếu lại với ngân hàng.'
+                                      : 'Kế toán đã tiếp nhận hồ sơ và đang làm thủ tục chuyển khoản ngân hàng.'
+                                  };
 
-                            {/* BƯỚC 2: LÃNH ĐẠO DUYỆT */}
-                            {(isCheckedWaiting || (isPendingCheck && allowDirectApproval)) && canDoApprove && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const defaultAccId = useUIStore.getState().defaultAccountantId || '';
-                                    const defaultAccName = useUIStore.getState().defaultAccountantName || '';
-                                    const matchedAcc = engineers.find(e => e.id === (req.accountantId || defaultAccId));
-                                    setFundRequestApproveModal({
-                                      isOpen: true,
-                                      req,
-                                      selectedAccountantId: req.accountantId || defaultAccId || '',
-                                      selectedAccountantName: req.accountantName || matchedAcc?.name || defaultAccName || '',
-                                      note: ''
-                                    });
-                                  }}
-                                  className="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] shadow-xs active:scale-95 transition-all"
-                                  title="Lãnh đạo phê duyệt và chỉ định kế toán xử lý chuyển khoản"
-                                >
-                                  Duyệt
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setFundRequestRejectModal({
-                                      isOpen: true,
-                                      req,
-                                      reason: '',
-                                      actionType: 'REJECT'
-                                    });
-                                  }}
-                                  className="px-1.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[10px] active:scale-95 transition-all"
-                                  title="Lãnh đạo từ chối yêu cầu"
-                                >
-                                  Từ chối
-                                </button>
-                              </>
-                            )}
-
-                            {/* BƯỚC 3: KẾ TOÁN XỬ LÝ (HOẶC XỬ LÝ LẠI KHI CẦN ĐỐI SOÁT) */}
-                            {(isApprovedWaitingAcc || isAccountingProcessing || isDiscrepancy) && canDoTransfer && (
-                              <>
-                                {(isApprovedWaitingAcc || isDiscrepancy) && (
-                                  <button
-                                    type="button"
-                                    onClick={async () => {
-                                      const nowIso = new Date().toISOString();
-                                      const auditEntry = {
-                                        action: isDiscrepancy ? 'KẾ TOÁN TIẾP NHẬN ĐỐI SOÁT' : 'KẾ TOÁN TIẾP NHẬN XỬ LÝ',
-                                        actorId: user?.id || '',
-                                        actorName: reviewerName,
-                                        actorRole: 'Kế toán',
-                                        timestamp: nowIso,
-                                        note: isDiscrepancy 
-                                          ? 'Kế toán đã tiếp nhận hồ sơ đối soát chênh lệch và đang kiểm tra đối chiếu lại với ngân hàng.'
-                                          : 'Kế toán đã tiếp nhận hồ sơ và đang làm thủ tục chuyển khoản ngân hàng.'
-                                      };
-
-                                      if (req.id && !req.id.startsWith('notif-') && !req.id.startsWith('fund-')) {
-                                        try {
-                                          await api.fundRequests.review(req.id, {
-                                            status: 'ACCOUNTING_PROCESSING',
-                                            accountantId: user?.id,
-                                            accountantName: reviewerName,
-                                            accountantReceivedAt: nowIso,
-                                            auditEntry
-                                          });
-                                        } catch (err: any) {
-                                          console.error('Lỗi khi tiếp nhận xử lý:', err);
-                                          await fetchFundRequests(1, false);
-                                          triggerToast(err?.message || 'Lỗi máy chủ! Không thể lưu trạng thái tiếp nhận.', 'warning');
-                                          return;
-                                        }
-                                      }
-
-                                      cachedFundRequests = cachedFundRequests.map(r => r.id === req.id ? {
-                                        ...r,
+                                  if (req.id && !req.id.startsWith('notif-') && !req.id.startsWith('fund-')) {
+                                    try {
+                                      await api.fundRequests.review(req.id, {
                                         status: 'ACCOUNTING_PROCESSING',
                                         accountantId: user?.id,
                                         accountantName: reviewerName,
                                         accountantReceivedAt: nowIso,
-                                        history: [...(r.history || []), auditEntry]
-                                      } : r);
-                                      setFundRequests(prev => prev.map(r => r.id === req.id ? {
-                                        ...r,
-                                        status: 'ACCOUNTING_PROCESSING',
-                                        accountantId: user?.id,
-                                        accountantName: reviewerName,
-                                        accountantReceivedAt: nowIso,
-                                        history: [...(r.history || []), auditEntry]
-                                      } : r));
+                                        auditEntry
+                                      });
+                                    } catch (err: any) {
+                                      console.error('Lỗi khi tiếp nhận xử lý:', err);
+                                      await fetchFundRequests(1, false);
+                                      triggerToast(err?.message || 'Lỗi máy chủ! Không thể lưu trạng thái tiếp nhận.', 'warning');
+                                      return;
+                                    }
+                                  }
 
-                                      triggerToast(isDiscrepancy ? 'Đã tiếp nhận hồ sơ đối soát!' : 'Đã tiếp nhận xử lý chuyển khoản!', 'info');
-                                    }}
-                                    className="px-1.5 py-1 rounded bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10px] active:scale-95 transition-all"
-                                    title="Kế toán xác nhận tiếp nhận hồ sơ"
-                                  >
-                                    {isDiscrepancy ? 'Đối soát' : 'Tiếp nhận'}
-                                  </button>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setFundRequestTransferModal({
-                                      isOpen: true,
-                                      req,
-                                      actualAmount: req.actualReceivedAmount ? Number(req.actualReceivedAmount).toLocaleString('vi-VN') : req.amount ? Number(req.amount).toLocaleString('vi-VN') : '',
-                                      transferDate: new Date().toISOString().split('T')[0],
-                                      txCode: req.transactionCode || '',
-                                      docUrl: req.transferDocUrl || '',
-                                      note: isDiscrepancy ? 'Chuyển bổ sung / điều chỉnh chênh lệch' : ''
-                                    });
-                                  }}
-                                  className="px-2 py-1 rounded bg-purple-600 hover:bg-purple-700 text-white font-bold text-[10px] shadow-xs active:scale-95 transition-all"
-                                  title="Kế toán chuyển khoản và bắt buộc tải lên chứng từ UNC"
-                                >
-                                  {isDiscrepancy ? 'Chuyển bù & UNC' : 'Đã chuyển & Tải UNC'}
-                                </button>
-                              </>
-                            )}
+                                  cachedFundRequests = cachedFundRequests.map(r => r.id === req.id ? {
+                                    ...r,
+                                    status: 'ACCOUNTING_PROCESSING',
+                                    accountantId: user?.id,
+                                    accountantName: reviewerName,
+                                    accountantReceivedAt: nowIso,
+                                    history: [...(r.history || []), auditEntry]
+                                  } : r);
+                                  setFundRequests(prev => prev.map(r => r.id === req.id ? {
+                                    ...r,
+                                    status: 'ACCOUNTING_PROCESSING',
+                                    accountantId: user?.id,
+                                    accountantName: reviewerName,
+                                    accountantReceivedAt: nowIso,
+                                    history: [...(r.history || []), auditEntry]
+                                  } : r));
 
-                            {/* BƯỚC 4: NGƯỜI TẠO XÁC NHẬN NHẬN TIỀN */}
-                            {(isTransferredWaiting || isDiscrepancy) && canDoConfirm && (
-                              <button
-                                type="button"
-                                onClick={() => {
+                                  triggerToast(isDiscrepancy ? 'Đã tiếp nhận hồ sơ đối soát!' : 'Đã tiếp nhận xử lý chuyển khoản!', 'info');
+                                },
+                              },
+                              {
+                                key: 'acc_transfer',
+                                label: isDiscrepancy ? 'Chuyển bù & Tải UNC' : 'Đã chuyển & Tải UNC',
+                                icon: 'upload_file',
+                                hidden: !((isApprovedWaitingAcc || isAccountingProcessing || isDiscrepancy) && canDoTransfer),
+                                onClick: () => {
+                                  setFundRequestTransferModal({
+                                    isOpen: true,
+                                    req,
+                                    actualAmount: req.actualReceivedAmount ? Number(req.actualReceivedAmount).toLocaleString('vi-VN') : req.amount ? Number(req.amount).toLocaleString('vi-VN') : '',
+                                    transferDate: new Date().toISOString().split('T')[0],
+                                    txCode: req.transactionCode || '',
+                                    docUrl: req.transferDocUrl || '',
+                                    note: isDiscrepancy ? 'Chuyển bổ sung / điều chỉnh chênh lệch' : ''
+                                  });
+                                },
+                              },
+                              {
+                                key: 'confirm_receipt',
+                                label: 'Xác nhận nhận tiền',
+                                icon: 'payments',
+                                hidden: !((isTransferredWaiting || isDiscrepancy) && canDoConfirm),
+                                onClick: () => {
                                   setFundRequestConfirmModal({
                                     isOpen: true,
                                     req,
@@ -7281,21 +7295,10 @@ export const ProjectCostPlanPage: React.FC = () => {
                                     actualReceivedAmount: req.amount ? Number(req.amount).toLocaleString('vi-VN') : '',
                                     note: ''
                                   });
-                                }}
-                                className="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] shadow-xs active:scale-95 transition-all"
-                                title="Người tạo xác nhận tiền đã về tài khoản (Đã nhận đủ / Thiếu / Chưa nhận)"
-                              >
-                                Xác nhận nhận tiền
-                              </button>
-                            )}
-
-                            {/* Trường hợp không có quyền thao tác ở bước hiện tại */}
-                            {!canDoCheck && !canDoApprove && !canDoTransfer && !canDoConfirm && (
-                              <span className="text-slate-500 text-[10px] italic">
-                                {isCompleted ? 'Đã hoàn tất' : (isRejected || isRejectedChecker) ? 'Đã từ chối' : 'Không có quyền'}
-                              </span>
-                            )}
-                          </div>
+                                },
+                              },
+                            ]}
+                          />
                         </td>
                       </tr>
                     );
@@ -7460,56 +7463,16 @@ export const ProjectCostPlanPage: React.FC = () => {
                       <div className="text-right">
                         <div className="font-black text-blue-600 text-base">{numericAmount.toLocaleString('vi-VN')} đ</div>
                         <div>
-                          {isPendingCheck && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-amber-700 border border-slate-200">
-                              Chờ kiểm tra
-                            </span>
-                          )}
-                          {isNeedMoreInfo && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-amber-700 border border-slate-200">
-                              Cần bổ sung TT
-                            </span>
-                          )}
-                          {isCheckedWaiting && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-blue-700 border border-slate-200">
-                              Đã kiểm tra - Chờ duyệt
-                            </span>
-                          )}
-                          {isRejectedChecker && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                              Ktra từ chối
-                            </span>
-                          )}
-                          {isApprovedWaitingAcc && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-slate-800 border border-slate-200">
-                              Đã duyệt - Chờ chuyển
-                            </span>
-                          )}
-                          {isAccountingProcessing && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-slate-800 border border-slate-200">
-                              Kế toán đang xử lý
-                            </span>
-                          )}
-                          {isTransferredWaiting && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-slate-800 border border-slate-200">
-                              Chờ xác nhận nhận tiền
-                            </span>
-                          )}
-                          {isDiscrepancy && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                              ⚠ Cần đối soát (Lệch tiền)
-                            </span>
-                          )}
-                          {isCompleted && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white text-emerald-700 border border-emerald-300">
-                              ✓ Đã cấp tiền
-                            </span>
-                          )}
-                          {isRejected && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                              ✕ Từ chối
-                            </span>
-                          )}
+                          {isPendingCheck && <StatusDot status="Chờ kiểm tra" tone="warning" />}
+                          {isNeedMoreInfo && <StatusDot status="Cần bổ sung TT" tone="warning" />}
+                          {isCheckedWaiting && <StatusDot status="Đã kiểm tra - Chờ duyệt" tone="info" />}
+                          {isRejectedChecker && <StatusDot status="Ktra từ chối" tone="danger" />}
+                          {isApprovedWaitingAcc && <StatusDot status="Đã duyệt - Chờ chuyển" tone="success" />}
+                          {isAccountingProcessing && <StatusDot status="Kế toán đang xử lý" tone="info" />}
+                          {isTransferredWaiting && <StatusDot status="Chờ xác nhận nhận tiền" tone="warning" />}
+                          {isDiscrepancy && <StatusDot status="Cần đối soát (Lệch tiền)" tone="danger" />}
+                          {isCompleted && <StatusDot status="Đã cấp tiền" tone="success" />}
+                          {isRejected && <StatusDot status="Từ chối" tone="danger" />}
                         </div>
                       </div>
                     </div>
@@ -7525,15 +7488,15 @@ export const ProjectCostPlanPage: React.FC = () => {
                     {/* Chi tiết phân công: Kiểm tra - Duyệt - Kế toán */}
                     <div className="grid grid-cols-3 gap-1 bg-slate-50 p-2 rounded-none text-[11px] text-slate-600">
                       <div>
-                        <span className="text-slate-500 block text-[9px] uppercase font-bold">Kiểm tra</span>
+                        <span className="text-slate-500 block text-[11px] uppercase font-bold">Kiểm tra</span>
                         <span className="font-semibold truncate block">{req.checkerName || 'Chưa có'}</span>
                       </div>
                       <div>
-                        <span className="text-slate-500 block text-[9px] uppercase font-bold">Duyệt</span>
+                        <span className="text-slate-500 block text-[11px] uppercase font-bold">Duyệt</span>
                         <span className="font-semibold truncate block">{req.reviewerName || 'Chưa có'}</span>
                       </div>
                       <div>
-                        <span className="text-slate-500 block text-[9px] uppercase font-bold">Kế toán</span>
+                        <span className="text-slate-500 block text-[11px] uppercase font-bold">Kế toán</span>
                         <span className="font-semibold truncate block">{req.accountantName || 'Chung'}</span>
                       </div>
                     </div>
@@ -7657,6 +7620,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                                   actionType: 'REJECT_CHECKER'
                                 });
                               }}
+                              // allow-badge-border
                               className="px-2.5 py-1.5 rounded-none bg-rose-50 active:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs"
                             >
                               Từ chối
@@ -7695,6 +7659,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                                   actionType: 'REJECT'
                                 });
                               }}
+                              // allow-badge-border
                               className="px-2.5 py-1.5 rounded-none bg-rose-50 active:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs"
                             >
                               Từ chối
@@ -8237,7 +8202,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                     <span>Chỉ định Kế toán xử lý chuyển khoản {isApproverHighest ? <span className="text-slate-500 font-normal">(Không bắt buộc)</span> : <span className="text-rose-500">*</span>}</span>
                   </span>
                   {isApproverHighest && (
-                    <span className="text-[10px] text-emerald-700 font-semibold flex items-center gap-1">
+                    <span className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
                       <span className="material-symbols-outlined text-[12px]">verified</span>
                       Cấp cao nhất - Tùy chọn chỉ định
                     </span>
@@ -9112,11 +9077,11 @@ export const ProjectCostPlanPage: React.FC = () => {
                 <div className="relative border-l-2 border-slate-200 ml-3 space-y-4 py-2">
                   {hist.map((item, idx) => (
                     <div key={idx} className="relative pl-6">
-                      <div className="absolute -left-2 top-1 w-3.5 h-3.5 rounded-full bg-primary border-2 border-white shadow-xs" />
+                      <div /* allow-badge-border */ className="absolute -left-2 top-1 w-3.5 h-3.5 rounded-full bg-primary border-2 border-white shadow-xs" />
                       <div className="bg-white border border-slate-200 rounded-none p-3 text-xs shadow-2xs space-y-1">
                         <div className="flex items-center justify-between font-bold text-slate-800">
                           <span className="text-primary">{formatAuditActionTitle(item.action)}</span>
-                          <span className="font-mono text-[11px] text-slate-500 font-normal">
+                          <span className="font-sans tabular-nums text-[11px] text-slate-500 font-normal">
                             {new Date(item.timestamp).toLocaleString('vi-VN')}
                           </span>
                         </div>
@@ -9208,21 +9173,21 @@ export const ProjectCostPlanPage: React.FC = () => {
             </div>
 
             {/* Filter 2: Khoảng thời gian */}
-            <div className="space-y-1.5 bg-slate-50 p-2.5 rounded-none border border-slate-200">
+            <div className="space-y-1.5 bg-slate-50 p-2.5 rounded-lg border border-transparent">
               <label className="text-xs font-bold text-slate-600 block">Khoảng thời gian chi</label>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 overflow-hidden">
                 <input
                   type="date"
                   value={expenseFilterDateFrom}
                   onChange={(e) => setExpenseFilterDateFrom(e.target.value)}
-                  className="flex-1 bg-white border border-slate-200 rounded-none p-2 text-xs font-semibold text-slate-800"
+                  className="flex-1 min-w-0 bg-white border border-transparent rounded-md p-2 text-xs font-semibold text-slate-800"
                 />
-                <span className="text-slate-500 font-bold">→</span>
+                <span className="text-slate-500 font-bold shrink-0">→</span>
                 <input
                   type="date"
                   value={expenseFilterDateTo}
                   onChange={(e) => setExpenseFilterDateTo(e.target.value)}
-                  className="flex-1 bg-white border border-slate-200 rounded-none p-2 text-xs font-semibold text-slate-800"
+                  className="flex-1 min-w-0 bg-white border border-transparent rounded-md p-2 text-xs font-semibold text-slate-800"
                 />
               </div>
             </div>

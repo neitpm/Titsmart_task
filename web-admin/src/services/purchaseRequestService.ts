@@ -706,8 +706,17 @@ const syncPaidToDocumentAndPurchasing = async (params: {
       (params.purchaseRequestCode &&
         (store.documentTracks || []).find((d) => d.flowType === 'input' && d.contractNo === params.purchaseRequestCode));
     if (doc) {
-      const nextDocPaid = Number(doc.paidAmount || 0) + Number(params.paidDelta || 0);
-      await store.updateDocumentTrack(doc.id, { paidAmount: nextDocPaid } as any);
+      const prevDocTotal = Number(doc.totalAmount ?? doc.contractValue ?? 0);
+      const prevDocPaid = Number(doc.paidAmount ?? doc.prepayAmount ?? 0);
+      const nextDocPaid = prevDocPaid + Number(params.paidDelta || 0);
+      const nextDocTotal = Math.max(prevDocTotal, nextDocPaid);
+      await store.updateDocumentTrack(doc.id, {
+        paidAmount: nextDocPaid,
+        prepayAmount: nextDocPaid,
+        ...(nextDocTotal > prevDocTotal
+          ? { totalAmount: nextDocTotal, contractValue: nextDocTotal }
+          : {}),
+      } as any);
     }
 
     // 2. Cập nhật bảng Thanh toán (purchasingPlans) nếu có liên kết

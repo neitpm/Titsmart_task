@@ -479,25 +479,25 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
 
     if (slipMode === 'EXPORT' && !hasSelectedMaterial) {
       return (
-        <select
+        <CustomSelect
           disabled
           value=""
-          className="w-full border border-slate-200 rounded px-1.5 py-1 bg-slate-100 text-slate-500 cursor-not-allowed text-[11px]"
+          className="w-full h-8 rounded-lg border border-slate-200 px-2 bg-slate-100 text-slate-500 text-xs font-medium"
         >
           <option value="">-- Chọn vật tư trước --</option>
-        </select>
+        </CustomSelect>
       );
     }
 
     if (slipMode === 'EXPORT' && hasHistory && availableSerials.length === 0 && !serials.some(Boolean)) {
       return (
-        <select
+        <CustomSelect
           disabled
           value=""
-          className="w-full border border-slate-200 rounded px-1.5 py-1 bg-slate-100 text-amber-700 cursor-not-allowed text-[11px]"
+          className="w-full h-8 rounded-lg border border-slate-200 px-2 bg-slate-100 text-amber-700 text-xs font-medium"
         >
           <option value="">-- Đã xuất hết Serial --</option>
-        </select>
+        </CustomSelect>
       );
     }
 
@@ -519,7 +519,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                     next[sIdx] = e.target.value;
                     updateSerials(next);
                   }}
-                  className="w-full border border-slate-200 rounded px-1.5 py-1 bg-white text-[11px] font-mono"
+                  className="w-full border border-slate-200 rounded px-1.5 py-1 bg-white text-[11px] font-sans tabular-nums"
                 >
                   <option value="">-- Chọn Serial Number --</option>
                   {optionsForSlot.map((opt) => {
@@ -558,6 +558,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                   type="button"
                   onClick={() => updateSerials(serials.filter((_, i) => i !== sIdx))}
                   title="Xóa Serial"
+                  // allow-badge-border
                   className="shrink-0 w-6 h-6 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[14px]">close</span>
@@ -583,13 +584,13 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
           {useUIStore.getState().modalLayoutMode === 'enterprise' && (
             <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/80">
               <StatusTransitionPill fromLabel="Lập phiếu xuất" toLabel="Duyệt & Xuất kho" tone="blue" />
-              <span className="text-[11px] font-mono text-slate-600">
+              <span className="text-[11px] font-sans tabular-nums text-slate-600">
                 {slipNo}{receiverName ? ` · Nhận: ${receiverName}` : ''}
               </span>
             </div>
           )}
           {/* Thông tin chung */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-slate-50 border border-slate-200 rounded-none">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 bg-slate-50 border border-slate-200 rounded-lg">
             <div>
               <label className="block font-bold text-slate-700 mb-1">Họ và tên người nhận hàng</label>
               <div className="space-y-1">
@@ -688,7 +689,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                 + Thêm dòng
               </button>
             </div>
-            <div className="border border-slate-200 rounded-none overflow-x-auto">
+            <div className="border border-slate-200 rounded-lg overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                   <tr>
@@ -749,7 +750,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                           type="text"
                           value={row.code}
                           onChange={(e) => updateRow(row.id, 'code', e.target.value, 'goods')}
-                          className="w-full border border-slate-200 rounded px-1.5 py-1 font-mono"
+                          className="w-full border border-slate-200 rounded px-1.5 py-1 font-sans tabular-nums"
                         />
                       </td>
                       <td className="py-1.5 px-2">
@@ -774,7 +775,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                                 className={`w-full border rounded px-1.5 py-1 text-right font-bold ${rowErr ? 'border-[#DC2626] bg-rose-50/40 text-[#DC2626]' : 'border-slate-200'}`}
                               />
                               {rowErr && (
-                                <div className="text-[10px] text-[#DC2626] mt-0.5 leading-tight">{rowErr}</div>
+                                <div className="text-[11px] text-[#DC2626] mt-0.5 leading-tight">{rowErr}</div>
                               )}
                             </div>
                           );
@@ -823,7 +824,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                 + Thêm dòng
               </button>
             </div>
-            <div className="border border-slate-200 rounded-none overflow-x-auto">
+            <div className="border border-slate-200 rounded-lg overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                   <tr>
@@ -872,7 +873,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                           type="text"
                           value={row.code}
                           onChange={(e) => updateRow(row.id, 'code', e.target.value, 'equipment')}
-                          className="w-full border border-slate-200 rounded px-1.5 py-1 font-mono"
+                          className="w-full border border-slate-200 rounded px-1.5 py-1 font-sans tabular-nums"
                         />
                       </td>
                       <td className="py-1.5 px-2">
@@ -897,7 +898,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                                 className={`w-full border rounded px-1.5 py-1 text-right font-bold ${rowErr ? 'border-[#DC2626] bg-rose-50/40 text-[#DC2626]' : 'border-slate-200'}`}
                               />
                               {rowErr && (
-                                <div className="text-[10px] text-[#DC2626] mt-0.5 leading-tight">{rowErr}</div>
+                                <div className="text-[11px] text-[#DC2626] mt-0.5 leading-tight">{rowErr}</div>
                               )}
                             </div>
                           );
@@ -941,7 +942,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-1.5 rounded-none border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer"
+              className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer"
             >
               Hủy
             </button>
@@ -949,7 +950,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
               type="button"
               disabled={!canSubmitSlip || submitting}
               onClick={handleSaveAndPrint}
-              className="px-4 py-1.5 rounded-none bg-[#002060] hover:bg-blue-900 text-white font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-9 px-3.5 rounded-lg bg-primary hover:opacity-95 text-white font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {submitting ? 'Đang xuất kho...' : 'Xác nhận xuất kho & In'}
             </button>
@@ -980,7 +981,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
               <div className="font-bold text-rose-700">Số phiếu: {slipNo}</div>
             </div>
 
-            <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-[11.5px]">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs">
               <div>Họ và tên người nhận hàng: <b>{receiverName || '...................................................'}</b></div>
               <div>Bộ phận / Chức vụ: <b>{receiverRole || '...................................'}</b></div>
               <div>Tên dự án / Công trình: <b>{selectedProj?.name || '...................................................'}</b></div>
@@ -1012,7 +1013,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                     <td className="border border-slate-400 py-1 px-1.5 text-center">{idx + 1}</td>
                     <td className="border border-slate-400 py-1 px-2">{it.name}</td>
                     <td className="border border-slate-400 py-1 px-2">{it.specs || ''}</td>
-                    <td className="border border-slate-400 py-1 px-2 font-mono">{it.code}</td>
+                    <td className="border border-slate-400 py-1 px-2 font-sans tabular-nums">{it.code}</td>
                     <td className="border border-slate-400 py-1 px-1.5 text-center">{it.unit}</td>
                     <td className="border border-slate-400 py-1 px-1.5 text-right font-bold">{it.quantity}</td>
                     <td className="border border-slate-400 py-1 px-2">{it.serialNumber}</td>
@@ -1030,7 +1031,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                     <td className="border border-slate-400 py-1 px-1.5 text-center">{idx + 1}</td>
                     <td className="border border-slate-400 py-1 px-2">{it.name}</td>
                     <td className="border border-slate-400 py-1 px-2">{it.specs || ''}</td>
-                    <td className="border border-slate-400 py-1 px-2 font-mono">{it.code}</td>
+                    <td className="border border-slate-400 py-1 px-2 font-sans tabular-nums">{it.code}</td>
                     <td className="border border-slate-400 py-1 px-1.5 text-center">{it.unit}</td>
                     <td className="border border-slate-400 py-1 px-1.5 text-right font-bold">{it.quantity}</td>
                     <td className="border border-slate-400 py-1 px-2">{it.serialNumber}</td>
@@ -1040,7 +1041,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
               </tbody>
             </table>
 
-            <div className="grid grid-cols-2 pt-4 text-center text-[11.5px]">
+            <div className="grid grid-cols-2 pt-4 text-center text-xs">
               <div>
                 <div className="font-bold">Người nhận hàng</div>
                 <div className="italic text-slate-500">(Ký, họ tên)</div>
@@ -1050,7 +1051,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setSigningRole('receiver')}
-                      className="text-[10px] text-blue-600 hover:underline print:hidden cursor-pointer"
+                      className="text-[11px] text-blue-600 hover:underline print:hidden cursor-pointer"
                     >
                       Ký lại
                     </button>
@@ -1060,7 +1061,8 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setSigningRole('receiver')}
-                      className="px-2.5 py-1 rounded border border-dashed border-blue-300 bg-blue-50/50 text-[#002060] text-[10px] font-semibold hover:bg-blue-50 print:hidden cursor-pointer"
+                      // allow-badge-border
+                      className="px-2.5 py-1 rounded border border-dashed border-blue-300 bg-blue-50/50 text-[#002060] text-[11px] font-semibold hover:bg-blue-50 print:hidden cursor-pointer"
                     >
                       + Ký tên
                     </button>
@@ -1077,7 +1079,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setSigningRole('keeper')}
-                      className="text-[10px] text-blue-600 hover:underline print:hidden cursor-pointer"
+                      className="text-[11px] text-blue-600 hover:underline print:hidden cursor-pointer"
                     >
                       Ký lại
                     </button>
@@ -1087,7 +1089,8 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setSigningRole('keeper')}
-                      className="px-2.5 py-1 rounded border border-dashed border-blue-300 bg-blue-50/50 text-[#002060] text-[10px] font-semibold hover:bg-blue-50 print:hidden cursor-pointer"
+                      // allow-badge-border
+                      className="px-2.5 py-1 rounded border border-dashed border-blue-300 bg-blue-50/50 text-[#002060] text-[11px] font-semibold hover:bg-blue-50 print:hidden cursor-pointer"
                     >
                       + Ký tên
                     </button>
@@ -1101,7 +1104,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
             <button
               type="button"
               onClick={() => setMode('edit')}
-              className="px-4 py-1.5 rounded-none border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+              className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
             >
               Quay lại sửa
             </button>
@@ -1109,14 +1112,14 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowExportMenu((prev) => !prev)}
-                className="px-4 py-1.5 rounded-none bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                className="h-9 px-3.5 rounded-lg bg-primary hover:opacity-95 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[15px]">save</span>
                 Lưu
                 <span className="material-symbols-outlined text-[15px]">expand_more</span>
               </button>
               {showExportMenu && (
-                <div className="absolute right-0 bottom-full mb-1.5 w-40 bg-white border border-slate-200 rounded-none py-1 z-50">
+                <div className="absolute right-0 bottom-full mb-1.5 w-40 bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-50">
                   <button
                     type="button"
                     disabled={submitting}
@@ -1274,7 +1277,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
               <button
                 type="button"
                 onClick={() => setAlertMessage(null)}
-                className="px-4 py-1.5 rounded-none bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold cursor-pointer"
+                className="h-9 px-3.5 rounded-lg bg-primary hover:opacity-95 text-white text-xs font-semibold cursor-pointer"
               >
                 Đã hiểu
               </button>

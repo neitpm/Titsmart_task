@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { StatusDot } from '@/components/common/StatusDot';
 import { useNavigate } from 'react-router-dom';
 import {
   ResponsiveContainer,
@@ -109,7 +110,7 @@ const PersonalDataWrapper: React.FC<DataStateProps> = ({ loading, error, onRetry
   if (loading) {
     return (
       <div className="bg-white border border-slate-200 px-3 py-8 flex items-center justify-center gap-2 text-xs text-slate-500">
-        <span className="w-4 h-4 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+        <span /* allow-badge-border */ className="w-4 h-4 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
         <span>Đang tải dữ liệu...</span>
       </div>
     );
@@ -621,16 +622,17 @@ export const PersonalProjectsSubTab: React.FC<PersonalProjectsSubTabProps> = ({
                 className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-bold text-slate-500">{r.project.code || '—'}</span>
-                  <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
-                    r.project.status === 'completed'
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : r.project.status === 'on_hold'
-                      ? 'bg-amber-50 text-amber-700 border-amber-200'
-                      : 'bg-blue-50 text-[#002060] border-blue-200'
-                  }`}>
-                    {r.statusLabel}
-                  </span>
+                  <span className="font-sans tabular-nums text-[11px] font-bold text-slate-500">{r.project.code || '—'}</span>
+                  <StatusDot
+                    status={r.statusLabel}
+                    tone={
+                      r.project.status === 'completed'
+                        ? 'success'
+                        : r.project.status === 'on_hold'
+                        ? 'warning'
+                        : 'info'
+                    }
+                  />
                 </div>
 
                 <div className="mt-1 text-xs font-bold text-slate-900 leading-snug line-clamp-2">

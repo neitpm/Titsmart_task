@@ -19,6 +19,7 @@ import { DirectFundTransferTab } from './cost-plan/DirectFundTransferTab';
 import { ImportExportDropdown } from '../components/common/ImportExportDropdown';
 import { StandardFilterToolbar } from '../components/common/StandardFilterToolbar';
 import { AuditInfoCell } from '../components/common/AuditInfoCell';
+import { RowActionMenu } from '../components/common/RowActionMenu';
 import { parseInvoiceUrls, serializeInvoiceUrls } from '../utils/fileUploadHelper';
 import { CompanyPaymentRequestModal } from '../components/fund/CompanyPaymentRequestModal';
 import { FundRequestDetailModal } from '../components/fund/FundRequestDetailModal';
@@ -646,10 +647,10 @@ export const OfficeCostsPage: React.FC = () => {
       }}
       aria-expanded={showOfficeActionMenu}
       aria-haspopup="menu"
-      className={`flex items-center justify-center gap-1.5 text-white px-3 text-xs font-bold active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag ${
+      className={`ui-btn-toolbar rounded-md text-white font-bold active:scale-95 transition-all shadow-xs cursor-pointer no-drag-region electron-no-drag ${
         isOpsErp
-          ? 'bg-[#932616] hover:bg-[#7A1E11] rounded-lg'
-          : 'bg-[#002060] hover:bg-[#00184A] rounded-none'
+          ? 'bg-[#932616] hover:bg-[#7A1E11]'
+          : 'bg-[#002060] hover:bg-[#00184A]'
       } ${btnClassName}`}
       title="Chức năng chi phí & nhập/xuất dữ liệu"
     >
@@ -669,7 +670,7 @@ export const OfficeCostsPage: React.FC = () => {
         accept=".xlsx, .xls, .csv"
         className="hidden"
       />
-      <section className="border-b border-slate-200 bg-white pl-3 pr-[104px] md:pr-20 py-3 md:py-0 md:h-12 flex items-center justify-between gap-4 z-50 shrink-0 shadow-sm relative">
+      <section className="border-b border-slate-200 bg-white pl-3 pr-[104px] md:pr-20 py-2 md:py-0 md:h-12 flex items-center justify-between gap-4 z-50 shrink-0 shadow-sm relative">
         <div className="flex items-center gap-1.5 min-w-0">
           <MobileMenuTrigger />
           <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
@@ -689,7 +690,7 @@ export const OfficeCostsPage: React.FC = () => {
 
         {activeOfficeTab !== 'overview' && (
         <div className="hidden md:flex items-center gap-2 shrink-0 no-drag-region electron-no-drag">
-          {renderOfficeActionButton('h-[34px]')}
+          {renderOfficeActionButton('')}
         </div>
         )}
       </section>
@@ -713,7 +714,7 @@ export const OfficeCostsPage: React.FC = () => {
           >
             {(canCreateOfficeExpense || canRequestOfficePayment || canDirectFundOffice) && (
               <>
-                <div className="px-3 py-1 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                <div className="px-3 py-1 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                   Nghiệp vụ chi phí
                 </div>
                 {canCreateOfficeExpense && (
@@ -762,7 +763,7 @@ export const OfficeCostsPage: React.FC = () => {
               </>
             )}
 
-            <div className="px-3 py-1 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+            <div className="px-3 py-1 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
               Nhập / Xuất file
             </div>
             <button
@@ -807,11 +808,11 @@ export const OfficeCostsPage: React.FC = () => {
 
       {/* 3 Sub-tabs ở chế độ Công Trường ERP (Chế độ Chuẩn dùng Sidebar như các phân hệ khác) */}
       {isOpsErp && (
-      <div className="hidden md:flex shrink-0 bg-white border-b border-[#D4D4D8] px-4 items-center gap-1 overflow-x-auto no-scrollbar">
+      <div className="hidden md:flex shrink-0 ui-tab-bar border-[#D4D4D8] px-4">
         <button
           type="button"
           onClick={() => setOfficeTab('overview')}
-          className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+          className={`ui-tab-btn font-bold ${
             activeOfficeTab === 'overview'
               ? 'border-[#932616] text-[#932616]'
               : 'border-transparent text-[#52525B] hover:text-[#18181B]'
@@ -823,7 +824,7 @@ export const OfficeCostsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setOfficeTab('expenses')}
-          className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+          className={`ui-tab-btn font-bold ${
             activeOfficeTab === 'expenses'
               ? 'border-[#932616] text-[#932616]'
               : 'border-transparent text-[#52525B] hover:text-[#18181B]'
@@ -841,7 +842,7 @@ export const OfficeCostsPage: React.FC = () => {
             setRequestsSubMode('requests');
             setOfficeTab('requests');
           }}
-          className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+          className={`ui-tab-btn font-bold ${
             activeOfficeTab === 'requests'
               ? 'border-[#932616] text-[#932616]'
               : 'border-transparent text-[#52525B] hover:text-[#18181B]'
@@ -858,25 +859,25 @@ export const OfficeCostsPage: React.FC = () => {
 
       <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
         {activeOfficeTab === 'overview' && (
-          <div className={`flex-1 min-w-0 overflow-y-auto overflow-x-hidden custom-scrollbar p-2.5 md:p-4 space-y-4 ${subtleBgCls} pb-20 md:pb-6`}>
+          <div className={`flex-1 min-w-0 overflow-y-auto overflow-x-hidden custom-scrollbar p-[2px] space-y-[2px] ${subtleBgCls} pb-14`}>
             {/* 4 Thẻ KPI Tổng hợp nhanh */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 min-w-0">
-              <div className={`bg-white border ${cardBorderCls} p-3 min-w-0 overflow-hidden`}>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-[2px] min-w-0">
+              <div className={`bg-white border ${cardBorderCls} px-3 py-2.5 min-w-0 overflow-hidden`}>
                 <div className="text-[11px] font-semibold text-slate-500 uppercase truncate">Tổng quỹ đã cấp</div>
-                <div className="mt-1 text-base md:text-lg font-extrabold font-mono text-slate-900 tabular-nums break-words">
+                <div className="mt-1 text-base md:text-lg font-extrabold font-sans text-slate-900 tabular-nums break-words">
                   {officeOverviewStats.totalFund.toLocaleString('vi-VN')} đ
                 </div>
               </div>
-              <div className={`bg-white border ${cardBorderCls} p-3 min-w-0 overflow-hidden`}>
+              <div className={`bg-white border ${cardBorderCls} px-3 py-2.5 min-w-0 overflow-hidden`}>
                 <div className="text-[11px] font-semibold text-slate-500 uppercase truncate">Tổng đã chi</div>
-                <div className={`mt-1 text-base md:text-lg font-extrabold font-mono ${accentTextCls} tabular-nums break-words`}>
+                <div className={`mt-1 text-base md:text-lg font-extrabold font-sans ${accentTextCls} tabular-nums break-words`}>
                   {officeOverviewStats.totalSpent.toLocaleString('vi-VN')} đ
                 </div>
               </div>
-              <div className={`bg-white border ${cardBorderCls} p-3 min-w-0 overflow-hidden`}>
+              <div className={`bg-white border ${cardBorderCls} px-3 py-2.5 min-w-0 overflow-hidden`}>
                 <div className="text-[11px] font-semibold text-slate-500 uppercase truncate">Còn tồn quỹ</div>
                 <div
-                  className={`mt-1 text-base md:text-lg font-extrabold font-mono tabular-nums break-words ${
+                  className={`mt-1 text-base md:text-lg font-extrabold font-sans tabular-nums break-words ${
                     officeOverviewStats.remainingFund >= 0 ? 'text-emerald-700' : 'text-rose-700'
                   }`}
                 >
@@ -888,13 +889,13 @@ export const OfficeCostsPage: React.FC = () => {
                   setRequestsSubMode('requests');
                   setOfficeTab('requests');
                 }}
-                className={`bg-white border ${cardBorderCls} p-3 min-w-0 overflow-hidden ${isOpsErp ? 'hover:border-[#932616]' : 'hover:border-[#2563EB]'} cursor-pointer transition-colors`}
+                className={`bg-white border ${cardBorderCls} px-3 py-2.5 min-w-0 overflow-hidden ${isOpsErp ? 'hover:border-[#932616]' : 'hover:border-[#2563EB]'} cursor-pointer transition-colors`}
               >
                 <div className="text-[11px] font-semibold text-slate-500 uppercase truncate">Phiếu chờ duyệt / UNC</div>
-                <div className="mt-1 text-base md:text-lg font-extrabold font-mono text-slate-900 tabular-nums">
+                <div className="mt-1 text-base md:text-lg font-extrabold font-sans text-slate-900 tabular-nums">
                   {officeOverviewStats.pendingCount} phiếu
                 </div>
-                <div className="text-[11px] font-mono text-slate-500 tabular-nums truncate">
+                <div className="text-[11px] font-sans text-slate-500 tabular-nums truncate mt-0.5">
                   {officeOverviewStats.pendingAmt.toLocaleString('vi-VN')} đ
                 </div>
               </div>
@@ -1003,11 +1004,11 @@ export const OfficeCostsPage: React.FC = () => {
                 </div>
               }
             >
-              <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-none shrink-0">
+              <div className="ui-segment-wrap">
                 <button
                   type="button"
                   onClick={() => setRequestsSubMode('requests')}
-                  className={`px-2.5 py-1 rounded-md font-semibold text-xs transition-all cursor-pointer ${
+                  className={`ui-segment-btn transition-all cursor-pointer ${
                     requestsSubMode === 'requests'
                       ? `bg-white shadow-2xs ${accentTextCls} font-bold`
                       : 'text-slate-500 hover:text-slate-700'
@@ -1018,7 +1019,7 @@ export const OfficeCostsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setRequestsSubMode('direct')}
-                  className={`px-2.5 py-1 rounded-md font-semibold text-xs transition-all cursor-pointer ${
+                  className={`ui-segment-btn transition-all cursor-pointer ${
                     requestsSubMode === 'direct'
                       ? `bg-white shadow-2xs ${accentTextCls} font-bold`
                       : 'text-slate-500 hover:text-slate-700'
@@ -1031,11 +1032,11 @@ export const OfficeCostsPage: React.FC = () => {
 
             {/* Mobile switcher (trên Desktop nằm trong StandardFilterToolbar) */}
             <div className="md:hidden px-2.5 py-1.5 bg-white border-b border-slate-200 flex items-center gap-1 shrink-0">
-              <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-none w-full">
+              <div className="ui-segment-wrap w-full">
                 <button
                   type="button"
                   onClick={() => setRequestsSubMode('requests')}
-                  className={`flex-1 px-2.5 py-1 rounded-md font-semibold text-xs transition-all cursor-pointer ${
+                  className={`ui-segment-btn flex-1 transition-all cursor-pointer ${
                     requestsSubMode === 'requests'
                       ? `bg-white shadow-2xs ${accentTextCls} font-bold`
                       : 'text-slate-500 hover:text-slate-700'
@@ -1046,7 +1047,7 @@ export const OfficeCostsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setRequestsSubMode('direct')}
-                  className={`flex-1 px-2.5 py-1 rounded-md font-semibold text-xs transition-all cursor-pointer ${
+                  className={`ui-segment-btn flex-1 transition-all cursor-pointer ${
                     requestsSubMode === 'direct'
                       ? `bg-white shadow-2xs ${accentTextCls} font-bold`
                       : 'text-slate-500 hover:text-slate-700'
@@ -1074,20 +1075,21 @@ export const OfficeCostsPage: React.FC = () => {
                   <table className="w-full text-left border-collapse text-xs">
                     <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 sticky top-0 z-10 text-[11px] uppercase select-none">
                       <tr>
-                        <th className="py-2.5 px-3">Mã phiếu</th>
-                        <th className="py-2.5 px-3">Nguồn</th>
-                        <th className="py-2.5 px-3">Nội dung thanh toán</th>
-                        <th className="py-2.5 px-3 text-right">Số tiền</th>
-                        <th className="py-2.5 px-3">Luồng chi</th>
-                        <th className="py-2.5 px-3">Người đề xuất</th>
-                        <th className="py-2.5 px-3">Trạng thái</th>
-                        <th className="py-2.5 px-3 text-center">Chứng từ / UNC</th>
+                        <th className="py-2 px-2.5">Mã phiếu</th>
+                        <th className="py-2 px-2.5">Nguồn</th>
+                        <th className="py-2 px-3">Nội dung thanh toán</th>
+                        <th className="py-2 px-2.5 text-right">Số tiền</th>
+                        <th className="py-2 px-2.5">Luồng chi</th>
+                        <th className="py-2 px-2.5">Người đề xuất</th>
+                        <th className="py-2 px-2.5">Trạng thái</th>
+                        <th className="py-2 px-2 text-center">Chứng từ / UNC</th>
+                        <th className="py-2 px-1.5 text-center w-[48px]">Thao tác</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {filteredCompanyFundRequests.length === 0 ? (
                         <tr>
-                          <td colSpan={8} className="py-12 text-center text-slate-500 font-medium">
+                          <td colSpan={9} className="py-10 text-center text-slate-500 font-medium">
                             Chưa có phiếu thanh toán hoặc cấp quỹ nào khớp bộ lọc.
                           </td>
                         </tr>
@@ -1109,34 +1111,34 @@ export const OfficeCostsPage: React.FC = () => {
                               onClick={() => handleOpenFundDetail(fr)}
                               className="hover:bg-slate-50 cursor-pointer transition-colors"
                             >
-                              <td className={`py-2.5 px-3 font-mono font-bold ${accentTextCls} whitespace-nowrap`}>
+                              <td className={`py-1.5 px-2.5 font-sans tabular-nums font-bold ${accentTextCls} whitespace-nowrap`}>
                                 {fr.code || fr.requestCode}
                               </td>
-                              <td className="py-2.5 px-3 whitespace-nowrap">
+                              <td className="py-1.5 px-2.5 whitespace-nowrap">
                                 <span className="text-xs font-semibold text-slate-700">
                                   {sourceLabel}
                                 </span>
                                 {fr.sourceRef && (
-                                  <span className="ml-1.5 text-[11px] font-mono text-slate-500">{fr.sourceRef}</span>
+                                  <span className="ml-1.5 text-[11px] font-sans tabular-nums text-slate-500">{fr.sourceRef}</span>
                                 )}
                               </td>
-                              <td className="py-2.5 px-3 text-slate-800 max-w-[280px]">
-                                <div className="font-semibold line-clamp-1" title={fr.purpose}>{fr.purpose || '-'}</div>
-                                {fr.note && <div className="text-[11px] text-slate-500 line-clamp-1">{fr.note}</div>}
+                              <td className="py-1.5 px-3 text-slate-800 max-w-[280px]">
+                                <div className="font-semibold leading-tight line-clamp-1" title={fr.purpose}>{fr.purpose || '-'}</div>
+                                {fr.note && <div className="text-[11px] text-slate-500 leading-tight line-clamp-1">{fr.note}</div>}
                               </td>
-                              <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900 tabular-nums whitespace-nowrap">
+                              <td className="py-1.5 px-2.5 text-right font-sans font-bold text-slate-900 tabular-nums whitespace-nowrap">
                                 {Number(fr.amount || 0).toLocaleString('vi-VN')} đ
                               </td>
-                              <td className="py-2.5 px-3 whitespace-nowrap">
+                              <td className="py-1.5 px-2.5 whitespace-nowrap">
                                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
                                   <span className={`w-1.5 h-1.5 rounded-full ${isSelfPaid ? 'bg-emerald-600' : Number(fr.amount || 0) >= COMPANY_PAYMENT_THRESHOLD ? (isOpsErp ? 'bg-[#932616]' : 'bg-[#002060]') : 'bg-blue-600'}`} />
                                   {isSelfPaid ? 'Tự chi (< 5tr)' : 'Kế toán + UNC'}
                                 </span>
                               </td>
-                              <td className="py-2.5 px-3 text-slate-700 whitespace-nowrap">
+                              <td className="py-1.5 px-2.5 text-slate-700 whitespace-nowrap">
                                 {fr.requesterName || '-'}
                               </td>
-                              <td className="py-2.5 px-3 whitespace-nowrap">
+                              <td className="py-1.5 px-2.5 whitespace-nowrap">
                                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
                                   <span
                                     className={`w-1.5 h-1.5 rounded-full ${
@@ -1151,7 +1153,7 @@ export const OfficeCostsPage: React.FC = () => {
                                 </span>
                               </td>
                               <td
-                                className="py-2.5 px-3 text-center whitespace-nowrap"
+                                className="py-1.5 px-2 text-center whitespace-nowrap"
                                 onClick={(e) => e.stopPropagation()}
                               >
                                 {uncFiles.length > 0 ? (
@@ -1174,6 +1176,32 @@ export const OfficeCostsPage: React.FC = () => {
                                   <span className="text-slate-400">-</span>
                                 )}
                               </td>
+                              <td className="py-1.5 px-1.5 text-center w-[48px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                <RowActionMenu
+                                  items={[
+                                    {
+                                      key: 'detail',
+                                      label: 'Chi tiết / Xử lý phiếu',
+                                      icon: 'visibility',
+                                      onClick: () => handleOpenFundDetail(fr),
+                                    },
+                                    {
+                                      key: 'unc',
+                                      label: `Xem UNC (${uncFiles.length})`,
+                                      icon: 'receipt_long',
+                                      hidden: uncFiles.length === 0,
+                                      onClick: () => openPreview(uncFiles, 0),
+                                    },
+                                    {
+                                      key: 'attach',
+                                      label: `Xem hồ sơ (${attachFiles.length})`,
+                                      icon: 'attachment',
+                                      hidden: attachFiles.length === 0,
+                                      onClick: () => openPreview(attachFiles, 0),
+                                    },
+                                  ]}
+                                />
+                              </td>
                             </tr>
                           );
                         })
@@ -1183,7 +1211,7 @@ export const OfficeCostsPage: React.FC = () => {
                 </div>
 
                 {/* Mobile Cards */}
-                <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2 pb-20 custom-scrollbar">
+                <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-[2px] space-y-[2px] pb-20 custom-scrollbar">
                   {filteredCompanyFundRequests.length === 0 ? (
                     <div className="py-12 text-center text-slate-500 bg-white border border-slate-200 text-xs font-medium">
                       Chưa có phiếu thanh toán hoặc cấp quỹ nào khớp bộ lọc.
@@ -1207,12 +1235,12 @@ export const OfficeCostsPage: React.FC = () => {
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5 min-w-0">
-                              <span className={`font-mono text-xs font-bold ${accentTextCls}`}>{fr.code || fr.requestCode}</span>
+                              <span className={`font-sans tabular-nums text-xs font-bold ${accentTextCls}`}>{fr.code || fr.requestCode}</span>
                               <span className="text-[11px] font-semibold text-slate-500">
                                 · {sourceLabel}
                               </span>
                             </div>
-                            <span className="font-mono text-xs font-extrabold text-slate-900 tabular-nums">
+                            <span className="font-sans text-xs font-extrabold text-slate-900 tabular-nums">
                               {Number(fr.amount || 0).toLocaleString('vi-VN')} đ
                             </span>
                           </div>
@@ -1308,7 +1336,7 @@ export const OfficeCostsPage: React.FC = () => {
                   <th className="px-2 py-1.5 text-center w-[50px]">H.Đơn</th>
                   <th className="px-2 py-1.5 min-w-[80px]">Ghi chú</th>
                   <th className="px-2 py-1.5 min-w-[120px] text-center">NGƯỜI CẬP NHẬT</th>
-                  {hasPermission(user, 'EDIT_EXPENSES') && <th className="px-2 py-1.5 text-center w-[40px]"></th>}
+                  {hasPermission(user, 'EDIT_EXPENSES') && <th className="px-2 py-1.5 text-center w-[56px]">Thao tác</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-[12px] text-slate-700 leading-tight">
@@ -1342,7 +1370,7 @@ export const OfficeCostsPage: React.FC = () => {
                       </td>
                       <td className="px-2 py-1.5">
                         <div className="font-bold text-slate-900 line-clamp-1" title={exp.content}>{exp.content}</div>
-                        <div className="text-[10px] text-slate-500 mt-0.5 line-clamp-1" title={exp.description}>{exp.description}</div>
+                        <div className="text-[11px] text-slate-500 mt-0.5 line-clamp-1" title={exp.description}>{exp.description}</div>
                       </td>
                       <td className="px-2 py-1.5 text-left">{exp.unit}</td>
                       <td className="px-2 py-1.5 text-right">{exp.quantity || '-'}</td>
@@ -1359,7 +1387,7 @@ export const OfficeCostsPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => openPreview(urls, 0)}
-                                className="inline-flex items-center gap-1 text-[10px] text-primary hover:underline font-bold whitespace-nowrap"
+                                className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline font-bold whitespace-nowrap"
                                 title="Xem hóa đơn / chứng từ"
                               >
                                 <span className="material-symbols-outlined text-[13px]">attachment</span>
@@ -1371,7 +1399,7 @@ export const OfficeCostsPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => openPreview(urls, 0)}
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 text-[10px] font-bold whitespace-nowrap transition-colors"
+                              className="inline-flex items-center gap-1 text-blue-700 hover:underline text-[11px] font-bold whitespace-nowrap transition-colors"
                               title={`Xem ${urls.length} hóa đơn / chứng từ đính kèm`}
                             >
                               <span className="material-symbols-outlined text-[12px]">attachment</span>
@@ -1380,25 +1408,35 @@ export const OfficeCostsPage: React.FC = () => {
                           );
                         })()}
                       </td>
-                      <td className="px-2 py-1.5 text-[10px] max-w-[100px] truncate" title={exp.notes}>{exp.notes || '-'}</td>
+                      <td className="px-2 py-1.5 text-[11px] max-w-[100px] truncate" title={exp.notes}>{exp.notes || '-'}</td>
                       <td className="px-2 py-1.5">
                         <AuditInfoCell updatedBy={exp.updatedBy} updatedAt={exp.updatedAt} />
                       </td>
-                      <td className="px-2 py-1.5 text-center" onClick={(e) => e.stopPropagation()}>
+                      <td className="px-2 py-1.5 text-center w-[56px]" onClick={(e) => e.stopPropagation()}>
                         {canManage ? (
-                          <button
-                            onClick={() => {
-                              setDeleteConfirm({
-                                isOpen: true,
-                                id: exp.id,
-                                title: exp.description || exp.content || 'Chi phí'
-                              });
-                            }}
-                            title="Xóa chi phí"
-                            className="text-slate-500 hover:text-rose-500 p-1 transition-colors"
-                          >
-                            <span className="material-symbols-outlined text-[16px] block">delete</span>
-                          </button>
+                          <RowActionMenu
+                            items={[
+                              {
+                                key: 'edit',
+                                label: 'Chỉnh sửa chi phí',
+                                icon: 'edit',
+                                onClick: () => setEditingExpense(exp),
+                              },
+                              {
+                                key: 'delete',
+                                label: 'Xóa chi phí',
+                                icon: 'delete',
+                                danger: true,
+                                onClick: () => {
+                                  setDeleteConfirm({
+                                    isOpen: true,
+                                    id: exp.id,
+                                    title: exp.description || exp.content || 'Chi phí',
+                                  });
+                                },
+                              },
+                            ]}
+                          />
                         ) : (
                           <span className="text-slate-300 p-1 inline-block" title="Khóa: Chỉ người tạo hoặc Admin mới có quyền sửa/xóa">
                             <span className="material-symbols-outlined text-[15px] block text-slate-300">lock</span>
@@ -1422,18 +1460,20 @@ export const OfficeCostsPage: React.FC = () => {
             <div className="px-3 py-2 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs text-slate-600">
               <div className="flex items-center gap-2">
                 <span>Hiển thị</span>
-                <select
+                <CustomSelect
+                  variant="toolbar"
+                  searchable={false}
                   value={pageSize}
                   onChange={(e) => {
                     setPageSize(Number(e.target.value));
                     setCurrentPage(1);
                   }}
-                  className="px-2 py-1 bg-slate-50 border border-slate-200 rounded text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+                  className="h-7 text-xs font-semibold"
                 >
                   <option value={20}>20 dòng/trang</option>
                   <option value={50}>50 dòng/trang</option>
                   <option value={100}>100 dòng/trang</option>
-                </select>
+                </CustomSelect>
                 <span className="hidden sm:inline">| Tổng cộng <strong>{filteredExpenses.length}</strong> khoản chi</span>
               </div>
 

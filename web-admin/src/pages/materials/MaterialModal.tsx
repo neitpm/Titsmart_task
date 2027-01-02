@@ -13,7 +13,7 @@ interface MaterialModalProps {
   onSave: (material: Material | null, payload: Omit<Material, 'id'>) => void;
 }
 
-const inputClass = 'w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white';
+const inputClass = 'w-full h-9 px-3 border border-slate-200 rounded-lg text-[13px] font-medium text-slate-900 focus:border-primary focus:ring-2 focus:ring-primary/10 focus:outline-none bg-white';
 
 export const MaterialModal: React.FC<MaterialModalProps> = ({ isOpen, material, onClose, onSave }) => {
   const [code, setCode] = useState('');
@@ -82,20 +82,20 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({ isOpen, material, 
               tone="blue"
             />
             {material?.code && (
-              <span className="font-mono text-[11px] text-slate-600">
+              <span className="font-sans tabular-nums text-[11px] text-slate-600">
                 {material.code} · {unit || material.unit}
               </span>
             )}
           </div>
         )}
         {material && (
-          <div className="bg-slate-50 border border-slate-200 rounded-none p-3">
+          <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
             <div className="font-bold text-slate-900">{material.name}</div>
             <div className="text-[11px] text-slate-500 mt-1">{material.code}</div>
           </div>
         )}
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Mã Vật Tư"><input value={code} onChange={(event) => setCode(event.target.value)} placeholder="Tạo tự động theo tên" className={`${inputClass} font-mono`} /></Field>
+          <Field label="Mã Vật Tư"><input value={code} onChange={(event) => setCode(event.target.value)} placeholder="Tạo tự động theo tên" className={`${inputClass} font-sans tabular-nums`} /></Field>
           <Field label="Danh mục"><input value={category} onChange={(event) => setCategory(event.target.value)} className={inputClass} /></Field>
         </div>
         <Field label="Tên Vật Tư / Thiết Bị *"><input required value={name} onChange={(event) => setName(event.target.value)} className={`${inputClass} font-bold`} /></Field>
@@ -112,8 +112,8 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({ isOpen, material, 
         <Field label="Nguồn/NCC mặc định"><input value={supplier} onChange={(event) => setSupplier(event.target.value)} className={inputClass} /></Field>
         <Field label="Ghi Chú"><input value={notes} onChange={(event) => setNotes(event.target.value)} className={inputClass} /></Field>
         <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
-          <button type="button" onClick={onClose} className="px-4 py-1.5 border border-slate-200 rounded-none font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
-          <button type="submit" className="px-5 py-1.5 bg-primary text-white rounded-none font-bold hover:opacity-90">Lưu</button>
+          <button type="button" onClick={onClose} className="h-9 px-3.5 border border-slate-200 rounded-lg bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center justify-center whitespace-nowrap cursor-pointer">Hủy</button>
+          <button type="submit" className="h-9 px-4 bg-primary text-white rounded-lg text-xs font-semibold hover:opacity-95 inline-flex items-center justify-center whitespace-nowrap cursor-pointer">Lưu</button>
         </div>
       </form>
     </Modal>

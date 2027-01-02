@@ -3,9 +3,11 @@ import { createPortal } from 'react-dom';
 import { Department, Engineer } from '../../types';
 import { useDepartmentStore } from '../../services/departmentStore';
 import { Modal } from '../common/Modal';
+import { InfoText } from '@/components/common/StatusDot';
 import { CustomSelect } from '../common/CustomSelect';
 import { ViewModeToolbar, resolveViewMode, AppViewMode } from '../common/ViewModeToolbar';
 import { useUIStore } from '../../services/uiStore';
+import { RowActionMenu } from '../common/RowActionMenu';
 
 interface DepartmentManagementViewProps {
   engineers: Engineer[];
@@ -297,7 +299,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                   <button
                     type="button"
                     onClick={() => setShowFilterPopover((prev) => !prev)}
-                    className={`h-8 px-2.5 rounded-none text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    className={`ui-btn-toolbar rounded-md font-bold cursor-pointer transition-colors ${
                       activeCount > 0 || showFilterPopover
                         ? 'bg-blue-50 text-[#002060]'
                         : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -306,7 +308,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                     <span className="material-symbols-outlined text-[16px]">tune</span>
                     <span>Lọc</span>
                     {activeCount > 0 && (
-                      <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                      <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[11px] font-bold">
                         {activeCount}
                       </span>
                     )}
@@ -338,9 +340,10 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                       <div>
                         <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
                         <CustomSelect
+                          variant="toolbar"
                           value={statusFilter}
                           onChange={(e) => setStatusFilter(e.target.value as any)}
-                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                          className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                         >
                           <option value="ALL">Tất cả ({departments.length})</option>
                           <option value="ACTIVE">Hoạt động ({departments.filter(d => d.status === 'ACTIVE').length})</option>
@@ -351,10 +354,11 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                       <div>
                         <label className="block text-[11px] font-bold text-slate-500 mb-1">Trưởng phòng</label>
                         <CustomSelect
+                          variant="toolbar"
                           value={managerFilter}
                           onChange={(e) => setManagerFilter(e.target.value)}
                           searchable={true}
-                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                          className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                         >
                           <option value="ALL">-- Tất cả trưởng phòng --</option>
                           <option value="UNASSIGNED">Chưa bổ nhiệm</option>
@@ -369,9 +373,10 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                       <div>
                         <label className="block text-[11px] font-bold text-slate-500 mb-1">Số nhân sự</label>
                         <CustomSelect
+                          variant="toolbar"
                           value={memberCountFilter}
                           onChange={(e) => setMemberCountFilter(e.target.value as any)}
-                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                          className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                         >
                           <option value="ALL">Tất cả</option>
                           <option value="HAS_MEMBERS">Có nhân sự (&gt; 0)</option>
@@ -393,7 +398,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
               placeholder="Tìm mã, tên phòng, trưởng phòng..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-none focus:border-primary focus:bg-white outline-none transition-colors"
+              className="w-full h-8 pl-8 pr-3 text-xs bg-slate-100 border border-transparent rounded-md focus:border-slate-300 focus:ring-1 focus:ring-primary/30 focus:bg-white outline-none transition-colors"
             />
           </div>
 
@@ -418,7 +423,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
           <button
             type="button"
             onClick={handleOpenCreate}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-blue-700 text-white rounded-none text-xs font-bold transition-all shadow-xs cursor-pointer shrink-0 whitespace-nowrap"
+            className="ui-btn-toolbar bg-primary hover:bg-blue-700 text-white rounded-md font-bold transition-all shadow-xs cursor-pointer"
           >
             <span className="material-symbols-outlined text-[16px]">add</span>
             <span>Thêm phòng ban</span>
@@ -445,8 +450,8 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                 {/* Row 1: Name + Code + Status */}
                 <div className="flex items-start justify-between gap-2">
                   <div className="border-l-4 border-[#002060] pl-2.5 min-w-0 flex-1">
-                    <h4 className="font-display text-[13.5px] font-bold text-slate-900 truncate leading-snug">{dept.name}</h4>
-                    <span className="text-[10.5px] font-mono text-[#002060] font-bold">{dept.code}</span>
+                    <h4 className="font-display text-sm font-bold text-slate-900 truncate leading-snug">{dept.name}</h4>
+                    <span className="text-[11px] font-sans tabular-nums text-[#002060] font-bold">{dept.code}</span>
                   </div>
 
                   <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold whitespace-nowrap shrink-0 ${
@@ -470,6 +475,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                   <button
                     type="button"
                     onClick={() => setViewingMembersDept(dept)}
+                    // allow-badge-border
                     className="h-8 px-2.5 rounded-md border border-blue-200 bg-blue-50 text-[#002060] text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
                   >
                     <span className="material-symbols-outlined text-sm">group</span>
@@ -489,6 +495,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                     <button
                       type="button"
                       onClick={() => handleDelete(dept)}
+                      // allow-badge-border
                       className="h-8 px-2.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
                     >
                       <span className="material-symbols-outlined text-sm">delete</span>
@@ -524,14 +531,14 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                       <div>
                         <div className="flex items-start justify-between gap-2 mb-2.5">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-10 h-10 rounded-none bg-blue-50 border border-blue-100 flex items-center justify-center text-primary shrink-0">
+                            <div /* allow-badge-border */ className="w-10 h-10 rounded-none bg-blue-50 border border-blue-100 flex items-center justify-center text-primary shrink-0">
                               <span className="material-symbols-outlined text-xl">corporate_fare</span>
                             </div>
                             <div className="min-w-0">
                               <h4 className="font-bold text-slate-900 text-sm truncate group-hover:text-primary transition-colors" title={dept.name}>
                                 {dept.name}
                               </h4>
-                              <span className="text-[11px] font-mono text-primary font-bold">{dept.code}</span>
+                              <span className="text-[11px] font-sans tabular-nums text-primary font-bold">{dept.code}</span>
                             </div>
                           </div>
                           <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold whitespace-nowrap shrink-0 ${
@@ -623,10 +630,10 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                           <div className="text-xs font-bold text-slate-800 truncate group-hover:text-primary transition-colors" title={dept.name}>
                             {dept.name}
                           </div>
-                          <div className="text-[10px] font-mono text-primary font-semibold">{dept.code}</div>
+                          <div className="text-[11px] font-sans tabular-nums text-primary font-semibold">{dept.code}</div>
                         </div>
                       </div>
-                      <div className="flex items-center justify-between pt-2 mt-2 border-t border-slate-100 text-[10.5px]">
+                      <div className="flex items-center justify-between pt-2 mt-2 border-t border-slate-100 text-[11px]">
                         <span className="text-slate-500 font-medium">{memberCount} người</span>
                         <span className={`w-2 h-2 rounded-full ${dept.status === 'ACTIVE' ? 'bg-emerald-500' : 'bg-slate-400'}`} />
                       </div>
@@ -642,13 +649,13 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="bg-slate-100 border-b border-slate-200 font-bold text-slate-600 uppercase text-[11px] tracking-tight">
                     <tr>
-                      <th className="py-2.5 px-3 w-12 text-center">STT</th>
-                      <th className="py-2.5 px-3 w-28">Mã phòng</th>
-                      <th className="py-2.5 px-3 min-w-[200px]">Tên phòng ban</th>
-                      <th className="py-2.5 px-3 min-w-[160px]">Trưởng phòng</th>
-                      <th className="py-2.5 px-3 w-28 text-center">Số nhân sự</th>
-                      <th className="py-2.5 px-3 w-28 text-center">Trạng thái</th>
-                      <th className="py-2.5 px-3 w-24 text-right">Thao tác</th>
+                      <th className="py-2 px-2 w-10 text-center">STT</th>
+                      <th className="py-2 px-2.5 w-24">Mã phòng</th>
+                      <th className="py-2 px-3 min-w-[180px]">Tên phòng ban</th>
+                      <th className="py-2 px-2.5 min-w-[150px]">Trưởng phòng</th>
+                      <th className="py-2 px-2.5 w-24 text-center">Số nhân sự</th>
+                      <th className="py-2 px-2.5 w-24 text-center">Trạng thái</th>
+                      <th className="py-2 px-1.5 w-[48px] text-center">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -657,11 +664,11 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                       const isUnassigned = dept.code === 'PB-UNASSIGNED';
                       return (
                         <tr key={dept.id} className="hover:bg-slate-50 transition-colors">
-                          <td className="py-2.5 px-3 text-center text-slate-500 font-medium">{index + 1}</td>
-                          <td className="py-2.5 px-3 font-mono font-bold text-slate-800">{dept.code}</td>
-                          <td className="py-2.5 px-3 font-bold text-slate-900">{dept.name}</td>
-                          <td className="py-2.5 px-3 text-slate-700">{dept.managerName || <span className="text-slate-500 italic">Chưa bổ nhiệm</span>}</td>
-                          <td className="py-2.5 px-3 text-center font-bold text-primary">
+                          <td className="py-1.5 px-2 text-center text-slate-500 font-medium">{index + 1}</td>
+                          <td className="py-1.5 px-2.5 font-sans tabular-nums font-bold text-slate-800">{dept.code}</td>
+                          <td className="py-1.5 px-3 font-bold text-slate-900">{dept.name}</td>
+                          <td className="py-1.5 px-2.5 text-slate-700">{dept.managerName || <span className="text-slate-500 italic">Chưa bổ nhiệm</span>}</td>
+                          <td className="py-1.5 px-2.5 text-center font-bold text-primary">
                             <button
                               type="button"
                               onClick={() => setViewingMembersDept(dept)}
@@ -670,31 +677,31 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                               {memberCount} nhân sự
                             </button>
                           </td>
-                          <td className="py-2.5 px-3 text-center">
+                          <td className="py-1.5 px-2.5 text-center">
                             <span className={`inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap ${dept.status === 'ACTIVE' ? 'text-emerald-700' : 'text-slate-500'}`}>
                               <span className={`w-1.5 h-1.5 rounded-full ${dept.status === 'ACTIVE' ? 'bg-emerald-600' : 'bg-slate-400'}`} />
                               {dept.status === 'ACTIVE' ? 'Hoạt động' : 'Ngừng dùng'}
                             </span>
                           </td>
-                          <td className="py-2.5 px-3 text-right">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenEdit(dept)}
-                              className="p-1 rounded text-slate-500 hover:text-primary hover:bg-slate-100 mr-1"
-                              title="Sửa"
-                            >
-                              <span className="material-symbols-outlined text-base">edit</span>
-                            </button>
-                            {!isUnassigned && (
-                              <button
-                                type="button"
-                                onClick={() => handleDelete(dept)}
-                                className="p-1 rounded text-slate-500 hover:text-rose-600 hover:bg-rose-50"
-                                title="Xóa"
-                              >
-                                <span className="material-symbols-outlined text-base">delete</span>
-                              </button>
-                            )}
+                          <td className="py-1.5 px-1.5 text-center w-[48px]" onClick={(e) => e.stopPropagation()}>
+                            <RowActionMenu
+                              items={[
+                                {
+                                  key: 'edit',
+                                  label: 'Sửa phòng ban',
+                                  icon: 'edit',
+                                  onClick: () => handleOpenEdit(dept),
+                                },
+                                {
+                                  key: 'delete',
+                                  label: 'Xóa phòng ban',
+                                  icon: 'delete',
+                                  danger: true,
+                                  hidden: isUnassigned,
+                                  onClick: () => handleDelete(dept),
+                                },
+                              ]}
+                            />
                           </td>
                         </tr>
                       );
@@ -710,13 +717,13 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="bg-slate-100 border-b border-slate-200 font-bold text-slate-600 uppercase text-[11px] tracking-tight">
                     <tr>
-                      <th className="py-2.5 px-3 w-12 text-center">STT</th>
-                      <th className="py-2.5 px-3 w-28">Mã phòng</th>
-                      <th className="py-2.5 px-3 min-w-[200px]">Tên phòng ban & Chức năng</th>
-                      <th className="py-2.5 px-3 min-w-[160px]">Trưởng phòng</th>
-                      <th className="py-2.5 px-3 w-28 text-center">Số nhân sự</th>
-                      <th className="py-2.5 px-3 w-32 text-center">Trạng thái</th>
-                      <th className="py-2.5 px-3 w-36 text-right">Thao tác</th>
+                      <th className="py-2 px-2 w-10 text-center">STT</th>
+                      <th className="py-2 px-2.5 w-24">Mã phòng</th>
+                      <th className="py-2 px-3 min-w-[180px]">Tên phòng ban & Chức năng</th>
+                      <th className="py-2 px-2.5 min-w-[150px]">Trưởng phòng</th>
+                      <th className="py-2 px-2.5 w-24 text-center">Số nhân sự</th>
+                      <th className="py-2 px-2.5 w-28 text-center">Trạng thái</th>
+                      <th className="py-2 px-1.5 w-[48px] text-center">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -725,15 +732,15 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                       const isUnassigned = dept.code === 'PB-UNASSIGNED';
                       return (
                         <tr key={dept.id} className="hover:bg-slate-50 transition-colors">
-                          <td className="py-2.5 px-3 text-center text-slate-500 font-medium">{index + 1}</td>
-                          <td className="py-2.5 px-3 font-mono font-bold text-slate-800">{dept.code}</td>
-                          <td className="py-2.5 px-3 font-bold text-slate-900">
-                            <div>{dept.name}</div>
+                          <td className="py-1.5 px-2 text-center text-slate-500 font-medium">{index + 1}</td>
+                          <td className="py-1.5 px-2.5 font-sans tabular-nums font-bold text-slate-800">{dept.code}</td>
+                          <td className="py-1.5 px-3 font-bold text-slate-900">
+                            <div className="leading-tight">{dept.name}</div>
                             {dept.description && (
-                              <div className="text-[11px] text-slate-500 font-normal line-clamp-1 mt-0.5">{dept.description}</div>
+                              <div className="text-[11px] text-slate-500 font-normal line-clamp-1 leading-tight">{dept.description}</div>
                             )}
                           </td>
-                          <td className="py-2.5 px-3 text-slate-700">
+                          <td className="py-1.5 px-2.5 text-slate-700">
                             {dept.managerName ? (
                               <div className="flex items-center gap-1.5">
                                 <span className="material-symbols-outlined text-[16px] text-primary">account_circle</span>
@@ -743,17 +750,17 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                               <span className="text-slate-500 italic">Chưa bổ nhiệm</span>
                             )}
                           </td>
-                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                          <td className="py-1.5 px-2.5 text-center whitespace-nowrap">
                             <button
                               type="button"
                               onClick={() => setViewingMembersDept(dept)}
-                              className="font-mono tabular-nums text-xs font-semibold text-slate-700 hover:text-primary hover:underline cursor-pointer"
+                              className="font-sans tabular-nums text-xs font-semibold text-slate-700 hover:text-primary hover:underline cursor-pointer"
                               title="Bấm xem nhân sự"
                             >
                               {memberCount} nhân sự
                             </button>
                           </td>
-                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                          <td className="py-1.5 px-2.5 text-center whitespace-nowrap">
                             <button
                               type="button"
                               disabled={isUnassigned}
@@ -766,37 +773,32 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                               {dept.status === 'ACTIVE' ? 'Hoạt động' : 'Ngừng dùng'}
                             </button>
                           </td>
-                          <td className="py-2.5 px-3 text-right">
-                            <div className="flex items-center justify-end gap-1">
-                              {onSelectDepartmentFilter && (
-                                <button
-                                  type="button"
-                                  onClick={() => onSelectDepartmentFilter(dept.id, dept.name)}
-                                  className="p-1 rounded text-slate-500 hover:text-primary hover:bg-slate-100"
-                                  title="Lọc nhân sự phòng này"
-                                >
-                                  <span className="material-symbols-outlined text-base">filter_alt</span>
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => handleOpenEdit(dept)}
-                                className="p-1 rounded text-slate-500 hover:text-primary hover:bg-slate-100"
-                                title="Sửa"
-                              >
-                                <span className="material-symbols-outlined text-base">edit</span>
-                              </button>
-                              {!isUnassigned && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleDelete(dept)}
-                                  className="p-1 rounded text-slate-500 hover:text-rose-600 hover:bg-rose-50"
-                                  title="Xóa"
-                                >
-                                  <span className="material-symbols-outlined text-base">delete</span>
-                                </button>
-                              )}
-                            </div>
+                          <td className="py-1.5 px-1.5 text-center w-[48px]" onClick={(e) => e.stopPropagation()}>
+                            <RowActionMenu
+                              items={[
+                                {
+                                  key: 'filter_members',
+                                  label: 'Lọc nhân sự phòng này',
+                                  icon: 'filter_alt',
+                                  hidden: !onSelectDepartmentFilter,
+                                  onClick: () => onSelectDepartmentFilter?.(dept.id, dept.name),
+                                },
+                                {
+                                  key: 'edit',
+                                  label: 'Sửa phòng ban',
+                                  icon: 'edit',
+                                  onClick: () => handleOpenEdit(dept),
+                                },
+                                {
+                                  key: 'delete',
+                                  label: 'Xóa phòng ban',
+                                  icon: 'delete',
+                                  danger: true,
+                                  hidden: isUnassigned,
+                                  onClick: () => handleDelete(dept),
+                                },
+                              ]}
+                            />
                           </td>
                         </tr>
                       );
@@ -830,9 +832,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                           <span className="material-symbols-outlined text-primary text-base">corporate_fare</span>
                           <span className="font-bold text-xs text-slate-800 truncate" title={dept.name}>{dept.name}</span>
                         </div>
-                        <span className="px-2 py-0.5 rounded-full bg-white text-slate-700 font-bold text-[10px] border border-slate-200 shrink-0">
-                          {members.length}
-                        </span>
+                        <InfoText>{members.length}</InfoText>
                       </div>
 
                       <div className="flex-1 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
@@ -849,7 +849,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                                 </div>
                                 <div className="min-w-0 flex-1">
                                   <div className="font-bold text-xs text-slate-800 truncate">{m.name}</div>
-                                  <div className="text-[10px] text-slate-500 truncate">{m.title || m.role || 'Kỹ sư'}</div>
+                                  <div className="text-[11px] text-slate-500 truncate">{m.title || m.role || 'Kỹ sư'}</div>
                                 </div>
                               </div>
                             </div>
@@ -884,7 +884,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
         >
           <form onSubmit={handleSaveForm} className="space-y-3 p-1">
             {formError && (
-              <div className="p-2 rounded bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-1.5">
+              <div /* allow-badge-border */ className="p-2 rounded bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-sm">error</span>
                 <span>{formError}</span>
               </div>
@@ -901,7 +901,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                   value={formData.code}
                   onChange={(e) => setFormData(prev => ({ ...prev, code: e.target.value.toUpperCase() }))}
                   placeholder="PB-KT, PB-KD..."
-                  className="w-full px-2.5 py-1.5 text-xs rounded border border-slate-300 font-mono font-bold focus:border-primary outline-none"
+                  className="w-full px-2.5 py-1.5 text-xs rounded border border-slate-300 font-sans tabular-nums font-bold focus:border-primary outline-none"
                 />
               </div>
               <div className="col-span-2">
@@ -1052,7 +1052,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                         <td className="py-2 px-3 text-center text-slate-500">{idx + 1}</td>
                         <td className="py-2 px-3 font-bold text-slate-900">{mem.name}</td>
                         <td className="py-2 px-3 text-slate-600">{mem.title || mem.role || 'Kỹ sư'}</td>
-                        <td className="py-2 px-3 font-mono text-slate-600">{mem.phone || '-'}</td>
+                        <td className="py-2 px-3 font-sans tabular-nums text-slate-600">{mem.phone || '-'}</td>
                         <td className="py-2 px-3 text-slate-600">{mem.email || '-'}</td>
                       </tr>
                     ))
@@ -1115,10 +1115,11 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Trưởng phòng phụ trách</label>
               <CustomSelect
+                variant="toolbar"
                 value={managerFilter}
                 onChange={(e) => setManagerFilter(e.target.value)}
                 searchable={true}
-                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-none cursor-pointer"
+                className="w-full h-9 text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-800 cursor-pointer"
               >
                 <option value="ALL">-- Tất cả trưởng phòng --</option>
                 <option value="UNASSIGNED">Chưa bổ nhiệm</option>

@@ -198,10 +198,10 @@ export const AppSettingsDomainTabs: React.FC<DomainTabsProps> = ({
                   {activeShifts.map((s) => (
                     <tr key={s.id} className="hover:bg-[#F9FAFB]">
                       <td className="py-2 px-3 font-bold text-[#18181B]">{s.name}</td>
-                      <td className="py-2 px-3 font-mono tabular-nums text-[#52525B]">{s.startTime} - {s.endTime}</td>
+                      <td className="py-2 px-3 font-sans tabular-nums text-[#52525B]">{s.startTime} - {s.endTime}</td>
                       <td className="py-2 px-3 text-[#52525B]">{s.lateGraceMinutes} phút</td>
                       <td className="py-2 px-3 text-[#52525B]">{s.earlyLeaveGraceMinutes} phút</td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums font-semibold text-[#18181B]">{s.workWeight}</td>
+                      <td className="py-2 px-3 text-right font-sans tabular-nums font-semibold text-[#18181B]">{s.workWeight}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -216,7 +216,7 @@ export const AppSettingsDomainTabs: React.FC<DomainTabsProps> = ({
                     <div className="font-bold text-[#18181B]">{loc.name}</div>
                     <div className="text-[11px] text-[#52525B]">{loc.address || `${loc.latitude}, ${loc.longitude}`}</div>
                   </div>
-                  <span className="font-mono tabular-nums font-semibold text-[#18181B]">
+                  <span className="font-sans tabular-nums font-semibold text-[#18181B]">
                     Bán kính {loc.radiusMeters}m
                   </span>
                 </div>
@@ -287,7 +287,7 @@ export const AppSettingsDomainTabs: React.FC<DomainTabsProps> = ({
             title="Kế toán phụ trách chuyển khoản mặc định"
             description="Đang áp dụng cho các phiếu yêu cầu cấp quỹ mới."
             control={
-              <span className="text-xs font-bold text-slate-800 px-2.5 py-1 bg-slate-100 border border-slate-200 rounded">
+              <span className="text-xs font-bold text-slate-800">
                 {companySettings.defaultAccountantName || 'Chưa cố định (Chọn khi duyệt)'}
               </span>
             }
@@ -376,25 +376,25 @@ export const AppSettingsDomainTabs: React.FC<DomainTabsProps> = ({
             icon="inventory_2"
             title="Tổng mã vật tư / tài sản"
             description="Số lượng mã vật tư và tài sản đang quản lý trong kho."
-            control={<span className="text-xs font-mono tabular-nums font-semibold text-[#18181B]">{materials.length} mã</span>}
+            control={<span className="text-xs font-sans tabular-nums font-semibold text-[#18181B]">{materials.length} mã</span>}
           />
           <FlatSettingRow
             icon="category"
             title="Nhóm danh mục vật tư đang có"
             description={categories.length > 0 ? categories.join(', ') : 'Chưa có phân nhóm danh mục vật tư.'}
-            control={<span className="text-xs font-mono tabular-nums font-semibold text-[#2D4A6E]">{categories.length} nhóm</span>}
+            control={<span className="text-xs font-sans tabular-nums font-semibold text-[#2D4A6E]">{categories.length} nhóm</span>}
           />
           <FlatSettingRow
             icon="tune"
             title="Vật tư đã cấu hình ngưỡng tồn tối thiểu"
             description="Số mã vật tư có thiết lập trường minStock trên dữ liệu."
-            control={<span className="text-xs font-mono tabular-nums font-semibold text-[#2D4A6E]">{withMinStock} / {materials.length}</span>}
+            control={<span className="text-xs font-sans tabular-nums font-semibold text-[#2D4A6E]">{withMinStock} / {materials.length}</span>}
           />
           <FlatSettingRow
             icon="swap_vert"
             title="Giao dịch nhập / xuất kho đã ghi nhận"
             description="Tổng số phiếu nhập xuất kho đang lưu trong hệ thống."
-            control={<span className="text-xs font-mono tabular-nums font-semibold text-[#2D4A6E]">{inventoryTransactions.length} phiếu</span>}
+            control={<span className="text-xs font-sans tabular-nums font-semibold text-[#2D4A6E]">{inventoryTransactions.length} phiếu</span>}
           />
         </div>
 
@@ -437,7 +437,7 @@ export const AppSettingsDomainTabs: React.FC<DomainTabsProps> = ({
             icon="folder"
             title="Hồ sơ đang quản lý"
             description={`Đầu vào: ${inputDocs} hồ sơ • Đầu ra: ${outputDocs} hồ sơ`}
-            control={<span className="text-xs font-mono tabular-nums font-semibold text-[#18181B]">{documents.length} hồ sơ</span>}
+            control={<span className="text-xs font-sans tabular-nums font-semibold text-[#18181B]">{documents.length} hồ sơ</span>}
           />
           <FlatSettingRow
             icon="cloud_done"
@@ -507,13 +507,13 @@ export const AppSettingsDomainTabs: React.FC<DomainTabsProps> = ({
           icon="apartment"
           title="Dự án đang quản lý"
           description="Tổng số dự án đang có trong hệ thống."
-          control={<span className="text-xs font-mono tabular-nums font-semibold text-[#18181B]">{projects.length} dự án</span>}
+          control={<span className="text-xs font-sans tabular-nums font-semibold text-[#18181B]">{projects.length} dự án</span>}
         />
         <FlatSettingRow
           icon="task"
           title="Công việc đang theo dõi"
           description="Tổng số hạng mục công việc thuộc các dự án."
-          control={<span className="text-xs font-mono tabular-nums font-semibold text-[#2D4A6E]">{tasks.length} việc</span>}
+          control={<span className="text-xs font-sans tabular-nums font-semibold text-[#2D4A6E]">{tasks.length} việc</span>}
         />
       </div>
 

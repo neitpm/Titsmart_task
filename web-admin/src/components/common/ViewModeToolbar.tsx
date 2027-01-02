@@ -1,6 +1,4 @@
 import React from 'react';
-import { useUIStore } from '../../services/uiStore';
-import { CustomSelect } from './CustomSelect';
 
 export type AppViewMode = 'grid' | 'compact_grid' | 'table' | 'table_detailed' | 'kanban';
 
@@ -15,21 +13,14 @@ export const VIEW_MODE_LABELS: Record<AppViewMode, string> = {
 export const ALL_VIEW_MODES: AppViewMode[] = ['grid', 'compact_grid', 'table', 'table_detailed', 'kanban'];
 
 /**
- * Fallback chế độ xem nếu tab không hỗ trợ chế độ hiện tại.
- * Quy tắc:
- * - Nếu appViewMode nằm trong supported thì lấy appViewMode.
- * - Nếu appViewMode là kanban mà không có: fallback sang table_detailed -> table -> grid.
- * - Mặc định fallback về mode đầu tiên trong supported.
+ * Luôn ưu tiên 'table_detailed' (Bảng chi tiết) trên toàn hệ thống.
+ * Nếu màn hình không hỗ trợ 'table_detailed' mới fallback về mode đầu tiên trong supportedModes.
  */
 export function resolveViewMode(
-  preferredMode: AppViewMode,
+  _preferredMode: AppViewMode,
   supportedModes: AppViewMode[]
 ): AppViewMode {
-  if (supportedModes.includes(preferredMode)) return preferredMode;
-  if (preferredMode === 'kanban') {
-    if (supportedModes.includes('table_detailed')) return 'table_detailed';
-    if (supportedModes.includes('table')) return 'table';
-  }
+  if (supportedModes.includes('table_detailed')) return 'table_detailed';
   return supportedModes[0] || 'table';
 }
 
@@ -40,29 +31,4 @@ interface ViewModeToolbarProps {
   className?: string;
 }
 
-export const ViewModeToolbar: React.FC<ViewModeToolbarProps> = ({
-  currentMode,
-  onModeChange,
-  supportedModes = ALL_VIEW_MODES,
-  className = '',
-}) => {
-  // Nếu tab chỉ hỗ trợ 1 kiểu duy nhất thì không cần hiển thị combobox
-  if (supportedModes.length <= 1) return null;
-
-  return (
-    <div className={`inline-flex items-center ${className}`}>
-      <CustomSelect
-        value={currentMode}
-        onChange={(e) => onModeChange(e.target.value as AppViewMode)}
-        className="h-8 min-w-[135px] sm:min-w-[150px] rounded-none border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 outline-none focus:border-[#002060] shrink-0 cursor-pointer"
-        title="Chế độ hiển thị danh sách"
-      >
-        {supportedModes.map((mode) => (
-          <option key={mode} value={mode}>
-            {VIEW_MODE_LABELS[mode]}
-          </option>
-        ))}
-      </CustomSelect>
-    </div>
-  );
-};
+export const ViewModeToolbar: React.FC<ViewModeToolbarProps> = () => null;

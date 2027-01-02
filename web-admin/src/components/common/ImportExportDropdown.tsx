@@ -91,7 +91,7 @@ export const ImportExportDropdown: React.FC<ImportExportDropdownProps> = ({
           e.stopPropagation();
           setIsOpen(!isOpen);
         }}
-        className={`flex items-center justify-center gap-1 border border-slate-200 bg-white text-slate-700 px-2.5 h-[34px] rounded-lg text-xs font-bold hover:bg-slate-50 active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag ${
+        className={`ui-btn-toolbar border border-slate-200 bg-white text-slate-700 rounded-md font-bold hover:bg-slate-50 active:scale-95 transition-all shadow-xs cursor-pointer no-drag-region electron-no-drag ${
           disabled ? 'opacity-50 cursor-not-allowed' : ''
         } ${buttonClassName}`}
         title={resolvedLabel}
@@ -114,7 +114,7 @@ export const ImportExportDropdown: React.FC<ImportExportDropdownProps> = ({
         >
           {hasImport && (
             <>
-              <div className="px-3 py-1 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+              <div className="px-3 py-1 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                 Nhập dữ liệu
               </div>
               <button
@@ -138,7 +138,7 @@ export const ImportExportDropdown: React.FC<ImportExportDropdownProps> = ({
 
           {hasExport && (
             <>
-              <div className="px-3 py-1 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+              <div className="px-3 py-1 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                 Xuất dữ liệu
               </div>
 

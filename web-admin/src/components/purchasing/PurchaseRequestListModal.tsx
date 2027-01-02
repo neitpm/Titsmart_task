@@ -1,7 +1,78 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { Modal, MODAL_Z_INDEX } from '../common/Modal';
+import {
+  AlertTriangle,
+  Ban,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  FileEdit,
+  FileText,
+  Hourglass,
+  Info,
+  Landmark,
+  Package,
+  Paperclip,
+  PauseCircle,
+  PieChart,
+  Receipt,
+  RefreshCw,
+  RotateCcw,
+  ShieldCheck,
+  Truck,
+  Upload,
+  Wallet,
+  XCircle,
+} from 'lucide-react';
+
+const renderPurchaseIcon = (iconName: string, size = 13) => {
+  switch (iconName) {
+    case 'account_balance':
+      return <Landmark size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'check_circle':
+    case 'task_alt':
+      return <CheckCircle2 size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'verified':
+      return <ShieldCheck size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'pie_chart':
+      return <PieChart size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'payments':
+      return <Wallet size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'edit_note':
+      return <FileEdit size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'schedule':
+      return <Clock size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'hourglass_top':
+      return <Hourglass size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'local_shipping':
+      return <Truck size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'inventory':
+    case 'inventory_2':
+      return <Package size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'receipt_long':
+      return <Receipt size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'cancel':
+      return <XCircle size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'block':
+      return <Ban size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'pause_circle':
+      return <PauseCircle size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'warning':
+    case 'sync_problem':
+      return <AlertTriangle size={size} strokeWidth={2} className="shrink-0" />;
+    case 'assignment_return':
+    case 'restart_alt':
+      return <RotateCcw size={size} strokeWidth={1.85} className="shrink-0" />;
+    default:
+      return <Info size={size} strokeWidth={1.85} className="shrink-0" />;
+  }
+};
+import { CustomSelect } from '../common/CustomSelect';
 import { StandardFilterToolbar } from '../common/StandardFilterToolbar';
+import { RowActionMenu } from '../common/RowActionMenu';
 import { StatusTransitionPill } from '../common/EnterpriseModalBlocks';
+import { StatusDot } from '@/components/common/StatusDot';
 import { useUIStore } from '../../services/uiStore';
 import { AuditInfoCell } from '../common/AuditInfoCell';
 import { PurchaseRequest, PurchaseRequestStatus } from '../../types';
@@ -529,8 +600,9 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
 
           const sumBeforeTax = checklistItems.reduce((s, c) => s + c._preVat, 0);
           const sumVat = checklistItems.reduce((s, c) => s + c._vatAmt, 0);
-          const sumTotal = checklistItems.reduce((s, c) => s + c._total, 0);
+          const sumTotalRaw = checklistItems.reduce((s, c) => s + c._total, 0);
           const sumPaid = checklistItems.reduce((s, c) => s + c._paid, 0);
+          const sumTotal = Math.max(sumTotalRaw, sumPaid);
           remainingToPayAfterOrder = Math.max(0, sumTotal - sumPaid);
           const allFileUrls = Array.from(new Set(checklistItems.flatMap((c) => c.fileUrls || [])));
           const cleanChecklist = checklistItems.map(({ _preVat, _vatAmt, _total, _paid, ...rest }) => rest);
@@ -568,6 +640,10 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
               vatAmount: sumVat,
               totalAmount: sumTotal,
               paidAmount: sumPaid,
+              contractValue: sumTotal,
+              prepayAmount: sumPaid,
+              prepayPercent: sumTotal > 0 ? Math.round((sumPaid / sumTotal) * 10000) / 100 : 0,
+              paymentStatus: sumTotal > 0 && sumPaid >= sumTotal ? 'Đã thanh toán' : sumPaid > 0 ? 'Thanh toán 1 phần' : 'Chưa thanh toán',
               fileUrls: allFileUrls,
               checklist: cleanChecklist,
               notes: confirmData.supplierNote || `Tự động đồng bộ từ đặt hàng ${orderConfirmingReq.code}`,
@@ -620,14 +696,18 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                 ? 'Đang xử lý'
                 : 'Chờ bổ sung chứng từ';
 
+            const nextDocTotal = Math.max(Number(existingDoc.totalAmount ?? existingDoc.contractValue ?? 0) + addedTotal, Number(existingDoc.paidAmount ?? existingDoc.prepayAmount ?? 0) + addedPaid);
+            const nextDocPaid = Number(existingDoc.paidAmount ?? existingDoc.prepayAmount ?? 0) + addedPaid;
             await storeState.updateDocumentTrack(existingDoc.id, {
               checklist: existingChecklist,
               fileUrls: mergedFileUrls,
               docStatus: nextDocStatus,
               beforeTaxAmount: Number((existingDoc as any).beforeTaxAmount || 0) + addedBeforeTax,
               vatAmount: Number((existingDoc as any).vatAmount || 0) + addedVat,
-              totalAmount: Number(existingDoc.totalAmount || 0) + addedTotal,
-              paidAmount: Number(existingDoc.paidAmount || 0) + addedPaid,
+              totalAmount: nextDocTotal,
+              paidAmount: nextDocPaid,
+              contractValue: nextDocTotal,
+              prepayAmount: nextDocPaid,
             } as any);
           }
         } catch (docErr) {
@@ -764,7 +844,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
               disabled={loading}
               className="px-2.5 py-1 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-1 cursor-pointer"
             >
-              <span className={`material-symbols-outlined text-[14px] ${loading ? 'animate-spin' : ''}`}>sync</span>
+              <RefreshCw size={14} strokeWidth={1.85} className={loading ? 'animate-spin' : ''} />
               <span>Làm mới</span>
             </button>
           )}
@@ -828,8 +908,8 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                       onClick={() => setDetailReq(req)}
                       className="hover:bg-slate-50/80 transition-colors cursor-pointer"
                     >
-                      <td className="py-2 px-2.5 text-center font-mono font-bold text-slate-500">{idx + 1}</td>
-                      <td className="py-2 px-2.5 font-mono font-bold text-primary">
+                      <td className="py-2 px-2.5 text-center font-sans tabular-nums font-bold text-slate-500">{idx + 1}</td>
+                      <td className="py-2 px-2.5 font-sans tabular-nums font-bold text-primary">
                         <button
                           type="button"
                           onClick={() => setDetailReq(req)}
@@ -865,7 +945,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                       </td>
                       <td className="py-2 px-2.5 whitespace-nowrap">
                         <div className="font-semibold text-slate-700">{req.creatorName}</div>
-                        <div className="text-[10px] text-slate-500">{formatDate(req.createdAt)}</div>
+                        <div className="text-[11px] text-slate-500">{formatDate(req.createdAt)}</div>
                       </td>
                       <td className="py-2 px-2.5 text-[11px] whitespace-nowrap">
                         <div><span className="text-slate-500">KT:</span> <b>{req.checkerName || '-'}</b></div>
@@ -875,8 +955,8 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                         {req.neededDate ? formatDate(req.neededDate) : '-'}
                       </td>
                       <td className="py-2 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
-                        <span className={`inline-flex items-center gap-1 text-[10.5px] font-bold whitespace-nowrap ${cfg.badge}`}>
-                          <span className="material-symbols-outlined text-[13px]">{cfg.icon}</span>
+                        <span className={`inline-flex items-center gap-1 text-[11px] font-bold whitespace-nowrap ${cfg.badge}`}>
+                          {renderPurchaseIcon(cfg.icon, 13)}
                           <span>{statusLabel}</span>
                         </span>
                       </td>
@@ -886,12 +966,12 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                           const paidAmt = Number(req.paidAmount || 0);
                           return (
                             <div className="inline-flex flex-col items-center gap-0.5">
-                              <span className={`inline-flex items-center gap-1 text-[10.5px] font-bold whitespace-nowrap ${payMeta.badge}`}>
-                                <span className="material-symbols-outlined text-[12px]">{payMeta.icon}</span>
+                              <span className={`inline-flex items-center gap-1 text-[11px] font-bold whitespace-nowrap ${payMeta.badge}`}>
+                                {renderPurchaseIcon(payMeta.icon, 12)}
                                 <span>{payMeta.label}</span>
                               </span>
                               {paidAmt > 0 && (
-                                <span className="text-[10px] font-bold text-emerald-700 tabular-nums">
+                                <span className="text-[11px] font-bold text-emerald-700 tabular-nums">
                                   {paidAmt.toLocaleString('vi-VN')} đ
                                 </span>
                               )}
@@ -1052,10 +1132,10 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                   return (
                     <>
                       <span className={`font-bold inline-flex items-center gap-1 ${payMeta.badge}`}>
-                        <span className="material-symbols-outlined text-[13px]">{payMeta.icon}</span>
+                        {renderPurchaseIcon(payMeta.icon, 13)}
                         <span>{payMeta.label}</span>
                         {totalOrder > 0 && (
-                          <span className="ml-1 font-mono text-[10.5px]">
+                          <span className="ml-1 font-sans tabular-nums text-[11px]">
                             {paidAmt > 0
                               ? `(${paidAmt.toLocaleString('vi-VN')} / ${totalOrder.toLocaleString('vi-VN')} đ)`
                               : `(Tổng${hasEstimatedFromPlan ? ' DT' : ''}: ${totalOrder.toLocaleString('vi-VN')} đ)`}
@@ -1069,8 +1149,8 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                       {(paidAmt > 0 || detailReq.paymentStatus === 'PAID_BY_ACCOUNTANT' || detailReq.paymentStatus === 'SELF_PAID_UNDER_5M' || detailReq.paymentStatus === 'PARTIAL_PAID') &&
                         (isHighestLevelPerson(currentUser) ||
                           hasPermission(currentUser, 'PROCESS_FUND_TRANSFER')) && (
-                          <label className="ml-1 px-2 py-0.5 rounded border border-[#002060] bg-white hover:bg-blue-50 text-[10.5px] font-bold text-[#002060] inline-flex items-center gap-1 cursor-pointer">
-                            <span className="material-symbols-outlined text-[13px]">upload_file</span>
+                          <label className="ml-1 px-2 py-0.5 rounded border border-[#002060] bg-white hover:bg-blue-50 text-[11px] font-bold text-[#002060] inline-flex items-center gap-1 cursor-pointer">
+                            <Upload size={13} strokeWidth={1.85} />
                             <span>{isUploadingSuppUnc ? 'Đang tải...' : 'Bổ sung UNC'}</span>
                             <input
                               type="file"
@@ -1126,7 +1206,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                               setEditItemVats(nextVats);
                               setIsEditingPurchase((v) => !v);
                             }}
-                            className="ml-1 px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-[10.5px] font-bold text-slate-700 cursor-pointer"
+                            className="ml-1 px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-bold text-slate-700 cursor-pointer"
                           >
                             {isEditingPurchase ? 'Đóng sửa' : 'Sửa phiếu'}
                           </button>
@@ -1137,25 +1217,25 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 bg-slate-50 border border-slate-200 rounded-none text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs">
               <div>
-                <div className="text-slate-500 text-[10px] font-bold uppercase">Dự án</div>
+                <div className="text-slate-500 text-[11px] font-bold uppercase">Dự án</div>
                 <div className="font-bold text-slate-800 mt-0.5">
                   {useRealtimeStore.getState().projects.find(p => p.code === detailReq.projectCode || p.id === detailReq.projectCode)?.name || detailReq.projectName || detailReq.projectCode}
                 </div>
               </div>
               <div>
-                <div className="text-slate-500 text-[10px] font-bold uppercase">Người lập</div>
+                <div className="text-slate-500 text-[11px] font-bold uppercase">Người lập</div>
                 <div className="font-semibold text-slate-800 mt-0.5">{detailReq.creatorName}</div>
               </div>
               <div>
-                <div className="text-slate-500 text-[10px] font-bold uppercase">KT / Duyệt</div>
+                <div className="text-slate-500 text-[11px] font-bold uppercase">KT / Duyệt</div>
                 <div className="text-slate-700 mt-0.5">
                   KT: <b>{detailReq.checkerName || '-'}</b> • Duyệt: <b>{detailReq.reviewerName || '-'}</b>
                 </div>
               </div>
               <div>
-                <div className="text-slate-500 text-[10px] font-bold uppercase">Hạn cần</div>
+                <div className="text-slate-500 text-[11px] font-bold uppercase">Hạn cần</div>
                 <div className="font-semibold text-slate-800 mt-0.5">
                   {detailReq.neededDate ? formatDate(detailReq.neededDate) : '-'}
                 </div>
@@ -1163,7 +1243,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
             </div>
 
             {isEditingPurchase && (
-              <div className="p-3 bg-amber-50/40 border border-amber-200 rounded-none space-y-2.5 text-xs">
+              <div /* allow-badge-border */ className="p-3 bg-amber-50/40 border border-amber-200 rounded-lg space-y-2.5 text-xs">
                 <div className="font-bold text-slate-800">Chỉnh sửa thông tin phiếu mua hàng ({detailReq.code})</div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
@@ -1201,7 +1281,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                         return (
                           <div key={k} className="grid grid-cols-12 items-center gap-2 px-2.5 py-1.5 text-[11px]">
                             <div className="col-span-5 truncate font-medium text-slate-800" title={it.name}>
-                              <span className="font-mono text-slate-400 mr-1">{it.stt || idx + 1}.</span>
+                              <span className="font-sans tabular-nums text-slate-400 mr-1">{it.stt || idx + 1}.</span>
                               {it.name} <span className="text-slate-400">({qty} {it.unit || ''})</span>
                             </div>
                             <div className="col-span-3">
@@ -1212,21 +1292,21 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                 placeholder="Đơn giá (đ)"
                                 value={upVal}
                                 onChange={(e) => setEditItemPrices((prev) => ({ ...prev, [k]: e.target.value }))}
-                                className="h-7 w-full px-2 border border-slate-300 rounded text-right font-mono font-semibold text-slate-800"
+                                className="h-7 w-full px-2 border border-slate-300 rounded text-right font-sans tabular-nums font-semibold text-slate-800"
                               />
                             </div>
                             <div className="col-span-2">
-                              <select
+                              <CustomSelect
                                 value={vatVal}
                                 onChange={(e) => setEditItemVats((prev) => ({ ...prev, [k]: Number(e.target.value) || 0 }))}
-                                className="h-7 w-full px-1 border border-slate-300 rounded text-center font-mono text-slate-700 bg-white"
+                                className="h-7 w-full px-1.5 rounded-lg border border-slate-200 bg-white text-center font-sans tabular-nums text-xs font-medium text-slate-800"
                               >
                                 {vatOptions.map((v) => (
                                   <option key={v} value={v}>VAT {v}%</option>
                                 ))}
-                              </select>
+                              </CustomSelect>
                             </div>
-                            <div className="col-span-2 text-right font-mono font-bold text-[#002060] whitespace-nowrap">
+                            <div className="col-span-2 text-right font-sans tabular-nums font-bold text-[#002060] whitespace-nowrap">
                               {totalVal > 0 ? `${totalVal.toLocaleString('vi-VN')} đ` : '-'}
                             </div>
                           </div>
@@ -1333,7 +1413,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
 
               return (
                 <>
-                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-none text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs">
                     <div className="flex items-center gap-3 font-semibold">
                       <span className="text-emerald-700">Đã duyệt: <b>{approvedCount}</b></span>
                       <span className="text-slate-300">|</span>
@@ -1343,7 +1423,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                       {estimatedTotalAll > 0 && (
                         <>
                           <span className="text-slate-300">|</span>
-                          <span className="text-[#002060] font-mono tabular-nums">
+                          <span className="text-[#002060] font-sans tabular-nums">
                             Tổng tiền{anyPlanFallback ? ' (tham chiếu DT)' : ''}: <b>{estimatedTotalAll.toLocaleString('vi-VN')} đ</b>
                           </span>
                         </>
@@ -1369,6 +1449,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                               setRejectItemTarget({ isBulk: true });
                               setRejectReason('');
                             }}
+                            // allow-badge-border
                             className="px-2.5 py-1 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer disabled:opacity-50"
                           >
                             Từ chối {selectedItemKeys.length} mục đã chọn
@@ -1378,7 +1459,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                     )}
                   </div>
 
-                  <div className="border border-slate-200 rounded-none overflow-hidden">
+                  <div className="border border-slate-200 rounded-lg overflow-hidden">
                     {/* Mobile Items List View (Master Spec Redesign) */}
                     <div className="md:hidden w-full bg-white divide-y divide-slate-200">
                       {(detailReq.items || []).map((it, i) => {
@@ -1431,14 +1512,14 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                     className="mt-0.5 rounded border-slate-300 text-[#002060] focus:ring-[#002060] cursor-pointer"
                                   />
                                 )}
-                                <span className="font-mono text-xs font-bold text-slate-500 shrink-0">#{(it as any).stt || i + 1}</span>
-                                <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug">
+                                <span className="font-sans tabular-nums text-xs font-bold text-slate-500 shrink-0">#{(it as any).stt || i + 1}</span>
+                                <h4 className="text-sm font-bold text-slate-900 leading-snug">
                                   {it.name}
                                 </h4>
                               </div>
 
                               <div className="flex flex-col items-end gap-0.5 shrink-0">
-                                <span className={`text-[10.5px] font-bold whitespace-nowrap ${
+                                <span className={`text-[11px] font-bold whitespace-nowrap ${
                                   st === 'Đã có hàng' || st === 'Đã nhận đủ'
                                     ? 'text-emerald-700'
                                     : st === 'Đang giao hàng'
@@ -1450,7 +1531,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                   {String(detailReq.status || '').startsWith('REJECTED') ? 'Từ chối' : st === 'Chưa đặt hàng' ? (detailReq.status === 'APPROVED' ? 'Đã duyệt mua' : detailReq.status === 'ORDERED' ? 'Đang giao hàng' : detailReq.status === 'RECEIVED' ? 'Đã có hàng' : detailReq.status === 'CHECKED_WAITING_APPROVAL' ? 'Chờ duyệt' : 'Chờ kiểm tra') : st}
                                 </span>
                                 {payLabel && (
-                                  <span className={`text-[10px] font-semibold ${payClass}`}>
+                                  <span className={`text-[11px] font-semibold ${payClass}`}>
                                     {payLabel}
                                   </span>
                                 )}
@@ -1479,7 +1560,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                               </span>
                               {(it as any).expectedDate && (
                                 <span className="inline-flex items-center gap-0.5 text-slate-500">
-                                  <span className="material-symbols-outlined text-[13px] text-slate-500">calendar_today</span>
+                                  <Calendar size={13} strokeWidth={1.85} className="text-slate-500" />
                                   <span>{formatDate((it as any).expectedDate)}</span>
                                 </span>
                               )}
@@ -1502,7 +1583,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                 )}
                                 {(it as any).attachmentUrl && (
                                   <div className="flex items-center gap-1 text-primary">
-                                    <span className="material-symbols-outlined text-xs">attach_file</span>
+                                    <Paperclip size={12} strokeWidth={1.85} />
                                     <a href={(it as any).attachmentUrl} target="_blank" rel="noreferrer" className="underline font-semibold">
                                       {(it as any).attachmentName || 'Xem hồ sơ đính kèm'}
                                     </a>
@@ -1570,6 +1651,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                     setRejectItemTarget({ item: it, index: i });
                                     setRejectReason('');
                                   }}
+                                  // allow-badge-border
                                   className="h-8 px-2.5 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer disabled:opacity-50"
                                 >
                                   Từ chối
@@ -1599,9 +1681,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                 if (isDeliveryStage && !canRecvItem) {
                                   if (isWaitingAccountant) {
                                     return (
-                                      <span className="h-8 px-2.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold inline-flex items-center">
-                                        Chờ KT chi tiền
-                                      </span>
+                                      <StatusDot status="Chờ KT chi tiền" tone="warning" />
                                     );
                                   }
                                   return (
@@ -1618,7 +1698,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                       }
                                       className="h-8 px-3 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1"
                                     >
-                                      <span className="material-symbols-outlined text-[13px]">payments</span>
+                                      <Wallet size={13} strokeWidth={1.85} />
                                       Yêu cầu thanh toán
                                     </button>
                                   );
@@ -1654,7 +1734,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                         }
                                         className="h-8 px-3 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1"
                                       >
-                                        <span className="material-symbols-outlined text-[13px]">payments</span>
+                                        <Wallet size={13} strokeWidth={1.85} />
                                         {isDeliveryStage ? 'Thanh toán' : 'Yêu cầu thanh toán'}
                                       </button>
                                     )}
@@ -1700,7 +1780,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                     <th className="py-2 px-2 min-w-[110px]">Hồ sơ</th>
                     <th className="py-2 px-2 text-center w-28">Trạng thái</th>
                     <th className="py-2 px-2.5 w-36">Người cập nhật</th>
-                    <th className="py-2 px-2.5 text-center w-36">Thao tác</th>
+                    <th className="py-2 px-2 text-center w-[56px]">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1727,28 +1807,28 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                             className="rounded border-slate-300 text-[#002060] focus:ring-[#002060] cursor-pointer disabled:opacity-40"
                           />
                         </td>
-                        <td className="py-2 px-2.5 text-center font-mono text-slate-500 font-semibold">{(it as any).stt || i + 1}</td>
+                        <td className="py-2 px-2.5 text-center font-sans tabular-nums text-slate-500 font-semibold">{(it as any).stt || i + 1}</td>
                         <td className="py-2 px-2.5 font-medium text-slate-800">{it.name}</td>
                         <td className="py-2 px-2.5 text-center text-slate-600">{it.unit || '-'}</td>
-                        <td className="py-2 px-2 text-right font-mono text-slate-700">
+                        <td className="py-2 px-2 text-right font-sans tabular-nums text-slate-700">
                           {(it as any).contractVolume ?? (it as any).planQuantity ?? '-'}
                         </td>
                         <td className="py-2 px-2 text-slate-600">{(it as any).model || (it as any).code || '-'}</td>
                         <td className="py-2 px-2 text-slate-600">{(it as any).origin || '-'}</td>
-                        <td className="py-2 px-2 text-right font-mono font-bold text-slate-700">
+                        <td className="py-2 px-2 text-right font-sans tabular-nums font-bold text-slate-700">
                           {Number(it.quantity || 0).toLocaleString('vi-VN')}
                         </td>
-                        <td className="py-2 px-2 text-right font-mono font-bold text-indigo-700">
+                        <td className="py-2 px-2 text-right font-sans tabular-nums font-bold text-indigo-700">
                           {Number((it as any).actualVolume ?? it.quantity ?? 0).toLocaleString('vi-VN')}
                         </td>
-                        <td className="py-2 px-2 text-right font-mono whitespace-nowrap">
+                        <td className="py-2 px-2 text-right font-sans tabular-nums whitespace-nowrap">
                           {desktopPricing.unitPrice > 0 ? (
                             <div className="flex flex-col items-end leading-tight">
                               <span className="font-semibold text-slate-800">
                                 {desktopPricing.unitPrice.toLocaleString('vi-VN')} đ
                               </span>
                               {(desktopPricing.vatPercent > 0 || desktopPricing.isFromPlan) && (
-                                <span className="text-[10px] text-slate-500">
+                                <span className="text-[11px] text-slate-500">
                                   {desktopPricing.vatPercent > 0 ? `VAT ${desktopPricing.vatPercent}%` : ''}
                                   {desktopPricing.vatPercent > 0 && desktopPricing.isFromPlan ? ' · ' : ''}
                                   {desktopPricing.isFromPlan ? 'DT' : ''}
@@ -1759,7 +1839,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                             <span className="text-slate-400">-</span>
                           )}
                         </td>
-                        <td className="py-2 px-2 text-right font-mono font-bold text-[#002060] whitespace-nowrap">
+                        <td className="py-2 px-2 text-right font-sans tabular-nums font-bold text-[#002060] whitespace-nowrap">
                           {desktopPricing.totalAmount > 0 ? `${desktopPricing.totalAmount.toLocaleString('vi-VN')} đ` : '-'}
                         </td>
                         <td className="py-2 px-2 text-slate-700 whitespace-nowrap">
@@ -1792,9 +1872,9 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                   className="inline-flex items-center gap-0.5 p-1 rounded hover:bg-blue-50 text-primary cursor-pointer"
                                   title={urls.length === 1 ? `${docPrefix}${names[0] || 'Xem hồ sơ'}` : `${urls.length} tệp đính kèm`}
                                 >
-                                  <span className="material-symbols-outlined text-[18px]">description</span>
+                                  <FileText size={16} strokeWidth={1.85} />
                                   {urls.length > 1 && (
-                                    <span className="text-[10px] font-bold">({urls.length})</span>
+                                    <span className="text-[11px] font-bold">({urls.length})</span>
                                   )}
                                 </button>
                                 {urls.length > 1 && openDocRowId === rowKey && (
@@ -1820,7 +1900,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                             }}
                                             className="w-full text-left px-2.5 py-1.5 text-[11px] text-slate-700 hover:bg-blue-50 hover:text-primary flex items-center gap-1.5 cursor-pointer"
                                           >
-                                            <span className="material-symbols-outlined text-[14px] shrink-0">description</span>
+                                            <FileText size={14} strokeWidth={1.85} className="shrink-0" />
                                             <span className="truncate">{fName}</span>
                                           </button>
                                         );
@@ -1836,7 +1916,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                         </td>
                         <td className="py-2 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
                           <div className="flex flex-col items-center gap-0.5">
-                            <span className={`inline-block whitespace-nowrap text-[10.5px] font-bold ${
+                            <span className={`inline-block whitespace-nowrap text-[11px] font-bold ${
                               st === 'Đã có hàng' || st === 'Đã nhận đủ'
                                 ? 'text-emerald-700'
                                 : st === 'Đang giao hàng'
@@ -1877,11 +1957,11 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                               if (!payLabel) return null;
                               return (
                                 <>
-                                  <span className={`inline-block whitespace-nowrap text-[10.5px] font-semibold ${payClass}`}>
+                                  <span className={`inline-block whitespace-nowrap text-[11px] font-semibold ${payClass}`}>
                                     {payLabel}
                                   </span>
                                   {itemPaid > 0 && (
-                                    <span className="text-[10px] text-slate-500 tabular-nums whitespace-nowrap">
+                                    <span className="text-[11px] text-slate-500 tabular-nums whitespace-nowrap">
                                       Đã TT: {itemPaid.toLocaleString('vi-VN')}{itemTotal > 0 ? ` / ${itemTotal.toLocaleString('vi-VN')}` : ''} đ
                                     </span>
                                   )}
@@ -1905,12 +1985,38 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                             })()}
                           />
                         </td>
-                        <td className="py-2 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex flex-wrap items-center justify-center gap-1">
-                            {(isHighestLevelPerson(currentUser) || !isSelfCreatorReq(detailReq)) && (canCheck(detailReq) || ((isHighestLevelPerson(currentUser) || detailReq.checkerId === currentUser?.id) && st === 'Chưa đặt hàng')) && st === 'Chưa đặt hàng' && detailReq.status === 'PENDING_CHECK' && (
-                              <button
-                                type="button"
-                                onClick={async () => {
+                        <td className="py-2 px-2 text-center w-[56px]" onClick={(e) => e.stopPropagation()}>
+                          {(() => {
+                            const canItemCheck =
+                              (isHighestLevelPerson(currentUser) || !isSelfCreatorReq(detailReq)) &&
+                              (canCheck(detailReq) || ((isHighestLevelPerson(currentUser) || detailReq.checkerId === currentUser?.id) && st === 'Chưa đặt hàng')) &&
+                              st === 'Chưa đặt hàng' &&
+                              detailReq.status === 'PENDING_CHECK';
+                            const canItemApprove = canUserApproveItems(detailReq) && !FINAL_ITEM_STATUSES.includes(st);
+                            const canItemReject =
+                              !isSelfCreatorReq(detailReq) &&
+                              (canUserApproveItems(detailReq) || canCheck(detailReq) || detailReq.checkerId === currentUser?.id) &&
+                              !FINAL_ITEM_STATUSES.includes(st);
+                            const canItemOrder = st === 'Đang đặt hàng' && ['APPROVED', 'ORDERED', 'PARTIAL_RECEIVED'].includes(detailReq.status);
+                            const isDeliveryStage = ['Đang giao', 'Đang giao hàng', 'Nhận một phần', 'Giao thiếu'].includes(st);
+                            const isPostOrder = isDeliveryStage || ['Đã có hàng', 'Đã nhận đủ'].includes(st);
+                            const canRecvItem = isPostOrder && canReceivePurchaseItem(it, detailReq);
+                            const itemTotal = Number((it as any).totalAmount ?? (Number((it as any).unitPrice || 0) * Number((it as any).orderedQuantity || (it as any).quantity || 0))) || 0;
+                            const itemPaid = Number((it as any).paidAmount || 0);
+                            const itemRemaining = Math.max(0, itemTotal - itemPaid);
+                            const isWaitingAccountant = detailReq.paymentStatus === 'PENDING_ACCOUNTANT' && (itemTotal <= 0 || itemPaid < itemTotal);
+                            const showPayAction =
+                              isPostOrder &&
+                              ((isDeliveryStage && !canRecvItem && !isWaitingAccountant) ||
+                                (!isWaitingAccountant && (itemTotal > 0 ? itemRemaining > 0 : (it.paymentTerms === 'CREDIT' && itemPaid <= 0))));
+
+                            const actionItems = [
+                              {
+                                key: 'check',
+                                label: 'Xác nhận kiểm tra',
+                                icon: 'fact_check',
+                                hidden: !canItemCheck,
+                                onClick: async () => {
                                   if (isSubmittingRef.current) return;
                                   isSubmittingRef.current = true;
                                   setIsActionLoading(true);
@@ -1951,125 +2057,72 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                     isSubmittingRef.current = false;
                                     setIsActionLoading(false);
                                   }
-                                }}
-                                className="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-bold cursor-pointer whitespace-nowrap"
-                              >
-                                Xác nhận KT
-                              </button>
-                            )}
-                            {canUserApproveItems(detailReq) && !FINAL_ITEM_STATUSES.includes(st) && (
-                              <button
-                                type="button"
-                                disabled={isActionLoading}
-                                onClick={() => handleItemDecision('approve', [String(it.id || i)])}
-                                className="px-2 py-0.5 rounded bg-[#002060] hover:bg-blue-900 text-white text-[10.5px] font-bold cursor-pointer whitespace-nowrap disabled:opacity-50"
-                              >
-                                Duyệt
-                              </button>
-                            )}
-                            {!isSelfCreatorReq(detailReq) && (canUserApproveItems(detailReq) || canCheck(detailReq) || detailReq.checkerId === currentUser?.id) && !FINAL_ITEM_STATUSES.includes(st) && (
-                              <button
-                                type="button"
-                                disabled={isActionLoading}
-                                onClick={() => {
+                                },
+                              },
+                              {
+                                key: 'approve',
+                                label: 'Duyệt mua',
+                                icon: 'check_circle',
+                                hidden: !canItemApprove,
+                                disabled: isActionLoading,
+                                onClick: () => handleItemDecision('approve', [String(it.id || i)]),
+                              },
+                              {
+                                key: 'order',
+                                label: 'Đặt hàng',
+                                icon: 'shopping_cart',
+                                hidden: !canItemOrder,
+                                onClick: () => setOrderConfirmingReq(detailReq),
+                              },
+                              {
+                                key: 'receive',
+                                label: 'Nhận hàng',
+                                icon: 'inventory',
+                                hidden: !(isDeliveryStage && canRecvItem),
+                                onClick: async () => {
+                                  const latest = await api.purchaseRequests.getById(detailReq.id).catch(() => null);
+                                  if (latest) setDetailReq(latest);
+                                  setReceiptConfirmingReq(latest || detailReq);
+                                },
+                              },
+                              {
+                                key: 'pay',
+                                label: isDeliveryStage && canRecvItem ? 'Thanh toán' : 'Yêu cầu thanh toán',
+                                icon: 'payments',
+                                hidden: !showPayAction,
+                                onClick: () =>
+                                  setPaymentModalReq({
+                                    req: detailReq,
+                                    defaultAmount: itemRemaining > 0 ? itemRemaining : undefined,
+                                    documentId: detailReq.inputDocumentId,
+                                    itemId: it.id,
+                                    itemName: it.name,
+                                  }),
+                              },
+                              {
+                                key: 'reject',
+                                label: 'Từ chối mục này',
+                                icon: 'cancel',
+                                danger: true,
+                                hidden: !canItemReject,
+                                disabled: isActionLoading,
+                                onClick: () => {
                                   setRejectItemTarget({ item: it, index: i });
                                   setRejectReason('');
-                                }}
-                                title="Từ chối mục này"
-                                className="px-1.5 py-0.5 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10.5px] font-bold cursor-pointer whitespace-nowrap disabled:opacity-50"
-                              >
-                                Từ chối
-                              </button>
-                            )}
-                            {st === 'Đang đặt hàng' && ['APPROVED', 'ORDERED', 'PARTIAL_RECEIVED'].includes(detailReq.status) && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOrderConfirmingReq(detailReq);
-                                }}
-                                className="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[10.5px] font-bold cursor-pointer whitespace-nowrap"
-                              >
-                                Đặt hàng
-                              </button>
-                            )}
-                            {(() => {
-                              const isDeliveryStage = ['Đang giao', 'Đang giao hàng', 'Nhận một phần', 'Giao thiếu'].includes(st);
-                              const isPostOrder = isDeliveryStage || ['Đã có hàng', 'Đã nhận đủ'].includes(st);
-                              if (!isPostOrder) return null;
-                              const canRecvItem = canReceivePurchaseItem(it, detailReq);
-                              const itemTotal = Number((it as any).totalAmount ?? (Number((it as any).unitPrice || 0) * Number((it as any).orderedQuantity || (it as any).quantity || 0))) || 0;
-                              const itemPaid = Number((it as any).paidAmount || 0);
-                              const itemRemaining = Math.max(0, itemTotal - itemPaid);
-                              const isWaitingAccountant = detailReq.paymentStatus === 'PENDING_ACCOUNTANT' && (itemTotal <= 0 || itemPaid < itemTotal);
+                                },
+                              },
+                            ];
 
-                              if (isDeliveryStage && !canRecvItem) {
-                                if (isWaitingAccountant) {
-                                  return (
-                                    <span className="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10.5px] font-bold whitespace-nowrap">
-                                      Chờ KT chi tiền
-                                    </span>
-                                  );
-                                }
-                                return (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setPaymentModalReq({
-                                        req: detailReq,
-                                        defaultAmount: itemRemaining > 0 ? itemRemaining : undefined,
-                                        documentId: detailReq.inputDocumentId,
-                                        itemId: it.id,
-                                        itemName: it.name,
-                                      })
-                                    }
-                                    className="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-bold cursor-pointer whitespace-nowrap inline-flex items-center gap-1"
-                                    title="Tạo yêu cầu thanh toán (<5tr tự chi, ≥5tr gửi Kế toán)"
-                                  >
-                                    <span className="material-symbols-outlined text-[12px]">payments</span>
-                                    Yêu cầu thanh toán
-                                  </button>
-                                );
-                              }
-
-                              const showPayMore = !isWaitingAccountant && (itemTotal > 0 ? itemRemaining > 0 : (it.paymentTerms === 'CREDIT' && itemPaid <= 0));
+                            if (isDeliveryStage && !canRecvItem && isWaitingAccountant) {
                               return (
-                                <>
-                                  {isDeliveryStage && canRecvItem && (
-                                    <button
-                                      type="button"
-                                      onClick={async () => {
-                                        const latest = await api.purchaseRequests.getById(detailReq.id).catch(() => null);
-                                        if (latest) setDetailReq(latest);
-                                        setReceiptConfirmingReq(latest || detailReq);
-                                      }}
-                                      className="px-2 py-0.5 rounded bg-teal-600 hover:bg-teal-700 text-white text-[10.5px] font-bold cursor-pointer whitespace-nowrap"
-                                    >
-                                      Nhận hàng
-                                    </button>
-                                  )}
-                                  {showPayMore && (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setPaymentModalReq({
-                                          req: detailReq,
-                                          defaultAmount: itemRemaining > 0 ? itemRemaining : undefined,
-                                          documentId: detailReq.inputDocumentId,
-                                          itemId: it.id,
-                                          itemName: it.name,
-                                        })
-                                      }
-                                      className="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-bold cursor-pointer whitespace-nowrap inline-flex items-center gap-1"
-                                      title="Tạo yêu cầu thanh toán (<5tr tự chi, ≥5tr gửi Kế toán)"
-                                    >
-                                      <span className="material-symbols-outlined text-[12px]">payments</span>
-                                      {isDeliveryStage ? 'Thanh toán' : 'Yêu cầu thanh toán'}
-                                    </button>
-                                  )}
-                                </>
+                                <span className="text-[11px] font-bold text-amber-700 whitespace-nowrap">
+                                  Chờ KT chi tiền
+                                </span>
                               );
-                            })()}
-                          </div>
+                            }
+
+                            return <RowActionMenu items={actionItems} />;
+                          })()}
                         </td>
                       </tr>
                     );
@@ -2116,7 +2169,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                         <span className="font-bold text-slate-800">{log.actorName || 'Hệ thống'}</span>
                         <span className="text-slate-600"> — {displayAction}</span>
                         {log.prevStatus && log.nextStatus && log.prevStatus !== log.nextStatus && (
-                          <span className="text-[10px] font-mono text-slate-500 ml-1">
+                          <span className="text-[11px] font-sans tabular-nums text-slate-500 ml-1">
                             [{getPurchaseStatusMeta(log.prevStatus).label} → {getPurchaseStatusMeta(log.nextStatus).label}]
                           </span>
                         )}
@@ -2128,12 +2181,12 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                             rel="noreferrer"
                             className="ml-1.5 inline-flex items-center gap-0.5 text-[#002060] hover:underline font-semibold"
                           >
-                            <span className="material-symbols-outlined text-[12px]">open_in_new</span>
+                            <ExternalLink size={12} strokeWidth={1.85} />
                             Xem chứng từ
                           </a>
                         )}
                       </div>
-                      <span className="text-slate-500 whitespace-nowrap font-mono">
+                      <span className="text-slate-500 whitespace-nowrap font-sans tabular-nums">
                         {log.timestamp ? formatDate(log.timestamp) : ''}
                       </span>
                     </div>
@@ -2144,7 +2197,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
             )}
 
             {actionError && (
-              <div className="px-3 py-2 rounded border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 flex items-center justify-between gap-2">
+              <div /* allow-badge-border */ className="px-3 py-2 rounded border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 flex items-center justify-between gap-2">
                 <span>{actionError}</span>
                 <button type="button" onClick={() => setActionError(null)} className="text-rose-500 hover:text-rose-700 font-bold cursor-pointer">×</button>
               </div>
@@ -2175,21 +2228,21 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
         >
           <div className="p-3">
             {/\.(png|jpe?g|gif|webp|bmp|svg)(\?.*)?$/i.test(previewDoc.url) ? (
-              <div className="flex justify-center bg-slate-50 rounded-none p-2 max-h-[75vh] overflow-auto">
-                <img src={previewDoc.url} alt={previewDoc.title} className="max-w-full max-h-[70vh] object-contain rounded" />
+              <div className="flex justify-center bg-slate-50 rounded-lg p-2 max-h-[75vh] overflow-auto">
+                <img src={previewDoc.url} alt={previewDoc.title} className="max-w-full max-h-[70vh] object-contain rounded-lg" />
               </div>
             ) : (
               <iframe
                 src={previewDoc.url}
                 title={previewDoc.title}
-                className="w-full h-[75vh] rounded-none border border-slate-200 bg-white"
+                className="w-full h-[75vh] rounded-lg border border-slate-200 bg-white"
               />
             )}
           </div>
           {(processingId || isActionLoading) && (
         <div className={`fixed inset-0 ${MODAL_Z_INDEX.CONFIRM} bg-slate-900/40 flex items-center justify-center p-4`}>
-          <div className="bg-white rounded-none border border-slate-200 px-5 py-4 flex items-center gap-3">
-            <span className="w-5 h-5 border-2 border-[#002060]/25 border-t-[#002060] rounded-full animate-spin shrink-0" />
+          <div className="bg-white rounded-xl border border-slate-200 shadow-lg px-5 py-4 flex items-center gap-3">
+            <span /* allow-badge-border */ className="w-5 h-5 border-2 border-primary/25 border-t-primary rounded-full animate-spin shrink-0" />
             <div className="text-xs font-bold text-slate-800">Đang xử lý và đồng bộ trạng thái lên Cloud...</div>
           </div>
         </div>
@@ -2198,8 +2251,8 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
       )}
       {(processingId || isActionLoading) && (
         <div className={`fixed inset-0 ${MODAL_Z_INDEX.CONFIRM} bg-slate-900/40 flex items-center justify-center p-4`}>
-          <div className="bg-white rounded-none border border-slate-200 px-5 py-4 flex items-center gap-3">
-            <span className="w-5 h-5 border-2 border-[#002060]/25 border-t-[#002060] rounded-full animate-spin shrink-0" />
+          <div className="bg-white rounded-xl border border-slate-200 shadow-lg px-5 py-4 flex items-center gap-3">
+            <span /* allow-badge-border */ className="w-5 h-5 border-2 border-primary/25 border-t-primary rounded-full animate-spin shrink-0" />
             <div className="text-xs font-bold text-slate-800">Đang xử lý và đồng bộ trạng thái lên Cloud...</div>
           </div>
         </div>
@@ -2218,21 +2271,21 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
         >
           <div className="p-3">
             {/\.(png|jpe?g|gif|webp|bmp|svg)(\?.*)?$/i.test(previewDoc.url) ? (
-              <div className="flex justify-center bg-slate-50 rounded-none p-2 max-h-[75vh] overflow-auto">
-                <img src={previewDoc.url} alt={previewDoc.title} className="max-w-full max-h-[70vh] object-contain rounded" />
+              <div className="flex justify-center bg-slate-50 rounded-lg p-2 max-h-[75vh] overflow-auto">
+                <img src={previewDoc.url} alt={previewDoc.title} className="max-w-full max-h-[70vh] object-contain rounded-lg" />
               </div>
             ) : (
               <iframe
                 src={previewDoc.url}
                 title={previewDoc.title}
-                className="w-full h-[75vh] rounded-none border border-slate-200 bg-white"
+                className="w-full h-[75vh] rounded-lg border border-slate-200 bg-white"
               />
             )}
           </div>
           {(processingId || isActionLoading) && (
         <div className={`fixed inset-0 ${MODAL_Z_INDEX.CONFIRM} bg-slate-900/40 flex items-center justify-center p-4`}>
-          <div className="bg-white rounded-none border border-slate-200 px-5 py-4 flex items-center gap-3">
-            <span className="w-5 h-5 border-2 border-[#002060]/25 border-t-[#002060] rounded-full animate-spin shrink-0" />
+          <div className="bg-white rounded-xl border border-slate-200 shadow-lg px-5 py-4 flex items-center gap-3">
+            <span /* allow-badge-border */ className="w-5 h-5 border-2 border-primary/25 border-t-primary rounded-full animate-spin shrink-0" />
             <div className="text-xs font-bold text-slate-800">Đang xử lý và đồng bộ trạng thái lên Cloud...</div>
           </div>
         </div>
@@ -2254,7 +2307,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
               <button
                 type="button"
                 onClick={() => setRejectItemTarget(null)}
-                className="px-3.5 py-2 rounded-none border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+                className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
               >
                 Hủy
               </button>
@@ -2270,7 +2323,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                   await handleItemDecision('reject', targetKeys, reasonText);
                   setRejectItemTarget(null);
                 }}
-                className="px-4 py-2 rounded-none bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className="h-9 px-3.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 {isActionLoading ? 'Đang xử lý...' : 'Xác nhận từ chối'}
               </button>
@@ -2292,14 +2345,14 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
                 placeholder="VD: Không đúng chủng loại, vượt dự toán..."
-                className="w-full px-3 py-2 border border-slate-300 rounded-none focus:outline-none focus:ring-1 focus:ring-rose-500"
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-[13px] font-medium focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/10"
               />
             </div>
           </div>
           {(processingId || isActionLoading) && (
         <div className={`fixed inset-0 ${MODAL_Z_INDEX.CONFIRM} bg-slate-900/40 flex items-center justify-center p-4`}>
-          <div className="bg-white rounded-none border border-slate-200 px-5 py-4 flex items-center gap-3">
-            <span className="w-5 h-5 border-2 border-[#002060]/25 border-t-[#002060] rounded-full animate-spin shrink-0" />
+          <div className="bg-white rounded-xl border border-slate-200 shadow-lg px-5 py-4 flex items-center gap-3">
+            <span /* allow-badge-border */ className="w-5 h-5 border-2 border-primary/25 border-t-primary rounded-full animate-spin shrink-0" />
             <div className="text-xs font-bold text-slate-800">Đang xử lý và đồng bộ trạng thái lên Cloud...</div>
           </div>
         </div>
@@ -2308,8 +2361,8 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
       )}
       {(processingId || isActionLoading) && (
         <div className={`fixed inset-0 ${MODAL_Z_INDEX.CONFIRM} bg-slate-900/40 flex items-center justify-center p-4`}>
-          <div className="bg-white rounded-none border border-slate-200 px-5 py-4 flex items-center gap-3">
-            <span className="w-5 h-5 border-2 border-[#002060]/25 border-t-[#002060] rounded-full animate-spin shrink-0" />
+          <div className="bg-white rounded-xl border border-slate-200 shadow-lg px-5 py-4 flex items-center gap-3">
+            <span /* allow-badge-border */ className="w-5 h-5 border-2 border-primary/25 border-t-primary rounded-full animate-spin shrink-0" />
             <div className="text-xs font-bold text-slate-800">Đang xử lý và đồng bộ trạng thái lên Cloud...</div>
           </div>
         </div>

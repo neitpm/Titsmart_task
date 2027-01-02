@@ -13,7 +13,7 @@ import {
   Legend,
 } from 'recharts';
 import { DocumentTrack } from '@/types';
-import { useRealtimeStore } from '@/services/realtimeStore';
+import { useRealtimeStore, getDocumentRollup } from '@/services/realtimeStore';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { useTableDisplay, TablePaginationFooter } from '@/components/common/TablePagination';
 import { formatCurrency, calculateDocumentDueInfo, formatDateDisplay } from './documentConstants';
@@ -50,7 +50,19 @@ function formatCompactMoney(v: number): string {
   return String(v);
 }
 
-function getDocAmounts(d: DocumentTrack) {
+function getDocAmounts(d: DocumentTrack, allTracks?: DocumentTrack[]) {
+  if (allTracks && !d.parentId) {
+    const rollup = getDocumentRollup(d, allTracks);
+    if (rollup.childCount > 0) {
+      return {
+        proposed: rollup.contractAmount,
+        approved: rollup.contractAmount,
+        paid: rollup.paid,
+        actualRevenue: rollup.actualRevenue,
+        remaining: rollup.remaining,
+      };
+    }
+  }
   const proposed = Number(d.initialProposedAmount ?? d.totalAmount ?? d.contractValue ?? 0);
   const approved = Number(d.approvedAmount ?? proposed);
   const paid = Number(d.paidAmount ?? d.prepayAmount ?? 0);
@@ -178,7 +190,9 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
     return Array.from(set);
   }, [allDocs]);
 
-  const filteredBaseDocs = useMemo(() => {
+  const allDocIdSet = useMemo(() => new Set(allDocs.map((d) => d.id)), [allDocs]);
+
+  const filteredAllDocs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return allDocs.filter((d) => {
       if (scopeProject !== 'ALL') {
@@ -201,6 +215,12 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
     });
   }, [allDocs, scopeProject, flowFilter, statusFilter, dateRange, searchQuery, projectNameMap]);
 
+  // Chỉ giữ hồ sơ chính (top-level) để cộng tổng không bị cộng trùng đợt con
+  const filteredBaseDocs = useMemo(
+    () => filteredAllDocs.filter((d) => !d.parentId || !allDocIdSet.has(d.parentId)),
+    [filteredAllDocs, allDocIdSet]
+  );
+
   const filteredInputDocs = useMemo(
     () => filteredBaseDocs.filter((d) => d.flowType === 'input'),
     [filteredBaseDocs]
@@ -220,7 +240,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
     let noDueCount = 0;
 
     filteredInputDocs.forEach((d) => {
-      const { approved, paid, remaining } = getDocAmounts(d);
+      const { approved, paid, remaining } = getDocAmounts(d, allDocs);
       totalMustPay += approved;
       totalPaid += paid;
       totalRemaining += remaining;
@@ -228,13 +248,14 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
       if (d.docStatus === 'Chờ duyệt' || d.docStatus === 'Chờ thanh toán') {
         pendingCount += 1;
       }
-      const due = calculateDocumentDueInfo(d);
+      const rollup = getDocumentRollup(d, allDocs);
+      const due = calculateDocumentDueInfo(rollup.effectiveDueDate ? { ...d, dueDate: rollup.effectiveDueDate } : d);
       if (due.status === 'overdue') overdueCount += 1;
       if (due.status === 'none') noDueCount += 1;
     });
 
     return { totalMustPay, totalPaid, totalRemaining, pendingCount, overdueCount, noDueCount };
-  }, [filteredInputDocs]);
+  }, [filteredInputDocs, allDocs]);
 
   const outputStats = useMemo(() => {
     let totalMustCollect = 0;
@@ -246,7 +267,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
     let noDueCount = 0;
 
     filteredOutputDocs.forEach((d) => {
-      const { approved, paid, actualRevenue, remaining } = getDocAmounts(d);
+      const { approved, paid, actualRevenue, remaining } = getDocAmounts(d, allDocs);
       totalMustCollect += approved;
       totalActualRevenue += actualRevenue;
       totalCollected += paid;
@@ -255,19 +276,30 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
       if (d.docStatus === 'Chờ gửi' || d.docStatus === 'Chờ khách hàng xác nhận') {
         pendingCount += 1;
       }
-      const due = calculateDocumentDueInfo(d);
+      const rollup = getDocumentRollup(d, allDocs);
+      const due = calculateDocumentDueInfo(rollup.effectiveDueDate ? { ...d, dueDate: rollup.effectiveDueDate } : d);
       if (due.status === 'overdue') overdueCount += 1;
       if (due.status === 'none') noDueCount += 1;
     });
 
     return { totalMustCollect, totalActualRevenue, totalCollected, totalRemaining, pendingCount, overdueCount, noDueCount };
-  }, [filteredOutputDocs]);
+  }, [filteredOutputDocs, allDocs]);
 
-  // 3. Khu Ưu tiên xử lý
+  // 3. Khu Ưu tiên xử lý (cảnh báo theo từng đợt nếu hồ sơ chính có đợt con)
   const priorityQueue = useMemo(() => {
-    return filteredBaseDocs
+    const parentIdsWithChildren = new Set<string>();
+    allDocs.forEach((x) => {
+      if (x.parentId) parentIdsWithChildren.add(x.parentId);
+    });
+
+    return filteredAllDocs
       .map((d) => {
         if (d.docStatus === 'Hủy') return null;
+        if (!d.parentId && parentIdsWithChildren.has(d.id)) return null;
+        const parentRef = d.parentId ? allDocs.find((p) => p.id === d.parentId) : null;
+        const displayDoc = parentRef
+          ? { ...d, contractName: `Đợt ${d.batchNo ?? ''} – ${parentRef.contractName || d.contractName}` }
+          : d;
         const { paid, remaining } = getDocAmounts(d);
         const due = calculateDocumentDueInfo(d);
         const reasons: string[] = [];
@@ -302,12 +334,12 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
         }
 
         if (reasons.length === 0) return null;
-        return { doc: d, remaining, due, reasons, riskScore };
+        return { doc: displayDoc, remaining, due, reasons, riskScore };
       })
       .filter((x): x is NonNullable<typeof x> => x !== null)
       .sort((a, b) => b.riskScore - a.riskScore || b.remaining - a.remaining)
       .slice(0, 15);
-  }, [filteredBaseDocs]);
+  }, [filteredAllDocs, allDocs]);
 
   // 4A. Công nợ đến hạn (dùng số tiền còn lại thực tế)
   const agingData = useMemo(() => {
@@ -319,10 +351,11 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
 
     source.forEach((d) => {
       if (d.docStatus === 'Hủy') return;
-      const { remaining } = getDocAmounts(d);
+      const { remaining } = getDocAmounts(d, allDocs);
       if (remaining <= 0) return;
 
-      const due = calculateDocumentDueInfo(d);
+      const rollup = getDocumentRollup(d, allDocs);
+      const due = calculateDocumentDueInfo(rollup.effectiveDueDate ? { ...d, dueDate: rollup.effectiveDueDate } : d);
       if (due.status === 'overdue') overdue += remaining;
       else if (due.status === 'due_today' || (due.daysLeft !== null && due.daysLeft <= 7)) d0_7 += remaining;
       else if (due.daysLeft !== null && due.daysLeft <= 30) d8_30 += remaining;
@@ -338,7 +371,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
     ];
     const hasData = rows.some((r) => r.amount > 0);
     return { hasData, rows };
-  }, [agingFlow, filteredInputDocs, filteredOutputDocs]);
+  }, [agingFlow, filteredInputDocs, filteredOutputDocs, allDocs]);
 
   // 4B. Thu hoặc chi thực tế theo thời gian (CHỈ giao dịch đã xác nhận)
   const confirmedCashFlow = useMemo(() => {
@@ -392,7 +425,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
 
     filteredBaseDocs.forEach((d) => {
       if (d.docStatus === 'Hủy') return;
-      const { remaining } = getDocAmounts(d);
+      const { remaining } = getDocAmounts(d, allDocs);
       if (remaining <= 0) return;
 
       const rawLabel =
@@ -412,7 +445,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
       .slice(0, 6);
     const total = rows.reduce((s, r) => s + r.amount, 0);
     return { rows, total };
-  }, [filteredBaseDocs, debtStructureGroup, projectNameMap]);
+  }, [filteredBaseDocs, debtStructureGroup, projectNameMap, allDocs]);
 
   // 5. Bảng theo dõi trọng yếu
   const keyTrackingDocs = useMemo(() => {
@@ -427,14 +460,14 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
         return calculateDocumentDueInfo(d).status === 'none';
       }
       if (quickFilter === 'has_remaining') {
-        return getDocAmounts(d).remaining > 0;
+        return getDocAmounts(d, allDocs).remaining > 0;
       }
       return true;
     });
 
     list = [...list].sort((a, b) => {
-      const amtA = getDocAmounts(a);
-      const amtB = getDocAmounts(b);
+      const amtA = getDocAmounts(a, allDocs);
+      const amtB = getDocAmounts(b, allDocs);
       let cmp = 0;
       if (sortField === 'remaining') cmp = amtA.remaining - amtB.remaining;
       else if (sortField === 'approved') cmp = amtA.approved - amtB.approved;
@@ -466,19 +499,19 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
   };
 
   return (
-    <div className="bg-white text-slate-800 divide-y divide-slate-200">
+    <div className="p-[2px] bg-white text-slate-800 divide-y divide-slate-200">
       {/* 1. Mobile Filter Section (3 Compact Tiers) */}
       <section className="md:hidden w-full bg-white select-none">
         {/* Tier 1: Scope & Status */}
         <div className="grid grid-cols-2 gap-2 w-full px-3 py-2 bg-white border-b border-slate-200 text-xs">
           <CustomSelect
+            variant="toolbar"
             value={scopeProject}
             onChange={(e) => {
               if (!isLockedProject) setScopeProject(e.target.value);
             }}
             disabled={isLockedProject}
-            searchable={false}
-            className="w-full h-8 px-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-semibold text-slate-800 outline-none focus:border-[#002060]"
+            className="w-full"
           >
             {!isLockedProject && <option value="ALL">Toàn công ty</option>}
             {projects.map((p: any) => (
@@ -489,10 +522,10 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
           </CustomSelect>
 
           <CustomSelect
+            variant="toolbar"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            searchable={false}
-            className="w-full h-8 px-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-semibold text-slate-800 outline-none focus:border-[#002060]"
+            className="w-full"
           >
             <option value="ALL">Tất cả trạng thái</option>
             {availableStatuses.map((st) => (
@@ -584,24 +617,23 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
 
       {/* 1. Header & Filter dùng chung (Desktop Only) */}
       <section className="hidden md:flex px-3 py-2 bg-white flex-wrap items-center gap-2">
-        <div className="w-44">
-          <CustomSelect
-            value={scopeProject}
-            onChange={(e) => {
-              if (!isLockedProject) setScopeProject(e.target.value);
-            }}
-            disabled={isLockedProject}
-            searchable={!isLockedProject}
-            className="text-xs py-1.5 px-2.5 !rounded bg-white border border-slate-200"
-          >
-            {!isLockedProject && <option value="ALL">Phạm vi: Toàn công ty</option>}
-            {projects.map((p: any) => (
-              <option key={p.id} value={p.code || p.id}>
-                {p.name}
-              </option>
-            ))}
-          </CustomSelect>
-        </div>
+        <CustomSelect
+          variant="toolbar"
+          value={scopeProject}
+          onChange={(e) => {
+            if (!isLockedProject) setScopeProject(e.target.value);
+          }}
+          disabled={isLockedProject}
+          searchable={!isLockedProject}
+          className="max-w-[210px]"
+        >
+          {!isLockedProject && <option value="ALL">Phạm vi: Toàn công ty</option>}
+          {projects.map((p: any) => (
+            <option key={p.id} value={p.code || p.id}>
+              {p.name}
+            </option>
+          ))}
+        </CustomSelect>
 
         <div className="inline-flex items-center border-b border-slate-200 text-xs">
           {([
@@ -664,20 +696,19 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
           ))}
         </div>
 
-        <div className="w-40">
-          <CustomSelect
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="text-xs py-1.5 px-2.5 !rounded bg-white border border-slate-200"
-          >
-            <option value="ALL">Tất cả trạng thái</option>
-            {availableStatuses.map((st) => (
-              <option key={st} value={st}>
-                {st}
-              </option>
-            ))}
-          </CustomSelect>
-        </div>
+        <CustomSelect
+          variant="toolbar"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="max-w-[180px]"
+        >
+          <option value="ALL">Tất cả trạng thái</option>
+          {availableStatuses.map((st) => (
+            <option key={st} value={st}>
+              {st}
+            </option>
+          ))}
+        </CustomSelect>
 
         <div className="relative flex-1 min-w-[180px] max-w-xs ml-auto">
           <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-[16px]">
@@ -699,7 +730,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
         <>
           <div className="p-2 bg-[#F4F6F9]">
             <BentoPanel title="Chỉ số Điều hành Hồ sơ (MES)" subtitle="Thu – Chi – Đúng hạn – Chờ duyệt" bodyClassName="p-2">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-[2px]">
                 <TelemetryRingGauge
                   label="Đầu ra đã thu"
                   valuePct={outputStats?.totalMustCollect > 0 ? Math.min(100, Math.round((outputStats.totalCollected / outputStats.totalMustCollect) * 100)) : 0}
@@ -772,7 +803,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                   </div>
                 </button>
                 <button type="button" onClick={() => applyMetricFilter('input', 'no_due')} className="p-2 text-left hover:bg-slate-50 cursor-pointer min-w-0">
-                  <div className="text-[10.5px] font-semibold text-slate-500 truncate">Chưa định hạn</div>
+                  <div className="text-[11px] font-semibold text-slate-500 truncate">Chưa định hạn</div>
                   <div className="text-xs sm:text-sm font-bold text-slate-700 tabular-nums truncate block">{inputStats.noDueCount} hồ sơ</div>
                 </button>
               </div>
@@ -796,7 +827,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                 <button type="button" onClick={() => applyMetricFilter('output', 'all')} className="p-2 text-left hover:bg-slate-50 cursor-pointer min-w-0">
                   <div className="text-[11px] text-slate-500 truncate">DT Dự toán / Thực tế</div>
                   <div className="text-xs sm:text-sm font-bold text-slate-900 tabular-nums truncate block" title={formatCurrency(outputStats.totalMustCollect)}>{formatCurrency(outputStats.totalMustCollect)}</div>
-                  <div className="text-[10.5px] font-bold text-blue-700 tabular-nums truncate">
+                  <div className="text-[11px] font-bold text-blue-700 tabular-nums truncate">
                     TT: {formatCurrency(outputStats.totalActualRevenue)}{' '}
                     {outputStats.totalMustCollect > 0 ? `(${Math.round((outputStats.totalActualRevenue / outputStats.totalMustCollect) * 100)}%)` : ''}
                   </div>
@@ -820,7 +851,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                   </div>
                 </button>
                 <button type="button" onClick={() => applyMetricFilter('output', 'no_due')} className="p-2 text-left hover:bg-slate-50 cursor-pointer min-w-0">
-                  <div className="text-[10.5px] font-semibold text-slate-500 truncate">Chưa định hạn</div>
+                  <div className="text-[11px] font-semibold text-slate-500 truncate">Chưa định hạn</div>
                   <div className="text-xs sm:text-sm font-bold text-slate-700 tabular-nums truncate block">{outputStats.noDueCount} hồ sơ</div>
                 </button>
               </div>
@@ -849,7 +880,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                   >
                     {/* Row 1: Name (Full Width) + Badges */}
                     <div className="flex items-start justify-between gap-2">
-                      <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2 flex-1 min-w-0 pr-1">
+                      <h4 className="text-sm font-bold text-slate-900 leading-snug line-clamp-2 flex-1 min-w-0 pr-1">
                         {doc.contractName || doc.title || doc.contractNo || 'Hồ sơ chứng từ'}
                       </h4>
 
@@ -872,7 +903,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                     {/* Row 2: Code + Project + Company */}
                     <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] text-slate-600">
                       {doc.contractNo && (
-                        <span className="inline-flex items-center gap-1 shrink-0 font-mono text-[#002060] font-bold">
+                        <span className="inline-flex items-center gap-1 shrink-0 font-sans tabular-nums text-[#002060] font-bold">
                           <span>Mã: {doc.contractNo}</span>
                         </span>
                       )}
@@ -900,7 +931,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                     </div>
 
                     {reasons.length > 0 && (
-                      <div className="mt-1 text-[10.5px] font-semibold text-rose-700 truncate">
+                      <div className="mt-1 text-[11px] font-semibold text-rose-700 truncate">
                         • {reasons.join(' · ')}
                       </div>
                     )}
@@ -913,14 +944,14 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
                     <tr>
-                      <th className="py-2 px-3">Mã hồ sơ</th>
-                      <th className="py-2 px-3">Loại</th>
-                      <th className="py-2 px-3">Dự án</th>
-                      <th className="py-2 px-3">Đối tác</th>
-                      <th className="py-2 px-3 text-right">Còn phải trả/thu</th>
-                      <th className="py-2 px-3">Hạn</th>
-                      <th className="py-2 px-3">Trạng thái</th>
-                      <th className="py-2 px-3">Lý do cảnh báo</th>
+                      <th className="py-2 px-2.5">Mã hồ sơ</th>
+                      <th className="py-2 px-2">Loại</th>
+                      <th className="py-2 px-2.5">Dự án</th>
+                      <th className="py-2 px-2.5">Đối tác</th>
+                      <th className="py-2 px-2.5 text-right">Còn phải trả/thu</th>
+                      <th className="py-2 px-2">Hạn</th>
+                      <th className="py-2 px-2">Trạng thái</th>
+                      <th className="py-2 px-2.5">Lý do cảnh báo</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -930,16 +961,16 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                         onClick={() => onViewDetail(doc)}
                         className="hover:bg-slate-50 cursor-pointer"
                       >
-                        <td className="py-2 px-3 font-bold text-[#002060] whitespace-nowrap">{doc.contractNo || '-'}</td>
-                        <td className="py-2 px-3 whitespace-nowrap">{doc.flowType === 'output' ? 'Đầu ra' : 'Đầu vào'}</td>
-                        <td className="py-2 px-3 max-w-[160px] truncate">{projectNameMap.get(String(doc.projectCode || doc.projectId || '')) || doc.projectCode || '-'}</td>
-                        <td className="py-2 px-3 max-w-[160px] truncate">{doc.company || '-'}</td>
-                        <td className="py-2 px-3 text-right font-bold tabular-nums whitespace-nowrap">{formatCurrency(remaining)}</td>
-                        <td className={`py-2 px-3 whitespace-nowrap ${due.status === 'overdue' ? 'text-rose-600 font-semibold' : 'text-slate-600'}`}>
+                        <td className="py-1.5 px-2.5 font-bold text-[#002060] whitespace-nowrap">{doc.contractNo || '-'}</td>
+                        <td className="py-1.5 px-2 whitespace-nowrap">{doc.flowType === 'output' ? 'Đầu ra' : 'Đầu vào'}</td>
+                        <td className="py-1.5 px-2.5 max-w-[160px] truncate">{projectNameMap.get(String(doc.projectCode || doc.projectId || '')) || doc.projectCode || '-'}</td>
+                        <td className="py-1.5 px-2.5 max-w-[160px] truncate">{doc.company || '-'}</td>
+                        <td className="py-1.5 px-2.5 text-right font-bold tabular-nums whitespace-nowrap">{formatCurrency(remaining)}</td>
+                        <td className={`py-1.5 px-2 whitespace-nowrap ${due.status === 'overdue' ? 'text-rose-600 font-semibold' : 'text-slate-600'}`}>
                           {doc.dueDate ? formatDateDisplay(doc.dueDate) : 'Chưa ấn định'}
                         </td>
-                        <td className="py-2 px-3 whitespace-nowrap text-slate-700">{doc.docStatus || '-'}</td>
-                        <td className="py-2 px-3 text-rose-700 font-medium">{reasons.join(' · ')}</td>
+                        <td className="py-1.5 px-2 whitespace-nowrap text-slate-700">{doc.docStatus || '-'}</td>
+                        <td className="py-1.5 px-2.5 text-rose-700 font-medium">{reasons.join(' · ')}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -957,7 +988,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
               <div className="flex items-center justify-between gap-2 mb-2">
                 <div>
                   <div className="text-[11px] font-bold text-[#002060] uppercase tracking-wider">A. Công nợ đến hạn</div>
-                  <div className="text-[10px] text-slate-500">Số tiền còn lại thực tế (VND)</div>
+                  <div className="text-[11px] text-slate-500">Số tiền còn lại thực tế (VND)</div>
                 </div>
                 <div className="inline-flex border-b border-slate-200 text-[11px]">
                   {(['input', 'output'] as const).map((f) => (
@@ -1030,7 +1061,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
               <div className="flex items-center justify-between gap-2 mb-2">
                 <div>
                   <div className="text-[11px] font-bold text-[#002060] uppercase tracking-wider">C. Cơ cấu công nợ</div>
-                  <div className="text-[10px] text-slate-500">Giá trị còn phải trả/thu cao nhất</div>
+                  <div className="text-[11px] text-slate-500">Giá trị còn phải trả/thu cao nhất</div>
                 </div>
                 <div className="inline-flex border-b border-slate-200 text-[11px]">
                   {(['project', 'partner'] as const).map((g) => (
@@ -1073,7 +1104,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
           </section>
 
           {/* 5. Bảng theo dõi trọng yếu */}
-          <section id="doc-key-tracking-table" className="bg-white pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:pb-0">
+          <section id="doc-key-tracking-table" className="bg-white w-full max-w-full min-w-0 overflow-x-hidden pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:pb-0">
             <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <h2 className="text-xs font-bold text-[#002060] uppercase tracking-wider">
@@ -1098,7 +1129,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
               {/* Mobile Card List View (Flush Edge-to-Edge, NO Horizontal Scroll) */}
               <div className="md:hidden w-full bg-white divide-y divide-slate-200">
                 {trackingPagination.displayedItems.map((d) => {
-                  const { proposed, approved, paid, remaining } = getDocAmounts(d);
+                  const { proposed, approved, paid, remaining } = getDocAmounts(d, allDocs);
                   const due = calculateDocumentDueInfo(d);
 
                   return (
@@ -1110,7 +1141,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                       {/* Row 1: Code + Flow Badge + Status Badge */}
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0 flex-1">
-                          <span className="font-mono text-xs font-bold text-[#002060] shrink-0">{d.contractNo || 'HS'}</span>
+                          <span className="font-sans tabular-nums text-xs font-bold text-[#002060] shrink-0">{d.contractNo || 'HS'}</span>
                           <span className="text-slate-300">·</span>
                           <span className={`text-[11px] font-semibold whitespace-nowrap ${
                             d.flowType === 'output' ? 'text-[#002060]' : 'text-amber-700'
@@ -1136,17 +1167,17 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                       </div>
 
                       {/* Row 3: Financial Metrics Grid */}
-                      <div className="grid grid-cols-3 gap-1 mt-2 text-[11px] font-mono bg-slate-50 p-2 rounded-none border border-slate-100 tabular-nums">
+                      <div className="grid grid-cols-3 gap-1 mt-2 text-[11px] font-sans bg-slate-50 p-2 rounded-none border border-slate-100 tabular-nums">
                         <div>
-                          <span className="text-slate-500 text-[10px] block">{d.flowType === 'output' ? 'Phải thu' : 'Phải trả'}</span>
+                          <span className="text-slate-500 text-[11px] block">{d.flowType === 'output' ? 'Phải thu' : 'Phải trả'}</span>
                           <b className="text-slate-800 font-bold">{formatCurrency(approved)}</b>
                         </div>
                         <div>
-                          <span className="text-slate-500 text-[10px] block">{d.flowType === 'output' ? 'Đã thu' : 'Đã chi'}</span>
+                          <span className="text-slate-500 text-[11px] block">{d.flowType === 'output' ? 'Đã thu' : 'Đã chi'}</span>
                           <b className="text-emerald-700 font-bold">{formatCurrency(paid)}</b>
                         </div>
                         <div>
-                          <span className="text-slate-500 text-[10px] block">Còn tồn</span>
+                          <span className="text-slate-500 text-[11px] block">Còn tồn</span>
                           <b className={remaining > 0 ? 'text-[#002060] font-bold' : 'text-slate-600 font-bold'}>
                             {formatCurrency(remaining)}
                           </b>
@@ -1158,42 +1189,42 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
               </div>
 
               {/* Desktop Table View */}
-              <div onScroll={trackingPagination.handleScroll} className="hidden md:block overflow-x-auto overflow-y-auto max-h-[420px]">
+              <div onScroll={trackingPagination.handleScroll} className="hidden md:block w-full max-w-full min-w-0 overflow-x-auto overflow-y-auto max-h-[420px]">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600 font-bold text-[11px] border-b border-slate-200">
                     <tr>
-                      <th className="py-2 px-3 cursor-pointer" onClick={() => toggleSort('code')}>Mã hồ sơ</th>
-                      <th className="py-2 px-3">Loại</th>
-                      <th className="py-2 px-3">Dự án</th>
-                      <th className="py-2 px-3">Đối tác</th>
-                      <th className="py-2 px-3 text-right">Đề nghị ban đầu</th>
-                      <th className="py-2 px-3 text-right cursor-pointer" onClick={() => toggleSort('approved')}>Đã duyệt</th>
-                      <th className="py-2 px-3 text-right">Đã chi/thu</th>
-                      <th className="py-2 px-3 text-right cursor-pointer" onClick={() => toggleSort('remaining')}>Còn lại</th>
-                      <th className="py-2 px-3 cursor-pointer" onClick={() => toggleSort('dueDate')}>Hạn</th>
-                      <th className="py-2 px-3">Trạng thái</th>
-                      <th className="py-2 px-3">Người phụ trách</th>
+                      <th className="py-2 px-2.5 cursor-pointer" onClick={() => toggleSort('code')}>Mã hồ sơ</th>
+                      <th className="py-2 px-2">Loại</th>
+                      <th className="py-2 px-2.5">Dự án</th>
+                      <th className="py-2 px-2.5">Đối tác</th>
+                      <th className="py-2 px-2.5 text-right">Đề nghị ban đầu</th>
+                      <th className="py-2 px-2.5 text-right cursor-pointer" onClick={() => toggleSort('approved')}>Đã duyệt</th>
+                      <th className="py-2 px-2.5 text-right">Đã chi/thu</th>
+                      <th className="py-2 px-2.5 text-right cursor-pointer" onClick={() => toggleSort('remaining')}>Còn lại</th>
+                      <th className="py-2 px-2 cursor-pointer" onClick={() => toggleSort('dueDate')}>Hạn</th>
+                      <th className="py-2 px-2">Trạng thái</th>
+                      <th className="py-2 px-2.5">Người phụ trách</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {trackingPagination.displayedItems.map((d) => {
-                      const { proposed, approved, paid, remaining } = getDocAmounts(d);
+                      const { proposed, approved, paid, remaining } = getDocAmounts(d, allDocs);
                       const due = calculateDocumentDueInfo(d);
                       return (
                         <tr key={d.id} onClick={() => onViewDetail(d)} className="hover:bg-slate-50 cursor-pointer">
-                          <td className="py-2 px-3 font-bold text-[#002060] whitespace-nowrap">{d.contractNo || '-'}</td>
-                          <td className="py-2 px-3 whitespace-nowrap">{d.flowType === 'output' ? 'Đầu ra' : 'Đầu vào'}</td>
-                          <td className="py-2 px-3 max-w-[150px] truncate">{projectNameMap.get(String(d.projectCode || d.projectId || '')) || d.projectCode || '-'}</td>
-                          <td className="py-2 px-3 max-w-[150px] truncate">{d.company || '-'}</td>
-                          <td className="py-2 px-3 text-right tabular-nums whitespace-nowrap">{formatCurrency(proposed)}</td>
-                          <td className="py-2 px-3 text-right tabular-nums whitespace-nowrap">{formatCurrency(approved)}</td>
-                          <td className="py-2 px-3 text-right tabular-nums text-emerald-700 font-semibold whitespace-nowrap">{formatCurrency(paid)}</td>
-                          <td className="py-2 px-3 text-right tabular-nums text-[#002060] font-bold whitespace-nowrap">{formatCurrency(remaining)}</td>
-                          <td className={`py-2 px-3 whitespace-nowrap ${due.status === 'overdue' ? 'text-rose-600 font-semibold' : 'text-slate-600'}`}>
+                          <td className="py-1.5 px-2.5 font-bold text-[#002060] whitespace-nowrap">{d.contractNo || '-'}</td>
+                          <td className="py-1.5 px-2 whitespace-nowrap">{d.flowType === 'output' ? 'Đầu ra' : 'Đầu vào'}</td>
+                          <td className="py-1.5 px-2.5 max-w-[150px] truncate">{projectNameMap.get(String(d.projectCode || d.projectId || '')) || d.projectCode || '-'}</td>
+                          <td className="py-1.5 px-2.5 max-w-[150px] truncate">{d.company || '-'}</td>
+                          <td className="py-1.5 px-2.5 text-right tabular-nums whitespace-nowrap">{formatCurrency(proposed)}</td>
+                          <td className="py-1.5 px-2.5 text-right tabular-nums whitespace-nowrap">{formatCurrency(approved)}</td>
+                          <td className="py-1.5 px-2.5 text-right tabular-nums text-emerald-700 font-semibold whitespace-nowrap">{formatCurrency(paid)}</td>
+                          <td className="py-1.5 px-2.5 text-right tabular-nums text-[#002060] font-bold whitespace-nowrap">{formatCurrency(remaining)}</td>
+                          <td className={`py-1.5 px-2 whitespace-nowrap ${due.status === 'overdue' ? 'text-rose-600 font-semibold' : 'text-slate-600'}`}>
                             {d.dueDate ? formatDateDisplay(d.dueDate) : 'Chưa ấn định'}
                           </td>
-                          <td className="py-2 px-3 whitespace-nowrap">{d.docStatus || '-'}</td>
-                          <td className="py-2 px-3 whitespace-nowrap text-slate-600">{d.receiverName || d.createdByName || d.updatedBy || '-'}</td>
+                          <td className="py-1.5 px-2 whitespace-nowrap">{d.docStatus || '-'}</td>
+                          <td className="py-1.5 px-2.5 whitespace-nowrap text-slate-600">{d.receiverName || d.createdByName || d.updatedBy || '-'}</td>
                         </tr>
                       );
                     })}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useVersionCheck } from '../../hooks/useVersionCheck';
 import LoadingSpinner from '../LoadingSpinner';
+import { InfoText } from './StatusDot';
 
 export const WebUpdateNotification: React.FC = () => {
   const { hasUpdate, newVersionInfo } = useVersionCheck(5 * 60 * 1000);
@@ -46,9 +47,9 @@ export const WebUpdateNotification: React.FC = () => {
               <h3 className="font-extrabold text-sm text-primary leading-tight">Có phiên bản mới!</h3>
             </div>
           </div>
-          <span className="text-[11px] font-bold text-primary font-mono px-2 py-0.5 bg-blue-50 border border-blue-200/80 rounded-md">
+          <InfoText subtleBg className="font-bold text-primary">
             v{newVersionInfo.version}
-          </span>
+          </InfoText>
         </div>
         
         <div className="p-4 sm:p-5 overflow-y-auto custom-scrollbar flex-1 flex flex-col">

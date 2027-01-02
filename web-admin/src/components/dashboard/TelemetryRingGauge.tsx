@@ -77,7 +77,7 @@ export const TelemetryRingGauge: React.FC<TelemetryRingGaugeProps> = ({
             />
           )}
         </svg>
-        <span className="absolute inset-0 flex items-center justify-center font-mono text-xs font-extrabold text-slate-900 tabular-nums px-1 truncate">
+        <span className="absolute inset-0 flex items-center justify-center font-sans text-xs font-extrabold text-slate-900 tabular-nums px-1 truncate">
           {displayCenter}
         </span>
       </div>
@@ -85,7 +85,7 @@ export const TelemetryRingGauge: React.FC<TelemetryRingGaugeProps> = ({
         {label}
       </div>
       {subLabel && (
-        <div className="text-[10px] font-medium text-slate-600 tabular-nums truncate max-w-full" title={subLabel}>
+        <div className="text-[11px] font-medium text-slate-600 tabular-nums truncate max-w-full" title={subLabel}>
           {subLabel}
         </div>
       )}
@@ -117,11 +117,11 @@ export const BentoPanel: React.FC<BentoPanelProps> = ({
     <div className={`bg-white border border-slate-300/80 rounded-none flex flex-col min-w-0 ${className}`}>
       <div className="px-3 py-2 border-b border-slate-200 border-l-4 border-l-[#002060] bg-slate-100/80 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="min-w-0 flex items-baseline gap-2">
-          <h3 className="font-display text-[11.5px] font-extrabold text-slate-900 uppercase tracking-tight truncate">
+          <h3 className="font-display text-xs font-extrabold text-slate-900 uppercase tracking-tight truncate">
             {title}
           </h3>
           {subtitle && (
-            <span className="text-[10.5px] font-medium text-slate-600 truncate hidden sm:inline">
+            <span className="text-[11px] font-medium text-slate-600 truncate hidden sm:inline">
               {subtitle}
             </span>
           )}

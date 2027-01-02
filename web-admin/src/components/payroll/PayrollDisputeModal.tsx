@@ -64,7 +64,8 @@ export const PayrollDisputeModal: React.FC<PayrollDisputeModalProps> = ({
             </span>
           </div>
         )}
-        <div className="p-3 bg-amber-50 border border-amber-200 rounded-none text-xs text-amber-900">
+        {/* allow-badge-border */}
+        <div /* allow-badge-border */ className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">
           <p className="font-bold flex items-center gap-1 text-amber-800">
             <span className="material-symbols-outlined text-[16px]">info</span>
             Gửi thắc mắc đến Kế toán & Ban Giám đốc:
@@ -103,7 +104,7 @@ export const PayrollDisputeModal: React.FC<PayrollDisputeModalProps> = ({
             className="flex items-center gap-1.5 px-5 py-2 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold rounded-md text-xs shadow-xs transition cursor-pointer"
           >
             {isSubmitting ? (
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+              <span /* allow-badge-border */ className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
             ) : (
               <span className="material-symbols-outlined text-[16px]">send</span>
             )}

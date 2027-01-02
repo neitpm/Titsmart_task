@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore, isSystemAdmin } from '../services/authStore';
 import { useRealtimeStore } from '../services/realtimeStore';
-import { useUIStore } from '../services/uiStore';
+import { MAX_COMPANY_NAME_LEN, MAX_COMPANY_SLOGAN_LEN, useUIStore } from '../services/uiStore';
 import { useRoleLevelStore } from '../services/roleLevelStore';
 import { useDepartmentStore } from '../services/departmentStore';
 import { isTechnicalAdminUser } from '../utils/taskPermission';
@@ -273,8 +273,8 @@ export const AdminConsolePage: React.FC = () => {
     setSavingBranding(true);
     try {
       await saveBrandingToCloud({
-        companyName: inputCompanyName,
-        companySlogan: inputCompanySlogan,
+        companyName: (inputCompanyName.trim() || 'TITSMART').slice(0, MAX_COMPANY_NAME_LEN),
+        companySlogan: (inputCompanySlogan.trim() || 'Project Manager').slice(0, MAX_COMPANY_SLOGAN_LEN),
         companyLogo: inputCompanyLogo,
         hotline: inputCompanyHotline,
         address: inputCompanyAddress,
@@ -403,7 +403,7 @@ export const AdminConsolePage: React.FC = () => {
           <MobileMenuTrigger />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-white text-[#18181B] border border-[#D4D4D8] uppercase tracking-wider shrink-0">
+              <span className="font-sans tabular-nums text-[11px] font-bold px-2 py-0.5 rounded bg-white text-[#18181B] border border-[#D4D4D8] uppercase tracking-wider shrink-0">
                 ADMIN CONSOLE
               </span>
               <h1 className="text-sm sm:text-base font-extrabold text-[#18181B] truncate">
@@ -418,7 +418,7 @@ export const AdminConsolePage: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsMobileNavOpen((v) => !v)}
-            className="md:hidden h-9 px-3 border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] rounded-md text-xs font-bold text-[#18181B] inline-flex items-center gap-1 cursor-pointer"
+            className="md:hidden ui-btn-toolbar border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] rounded-md font-bold text-[#18181B] cursor-pointer"
           >
             <span className="material-symbols-outlined text-[16px]">tune</span>
             <span>Mục cấu hình</span>
@@ -429,7 +429,7 @@ export const AdminConsolePage: React.FC = () => {
               await logout();
               navigate('/login', { replace: true });
             }}
-            className="hidden sm:inline-flex h-8 px-3 border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] hover:text-[#932616] hover:border-[#932616]/40 rounded-md text-xs font-semibold text-[#18181B] items-center gap-1.5 transition-colors cursor-pointer"
+            className="hidden sm:inline-flex ui-btn-toolbar border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] hover:text-[#932616] hover:border-[#932616]/40 rounded-md text-[#18181B] transition-colors cursor-pointer"
           >
             <span className="material-symbols-outlined text-[16px]">logout</span>
             <span>Đăng xuất</span>
@@ -545,11 +545,11 @@ export const AdminConsolePage: React.FC = () => {
                   <div>
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-bold text-[#52525B] uppercase">Tài khoản người dùng</span>
-                      <span className="text-[11px] font-mono tabular-nums font-bold text-[#52525B]">
+                      <span className="text-[11px] font-sans tabular-nums font-bold text-[#52525B]">
                         {businessUsers.length} user
                       </span>
                     </div>
-                    <div className="text-lg font-extrabold font-mono tabular-nums text-[#18181B] mt-1.5">
+                    <div className="text-lg font-extrabold font-sans tabular-nums text-[#18181B] mt-1.5">
                       {activeUsersCount} hoạt động
                     </div>
                     <div className="text-[11px] text-[#52525B]">
@@ -569,11 +569,11 @@ export const AdminConsolePage: React.FC = () => {
                   <div>
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-bold text-[#52525B] uppercase">Module đang bật</span>
-                      <span className="text-[11px] font-mono tabular-nums font-bold text-[#52525B]">
+                      <span className="text-[11px] font-sans tabular-nums font-bold text-[#52525B]">
                         {enabledModulesCount}/{SYSTEM_MODULE_TREE.length}
                       </span>
                     </div>
-                    <div className="text-lg font-extrabold font-mono tabular-nums text-[#18181B] mt-1.5">
+                    <div className="text-lg font-extrabold font-sans tabular-nums text-[#18181B] mt-1.5">
                       {enabledModulesCount} phân hệ
                     </div>
                     <div className="text-[11px] text-[#52525B]">
@@ -664,7 +664,7 @@ export const AdminConsolePage: React.FC = () => {
                     key={ct.key}
                     type="button"
                     onClick={() => setActiveCatalogType(ct.key)}
-                    className={`px-3 py-1.5 border rounded-md text-xs font-bold cursor-pointer transition-colors ${
+                    className={`ui-btn-toolbar border rounded-md font-bold cursor-pointer transition-colors ${
                       activeCatalogType === ct.key
                         ? 'bg-white text-[#932616] border-[#932616]'
                         : 'bg-white text-[#52525B] border-[#D4D4D8] hover:bg-[#F9FAFB] hover:text-[#18181B]'

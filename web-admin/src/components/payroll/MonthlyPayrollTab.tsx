@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom';
 import { useAuthStore, hasPermission, isDirector } from '../../services/authStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
+import { StatusDot, InfoText } from '@/components/common/StatusDot';
 import {
   FundRequest,
   subscribeFundRequestUpdated,
@@ -14,6 +15,7 @@ import { parseInvoiceUrls } from '../../utils/fileUploadHelper';
 import { useTableColumnResize } from '../../services/useTableColumnResize';
 import { ColumnResizeHandle } from '../common/ColumnResizeHandle';
 import { StandardFilterToolbar } from '../common/StandardFilterToolbar';
+import { RowActionMenu } from '../common/RowActionMenu';
 import { api } from '../../services/apiSupabase';
 import { MonthlyPayrollItem, Engineer, LeaveRequest, AttendanceAdjustmentRequest } from '../../types';
 import { 
@@ -129,22 +131,22 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
 
   // Quản lý kéo thay đổi độ rộng cột bảng lương
   const defaultPayrollColWidths = useMemo(() => ({
-    col_stt: 45,
-    col_code: 85,
-    col_name: 180,
-    col_title: 120,
-    col_actual_days: 105,
-    col_field_days: 95,
-    col_gross: 120,
-    col_deduction: 110,
-    col_net: 130,
-    col_sign_status: 110,
-    col_signature: 85,
-    col_actions: 136,
+    col_stt: 42,
+    col_code: 78,
+    col_name: 165,
+    col_title: 110,
+    col_actual_days: 92,
+    col_field_days: 84,
+    col_gross: 110,
+    col_deduction: 100,
+    col_net: 115,
+    col_sign_status: 105,
+    col_signature: 75,
+    col_actions: 48,
   }), []);
 
   const { widths: colWidths, startResize, resetWidths } = useTableColumnResize({
-    tableId: 'table_payroll_monthly',
+    tableId: 'table_payroll_monthly_v2',
     defaultWidths: defaultPayrollColWidths,
   });
 
@@ -365,7 +367,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                 setUncPreviewUrls(uncUrls);
                 setUncPreviewIdx(0);
               }}
-              className="px-1.5 py-0.5 rounded border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] text-[10.5px] font-bold text-[#932616] cursor-pointer"
+              className="px-1.5 py-0.5 rounded border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] text-[11px] font-bold text-[#932616] cursor-pointer"
             >
               Xem UNC
             </button>
@@ -384,7 +386,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
         }}
         className={`inline-flex items-center gap-1.5 text-[11px] font-semibold hover:underline whitespace-nowrap cursor-pointer ${
           isWaitTransfer ? 'text-[#2D4A6E]' : 'text-amber-700'
-        } ${compact ? 'text-[10.5px]' : ''}`}
+        } ${compact ? 'text-[11px]' : ''}`}
       >
         <span className={`w-1.5 h-1.5 rounded-full ${isWaitTransfer ? 'bg-[#2D4A6E]' : 'bg-amber-600'}`} />
         <span>{isWaitTransfer ? 'Chờ kế toán chuyển' : 'Chờ duyệt chi'}</span>
@@ -408,21 +410,20 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
     <div className="w-full flex flex-col">
       {/* HEADER: BỘ LỌC THỜI GIAN & CHẾ ĐỘ XEM */}
       <div className="bg-white px-3 sm:px-4 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5 shrink-0 sticky top-0 z-20">
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 bg-slate-100 p-0.5 rounded-md border border-slate-200 text-xs">
-            <span className="material-symbols-outlined text-[17px] text-primary ml-1">calendar_month</span>
-            <span className="font-bold text-slate-700">Tháng:</span>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="flex items-center gap-1 text-xs">
+            <span className="material-symbols-outlined text-[17px] text-primary">calendar_month</span>
             <div className="relative">
               <button
                 type="button"
                 onClick={() => { setOpenMonthMenu(v => !v); setOpenYearMenu(false); }}
-                className="bg-white border border-slate-200 hover:border-slate-300 rounded px-2 py-0.5 font-bold text-primary flex items-center gap-1 cursor-pointer text-xs"
+                className="h-9 md:h-8 px-2.5 border border-transparent bg-transparent hover:bg-slate-100 rounded-md font-semibold text-[#002060] inline-flex items-center gap-1 cursor-pointer text-xs whitespace-nowrap transition-colors"
               >
                 <span>Tháng {selectedMonth}</span>
-                <span className="material-symbols-outlined text-[14px] text-slate-500">expand_more</span>
+                <span className="material-symbols-outlined text-[15px] text-slate-500">expand_more</span>
               </button>
               {openMonthMenu && (
-                <div className="absolute left-0 top-full mt-1 w-28 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded z-40 py-1">
+                <div className="absolute left-0 top-full mt-1 w-28 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-md shadow-sm z-40 py-1">
                   {Array.from({ length: 12 }, (_, i) => i + 1).map(m => (
                     <button
                       key={m}
@@ -444,13 +445,13 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
               <button
                 type="button"
                 onClick={() => { setOpenYearMenu(v => !v); setOpenMonthMenu(false); }}
-                className="bg-white border border-slate-200 hover:border-slate-300 rounded px-2 py-0.5 font-bold text-slate-800 flex items-center gap-1 cursor-pointer text-xs"
+                className="h-9 md:h-8 px-2.5 border border-transparent bg-transparent hover:bg-slate-100 rounded-md font-semibold text-slate-700 inline-flex items-center gap-1 cursor-pointer text-xs whitespace-nowrap transition-colors"
               >
                 <span>Năm {selectedYear}</span>
-                <span className="material-symbols-outlined text-[14px] text-slate-500">expand_more</span>
+                <span className="material-symbols-outlined text-[15px] text-slate-500">expand_more</span>
               </button>
               {openYearMenu && (
-                <div className="absolute left-0 top-full mt-1 w-28 bg-white border border-slate-200 rounded z-40 py-1">
+                <div className="absolute left-0 top-full mt-1 w-28 bg-white border border-slate-200 rounded-md shadow-sm z-40 py-1">
                   {[2024, 2025, 2026, 2027].map(y => (
                     <button
                       key={y}
@@ -472,7 +473,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
           <button
             type="button"
             onClick={() => setShowSalaryAmounts(prev => !prev)}
-            className="flex items-center gap-1 px-2.5 py-1 bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-md border border-slate-200 text-xs font-bold transition cursor-pointer"
+            className="ui-btn-toolbar bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-md border border-slate-200 transition cursor-pointer"
             title={showSalaryAmounts ? 'Ẩn số tiền lương bảo mật' : 'Hiển thị số tiền lương'}
           >
             <span className="material-symbols-outlined text-[16px]">
@@ -489,7 +490,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                 await fetchSavedPayrolls();
                 showToast('Đã làm mới dữ liệu chấm công & lương thành công!', 'info');
               }}
-              className="flex items-center gap-1 px-2 py-1 bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-md border border-slate-200 text-xs font-bold transition cursor-pointer"
+              className="ui-btn-toolbar bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-md border border-slate-200 transition cursor-pointer"
               title="Tải lại dữ liệu mới nhất từ máy chủ"
             >
               <span className={`material-symbols-outlined text-[15px] ${isLoading ? 'animate-spin text-primary' : ''}`}>
@@ -506,7 +507,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
             <button
               type="button"
               onClick={handleOpenPayrollPaymentModal}
-              className="h-7 px-2.5 bg-[#932616] hover:bg-[#781D10] text-white rounded-md text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+              className="ui-btn-toolbar bg-[#932616] hover:bg-[#781D10] text-white rounded-md font-bold cursor-pointer"
             >
               <span className="material-symbols-outlined text-[14px]">payments</span>
               <span>
@@ -518,55 +519,56 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
           )}
 
           {hasViewAllPermission && (
-            <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-0.5 rounded-none border border-slate-200 text-[10px]">
-              <button
-                type="button"
-                onClick={() => { setViewScope('my'); setSelectedEmployeeId('me'); }}
-                className={`px-2 py-0.5 rounded-md font-semibold transition-all cursor-pointer ${
-                  viewScope === 'my' && selectedEmployeeId === 'me'
-                    ? 'bg-white text-primary shadow-xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Của tôi
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewScope('all')}
-                className={`px-2 py-0.5 rounded-md font-semibold transition-all cursor-pointer ${
-                  viewScope === 'all'
-                    ? 'bg-primary text-white shadow-xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Tất cả ({adminStats.total})
-              </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div className="ui-segment-wrap">
+                <button
+                  type="button"
+                  onClick={() => { setViewScope('my'); setSelectedEmployeeId('me'); }}
+                  className={`ui-segment-btn transition-all cursor-pointer ${
+                    viewScope === 'my' && selectedEmployeeId === 'me'
+                      ? 'bg-white text-primary shadow-xs font-bold'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Của tôi
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewScope('all')}
+                  className={`ui-segment-btn transition-all cursor-pointer ${
+                    viewScope === 'all'
+                      ? 'bg-primary text-white shadow-xs font-bold'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Tất cả ({adminStats.total})
+                </button>
+              </div>
 
               {/* Selector chọn nhân sự cụ thể */}
               {(viewScope === 'all' || selectedEmployeeId !== 'me') && (
-                <div className="min-w-[110px] max-w-[170px]">
-                  <CustomSelect
-                    value={viewScope === 'all' ? 'all' : selectedEmployeeId}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      if (val === 'all') {
-                        setViewScope('all');
-                      } else {
-                        setSelectedEmployeeId(val);
-                        setViewScope('my');
-                      }
-                    }}
-                    searchable={true}
-                    className="!text-[10px] !font-medium text-slate-800 bg-white border border-slate-200 !h-6 rounded-md !px-1.5"
-                  >
-                    <option value="all">Tất cả nhân sự ({adminStats.total})</option>
-                    {engineers.filter((eng) => !isTechnicalAdminUser(eng)).map((eng) => (
-                      <option key={eng.id} value={eng.id}>
-                        {eng.name} ({eng.title || 'NV'})
-                      </option>
-                    ))}
-                  </CustomSelect>
-                </div>
+                <CustomSelect
+                  variant="toolbar"
+                  value={viewScope === 'all' ? 'all' : selectedEmployeeId}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === 'all') {
+                      setViewScope('all');
+                    } else {
+                      setSelectedEmployeeId(val);
+                      setViewScope('my');
+                    }
+                  }}
+                  searchable={true}
+                  className="max-w-[195px]"
+                >
+                  <option value="all">Tất cả nhân sự ({adminStats.total})</option>
+                  {engineers.filter((eng) => !isTechnicalAdminUser(eng)).map((eng) => (
+                    <option key={eng.id} value={eng.id}>
+                      {eng.name} ({eng.title || 'NV'})
+                    </option>
+                  ))}
+                </CustomSelect>
               )}
             </div>
           )}
@@ -579,37 +581,22 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
           {/* BANNER TRẠNG THÁI KÝ XÁC NHẬN */}
           <div className="px-4 py-2.5 bg-white border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span
-                className={`px-2 py-1 rounded text-xs font-bold border inline-flex items-center justify-center gap-1 shrink-0 ${
-                  myPayrollItem.signatureStatus === 'signed'
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                    : myPayrollItem.signatureStatus === 'disputed'
-                    ? 'bg-amber-50 text-amber-800 border-amber-200'
-                    : 'bg-blue-50 text-blue-800 border-blue-200'
-                }`}
-                title={
+              <StatusDot
+                status={
                   myPayrollItem.signatureStatus === 'signed'
                     ? 'Đã ký xác nhận'
                     : myPayrollItem.signatureStatus === 'disputed'
                     ? 'Đang phản hồi'
                     : 'Chờ ký xác nhận'
                 }
-              >
-                <span className="material-symbols-outlined text-[18px]">
-                  {myPayrollItem.signatureStatus === 'signed'
-                    ? 'verified'
+                tone={
+                  myPayrollItem.signatureStatus === 'signed'
+                    ? 'success'
                     : myPayrollItem.signatureStatus === 'disputed'
-                    ? 'help_outline'
-                    : 'edit_note'}
-                </span>
-                <span className="hidden sm:inline">
-                  {myPayrollItem.signatureStatus === 'signed'
-                    ? 'Đã ký xác nhận'
-                    : myPayrollItem.signatureStatus === 'disputed'
-                    ? 'Đang phản hồi'
-                    : 'Chờ ký xác nhận'}
-                </span>
-              </span>
+                    ? 'warning'
+                    : 'info'
+                }
+              />
 
               <div>
                 <p className="text-xs text-slate-700 leading-normal">
@@ -644,7 +631,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                       e.stopPropagation();
                       setShowActionMenu(v => !v);
                     }}
-                    className="flex items-center justify-center gap-1 bg-primary text-white px-2.5 sm:px-3 h-8 rounded-none text-xs font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag"
+                    className="ui-btn-toolbar bg-primary text-white rounded-md font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs cursor-pointer no-drag-region electron-no-drag"
                   >
                     <span>Chức năng</span>
                     <span className="material-symbols-outlined text-[14px]">expand_more</span>
@@ -768,13 +755,13 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
             </div>
 
             {/* 4. Thực lĩnh (Net Salary) - Nổi bật sang trọng theo chuẩn tài chính */}
-            <div className="bg-blue-50/60 p-3.5 rounded-none border border-blue-200/90 shadow-2xs flex flex-col justify-between">
+            <div /* allow-badge-border */ className="bg-blue-50/60 p-3.5 rounded-none border border-blue-200/90 shadow-2xs flex flex-col justify-between">
               <div className="flex items-center justify-between text-blue-900 mb-1">
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-blue-900">Thực lĩnh tháng</span>
                 <span className="material-symbols-outlined text-primary text-[18px]">payments</span>
               </div>
               <div className="my-0.5">
-                <span className="text-2xl font-black text-primary tracking-tight font-mono">
+                <span className="text-2xl font-black text-primary tracking-tight font-sans tabular-nums">
                   {showSalaryAmounts ? formatVND(myPayrollItem.netSalary) : '•••••••• đ'}
                 </span>
               </div>
@@ -813,8 +800,8 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                     >
                       {/* Left: Date + Location */}
                       <div className="flex items-center gap-2 min-w-0 flex-1">
-                        <span className={`px-2 py-0.5 rounded-sm text-xs font-bold border shrink-0 ${
-                          d.isSunday ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-800 border-slate-200'
+                        <span className={`text-xs font-bold shrink-0 tabular-nums ${
+                          d.isSunday ? 'text-rose-700' : 'text-slate-800'
                         }`}>
                           {String(d.dayNumber).padStart(2, '0')}/{String(selectedMonth).padStart(2, '0')} ({d.dayOfWeek})
                         </span>
@@ -829,9 +816,9 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                           Vào {d.checkInTime ? new Date(d.checkInTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—'} • Ra {d.checkOutTime ? new Date(d.checkOutTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—'}
                         </span>
                         {d.otHours > 0 && (
-                          <span className="px-1.5 py-0.5 rounded-sm bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold shrink-0">
+                          <InfoText subtleBg className="font-bold text-amber-700">
                             OT: {d.otHours}h
-                          </span>
+                          </InfoText>
                         )}
                       </div>
                     </div>
@@ -870,10 +857,10 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                           <td className={`p-2 text-center font-medium ${d.isSunday ? 'text-slate-500' : 'text-slate-600'}`}>
                             {d.dayOfWeek}
                           </td>
-                          <td className="p-2 text-center text-slate-700 font-mono text-[11px]">
+                          <td className="p-2 text-center text-slate-700 font-sans tabular-nums text-[11px]">
                             {d.checkInTime ? new Date(d.checkInTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—'}
                           </td>
-                          <td className="p-2 text-center text-slate-700 font-mono text-[11px]">
+                          <td className="p-2 text-center text-slate-700 font-sans tabular-nums text-[11px]">
                             {d.checkOutTime ? new Date(d.checkOutTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—'}
                           </td>
                           <td className="p-2 text-slate-600 max-w-[140px] truncate" title={d.projectName || d.notes}>
@@ -985,9 +972,9 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                   <div className="p-3 bg-slate-100 border border-slate-200 rounded-md flex items-baseline justify-between mt-3">
                     <div>
                       <span className="text-xs font-bold text-slate-900 block">THỰC LĨNH TIỀN LƯƠNG</span>
-                      <span className="text-[10.5px] text-slate-500">Chuyển khoản tài khoản ngân hàng</span>
+                      <span className="text-[11px] text-slate-500">Chuyển khoản tài khoản ngân hàng</span>
                     </div>
-                    <span className="text-xl font-bold text-slate-900 tracking-tight font-mono">
+                    <span className="text-xl font-bold text-slate-900 tracking-tight font-sans tabular-nums">
                       {showSalaryAmounts ? formatVND(myPayrollItem.netSalary) : '•••••••• đ'}
                     </span>
                   </div>
@@ -1007,7 +994,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                     )}
                     <div>
                       <span className="text-xs font-bold text-slate-900 block">{myPayrollItem.userName}</span>
-                      <span className="text-[10px] text-emerald-700 font-bold flex items-center gap-1">
+                      <span className="text-[11px] text-emerald-700 font-bold flex items-center gap-1">
                         <span className="material-symbols-outlined text-[13px]">verified</span>
                         Đã ký số: {myPayrollItem.signedAt ? new Date(myPayrollItem.signedAt).toLocaleDateString('vi-VN') : ''}
                       </span>
@@ -1156,10 +1143,10 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                           className="w-4 h-4 accent-[#932616] shrink-0 cursor-pointer"
                         />
                       )}
-                      <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-600 font-bold text-[10px] flex items-center justify-center shrink-0">
+                      <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-600 font-bold text-[11px] flex items-center justify-center shrink-0">
                         {idx + 1}
                       </span>
-                      <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug truncate">
+                      <h4 className="text-sm font-bold text-slate-900 leading-snug truncate">
                         {item.userName}
                       </h4>
                       <span className="text-[11px] text-slate-500 font-medium truncate shrink-0">
@@ -1196,7 +1183,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                     <div className="flex items-center gap-1.5 min-w-0">
                       {renderPayrollPayStatus(getEmployeePayrollRequest(String(item.userId)), true)}
                     </div>
-                    <span className="text-[#002060] text-sm font-black font-mono shrink-0">
+                    <span className="text-[#002060] text-sm font-black font-sans tabular-nums shrink-0">
                       {showSalaryAmounts ? formatVND(item.netSalary) : '•••••••• đ'}
                     </span>
                   </div>
@@ -1207,7 +1194,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
             {filteredAdminPayroll.length > 0 && (
               <div className="p-3 bg-slate-50 border-t border-slate-200 text-xs font-bold text-slate-800 flex items-center justify-between">
                 <span>TỔNG CỘNG ({filteredAdminPayroll.length} NHÂN SỰ)</span>
-                <span className="text-emerald-700 font-mono text-sm">
+                <span className="text-emerald-700 font-sans tabular-nums text-sm">
                   {showSalaryAmounts ? formatVND(filteredAdminPayroll.reduce((s, i) => s + i.netSalary, 0)) : '•••••••• đ'}
                 </span>
               </div>
@@ -1266,7 +1253,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                     <th className="py-2 px-3 text-center relative">Tình trạng ký<ColumnResizeHandle onMouseDown={(e) => startResize('col_sign_status', e)} /></th>
                     <th className="py-2 px-3 text-center">Chi lương</th>
                     <th className="py-2 px-3 text-center relative">Chữ ký<ColumnResizeHandle onMouseDown={(e) => startResize('col_signature', e)} /></th>
-                    <th className="py-2 px-3 text-center w-36 relative">Thao tác<ColumnResizeHandle onMouseDown={(e) => startResize('col_actions', e)} /></th>
+                    <th className="py-2 px-2 text-center w-[56px] relative">Thao tác<ColumnResizeHandle onMouseDown={(e) => startResize('col_actions', e)} /></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
@@ -1293,7 +1280,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                       <td className="py-2 px-3 font-bold text-slate-900">{item.userName}</td>
                       <td className="py-2 px-3 text-slate-600">{item.userTitle || 'Kỹ sư'}</td>
                       <td className="py-2 px-3 text-right font-bold text-slate-800 tabular-nums">
-                        {item.actualWorkingDays} <span className="text-[10px] text-slate-500">/{item.standardWorkingDays}</span>
+                        {item.actualWorkingDays} <span className="text-[11px] text-slate-500">/{item.standardWorkingDays}</span>
                       </td>
                       <td className="py-2 px-3 text-right font-bold text-amber-700 tabular-nums">{item.fieldWorkDays}</td>
                       <td className="py-2 px-3 text-right text-slate-700 font-medium tabular-nums">
@@ -1337,17 +1324,20 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                           <span className="text-slate-300 text-xs">—</span>
                         )}
                       </td>
-                      <td className="py-2 px-3 text-center whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedEmployeeId(item.userId);
-                            setViewScope('my');
-                          }}
-                          className="whitespace-nowrap px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded text-xs font-semibold transition cursor-pointer"
-                        >
-                          Bảng chấm công
-                        </button>
+                      <td className="py-2 px-2 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <RowActionMenu
+                          items={[
+                            {
+                              key: 'timesheet',
+                              label: 'Xem bảng chấm công',
+                              icon: 'calendar_month',
+                              onClick: () => {
+                                setSelectedEmployeeId(item.userId);
+                                setViewScope('my');
+                              },
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                     );

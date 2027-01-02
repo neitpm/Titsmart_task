@@ -213,7 +213,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({ label, name, value: in
           
           {isUploading && (
             <div className="flex items-center gap-1.5 text-xs text-blue-600 font-bold">
-              <span className="w-3.5 h-3.5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+              <span /* allow-badge-border */ className="w-3.5 h-3.5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
               <span>Đang tải tệp lên...</span>
             </div>
           )}
@@ -234,17 +234,17 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({ label, name, value: in
                     {isPdf ? (
                       <div className="w-full h-full flex flex-col items-center justify-center text-rose-500 bg-white group-hover:bg-slate-50 transition-colors">
                         <span className="material-symbols-outlined text-2xl">picture_as_pdf</span>
-                        <span className="text-[8px] font-bold mt-0.5">PDF</span>
+                        <span className="text-[11px] font-bold mt-0.5">PDF</span>
                       </div>
                     ) : isExcel ? (
                       <div className="w-full h-full flex flex-col items-center justify-center text-emerald-600 bg-white group-hover:bg-slate-50 transition-colors">
                         <span className="material-symbols-outlined text-2xl">table_chart</span>
-                        <span className="text-[8px] font-bold mt-0.5">EXCEL</span>
+                        <span className="text-[11px] font-bold mt-0.5">EXCEL</span>
                       </div>
                     ) : isDoc ? (
                       <div className="w-full h-full flex flex-col items-center justify-center text-blue-600 bg-white group-hover:bg-slate-50 transition-colors">
                         <span className="material-symbols-outlined text-2xl">description</span>
-                        <span className="text-[8px] font-bold mt-0.5">WORD</span>
+                        <span className="text-[11px] font-bold mt-0.5">WORD</span>
                       </div>
                     ) : isImg ? (
                       <img 
@@ -260,7 +260,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({ label, name, value: in
                     ) : (
                       <div className="w-full h-full flex flex-col items-center justify-center text-slate-600 bg-white group-hover:bg-slate-50 transition-colors">
                         <span className="material-symbols-outlined text-2xl">draft</span>
-                        <span className="text-[8px] font-bold mt-0.5">FILE</span>
+                        <span className="text-[11px] font-bold mt-0.5">FILE</span>
                       </div>
                     )}
                   </a>

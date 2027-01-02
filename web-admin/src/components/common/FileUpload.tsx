@@ -203,7 +203,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
                     ) : (
                       <div className="w-full h-full flex flex-col items-center justify-center text-primary bg-white group-hover:bg-slate-50 transition-colors">
                         <span className="material-symbols-outlined text-2xl">description</span>
-                        <span className="text-[8px] font-bold mt-1 text-center line-clamp-1 w-full px-1">Tệp đính kèm</span>
+                        <span className="text-[11px] font-bold mt-1 text-center line-clamp-1 w-full px-1">Tệp đính kèm</span>
                       </div>
                     )}
                   </a>
