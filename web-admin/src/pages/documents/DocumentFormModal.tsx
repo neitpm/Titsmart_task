@@ -7,6 +7,7 @@ import { FileUpload } from '@/components/common/FileUpload';
 import { DocumentTrack, DocumentChecklistItem } from '@/types';
 import { useRealtimeStore, getDocumentChildren } from '@/services/realtimeStore';
 import { useAuthStore } from '@/services/authStore';
+import { pushToUsers } from '@/services/notificationDispatchService';
 import { getMissingFields, isNonEmptyString } from '@/utils/formValidation';
 import {
   DocumentFlow,
@@ -179,6 +180,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
   const [receiverName, setReceiverName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
+  const [assignedToId, setAssignedToId] = useState('');
 
   // Ngày tháng (chú ý: HẠN KHÔNG ĐƯỢC TỰ ĐỘNG LẤY NGÀY HÔM NAY)
   const [sendDate, setSendDate] = useState(() => new Date().toISOString().split('T')[0]);
@@ -209,7 +211,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
   const [checklist, setChecklist] = useState<DocumentChecklistItem[]>(() =>
     documentData?.checklist && documentData.checklist.length > 0
       ? documentData.checklist
-      : generateDefaultChecklist(flow)
+      : generateDefaultChecklist(flow, undefined, isBatchMode)
   );
   const [savedPartners, setSavedPartners] = useState<SavedPartnerInfo[]>(() => loadSavedPartners(flow));
   const [checklistTemplates, setChecklistTemplates] = useState<ChecklistTemplate[]>(() => loadChecklistTemplates(flow));
@@ -222,10 +224,10 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
       if (documentData?.checklist && documentData.checklist.length > 0) {
         setChecklist(documentData.checklist);
       } else if (!documentData) {
-        setChecklist(generateDefaultChecklist(flow));
+        setChecklist(generateDefaultChecklist(flow, undefined, isBatchMode));
       }
     }
-  }, [isOpen, flow, documentData]);
+  }, [isOpen, flow, documentData, isBatchMode]);
 
   // Tùy chọn subtype & status dựa theo flow
   const subTypeOptions = flow === 'input' ? INPUT_SUBTYPES : (flow === 'output' ? OUTPUT_SUBTYPES : UNCLASSIFIED_SUBTYPES);
@@ -274,6 +276,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
       setReceiverName(documentData.receiverName || '');
       setPhone(documentData.phone || '');
       setAddress(documentData.address || '');
+      setAssignedToId(documentData.assignedToId || '');
 
       setSendDate(documentData.sendDate || new Date().toISOString().split('T')[0]);
       setReceiveDate(documentData.receiveDate || '');
@@ -323,6 +326,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
       setReceiverName(effectiveParent?.receiverName || user?.name || '');
       setPhone(effectiveParent?.phone || '');
       setAddress(effectiveParent?.address || '');
+      setAssignedToId(effectiveParent?.assignedToId || '');
 
       setSendDate(new Date().toISOString().split('T')[0]); // Ngày chứng từ
       setReceiveDate('');
@@ -413,6 +417,12 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
       const normalizedDueDate = dueDate && dueDate.trim() ? dueDate.trim() : null;
 
       const effectiveFlow = effectiveParent?.flowType || flow;
+      const assignedEng = assignedToId ? engineers.find((x: any) => x.id === assignedToId) : null;
+      const nextAssignedName = assignedEng ? (assignedEng.name || assignedEng.username) : null;
+      const assigneeChanged = (assignedToId || null) !== (documentData?.assignedToId || null);
+      const nextAssignedAt = assignedToId
+        ? (assigneeChanged || !documentData?.assignedAt ? new Date().toISOString() : documentData.assignedAt)
+        : null;
       const payload: Partial<DocumentTrack> = {
         flowType: effectiveFlow,
         subType: (effectiveParent ? effectiveParent.subType : subType.trim()) || undefined,
@@ -422,6 +432,9 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
         company: effectiveParent ? (effectiveParent.company || '') : partnerName.trim(),
         ...(effectiveParent ? { parentId: effectiveParent.id } : {}),
         ...(!documentData && effectiveParent ? { batchNo: nextBatchNo } : {}),
+        assignedToId: assignedToId || null,
+        assignedToName: nextAssignedName,
+        assignedAt: nextAssignedAt,
         receiverName: receiverName.trim(),
         phone: phone.trim(),
         address: address.trim(),
@@ -492,6 +505,16 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
       });
 
       await onSave(payload);
+      if (assignedToId && nextAssignedName && assigneeChanged) {
+        void Promise.resolve(
+          pushToUsers(
+            [assignedToId],
+            `Hồ sơ được giao: ${contractNo.trim() || contractName.trim()}`,
+            `${user?.name || 'Quản lý'} đã giao hồ sơ "${contractName.trim()}" cho bạn.`,
+            { type: 'info', category: 'document', link: '/document-tracking' }
+          )
+        ).catch(() => {});
+      }
       onClose();
     } catch (err: any) {
       triggerToast?.('Lỗi khi lưu hồ sơ: ' + (err.message || 'Xin thử lại'), 'warning');
@@ -647,6 +670,25 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
               >
                 {contractNoOptions.map(no => (
                   <option key={no} value={no}>{no}</option>
+                ))}
+              </CustomSelect>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Giao cho nhân sự phụ trách</label>
+              <CustomSelect
+                searchable
+                value={assignedToId}
+                onChange={(e) => setAssignedToId(e.target.value)}
+                className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary text-xs"
+              >
+                <option value="">-- Chưa giao --</option>
+                {engineers.map((eng: any) => (
+                  <option key={eng.id} value={eng.id}>
+                    {eng.name || eng.username}{eng.title ? ` (${eng.title})` : ''}
+                  </option>
                 ))}
               </CustomSelect>
             </div>

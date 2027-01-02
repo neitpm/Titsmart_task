@@ -1236,6 +1236,9 @@ export interface DocumentTrack {
   createdByName?: string;
   updatedBy?: string;
   updatedAt?: string;
+  assignedToId?: string | null;
+  assignedToName?: string | null;
+  assignedAt?: string | null;
 }
 
 export interface FieldLog {

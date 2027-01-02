@@ -71,33 +71,70 @@ export const OUTPUT_STATUSES = [
   'Quá hạn'
 ];
 
-// Tạo danh sách Checklist chuẩn cho từng loại hồ sơ
-export const generateDefaultChecklist = (flow: DocumentFlow, subType?: string): import('@/types').DocumentChecklistItem[] => {
+// Tạo danh sách Checklist chuẩn cho từng loại hồ sơ (tách riêng Hồ sơ chính và Đợt hồ sơ con)
+export const generateDefaultChecklist = (
+  flow: DocumentFlow,
+  _subType?: string,
+  isBatchChild = false
+): import('@/types').DocumentChecklistItem[] => {
+  if (isBatchChild) {
+    if (flow === 'input') {
+      return [
+        { id: 'chk-b-in-1', itemType: 'DE_NGHI', title: 'Đề nghị thanh toán đợt / Tờ trình duyệt chi', isRequired: true, status: 'CHUA_CO' },
+        { id: 'chk-b-in-2', itemType: 'NGHIEM_THU', title: 'Biên bản giao hàng / Nghiệm thu đợt', isRequired: true, status: 'CHUA_CO' },
+        { id: 'chk-b-in-3', itemType: 'HOA_DON', title: 'Hóa đơn tài chính (VAT) đợt', isRequired: true, status: 'CHUA_CO' },
+        { id: 'chk-b-in-4', itemType: 'UNC_PHIEU_CHI', title: 'Ủy nhiệm chi (UNC) / Phiếu chi đợt', isRequired: true, status: 'CHUA_CO' },
+        { id: 'chk-b-in-5', itemType: 'CHU_KY', title: 'Chữ ký / Biên lai xác nhận bên nhận tiền', isRequired: true, status: 'CHUA_CO' }
+      ];
+    }
+    if (flow === 'output') {
+      return [
+        { id: 'chk-b-out-1', itemType: 'KHOI_LUONG', title: 'Hồ sơ khối lượng hoàn thành đợt', isRequired: true, status: 'CHUA_CO' },
+        { id: 'chk-b-out-2', itemType: 'NGHIEM_THU', title: 'Biên bản nghiệm thu đợt', isRequired: true, status: 'CHUA_CO' },
+        { id: 'chk-b-out-3', itemType: 'HOA_DON_XUAT', title: 'Hóa đơn GTGT đợt', isRequired: true, status: 'CHUA_CO' },
+        { id: 'chk-b-out-4', itemType: 'DE_NGHI_THU', title: 'Đề nghị thanh toán đợt', isRequired: true, status: 'CHUA_CO' },
+        { id: 'chk-b-out-5', itemType: 'SAO_KE_TIEN_VE', title: 'Sao kê ngân hàng / UNC đợt', isRequired: true, status: 'CHUA_CO' },
+        { id: 'chk-b-out-6', itemType: 'BIEN_BAN_DOI_CHIEU', title: 'Biên bản đối chiếu công nợ đợt', isRequired: true, status: 'CHUA_CO' }
+      ];
+    }
+    return [
+      { id: 'chk-b-unc-1', itemType: 'GIAY_TO', title: 'Chứng từ phát sinh đợt', isRequired: true, status: 'CHUA_CO' },
+      { id: 'chk-b-unc-2', itemType: 'BIEN_BAN', title: 'Biên bản bàn giao / Xác nhận đợt', isRequired: false, status: 'CHUA_CO' }
+    ];
+  }
+
   if (flow === 'input') {
     return [
-      { id: 'chk-1', itemType: 'DE_NGHI', title: 'Đề nghị thanh toán / Tờ trình duyệt chi', isRequired: true, status: 'CHUA_CO' },
-      { id: 'chk-2', itemType: 'HOP_DONG', title: 'Báo giá / Hợp đồng / Đơn đặt hàng (PO)', isRequired: true, status: 'CHUA_CO' },
-      { id: 'chk-3', itemType: 'NGHIEM_THU', title: 'Biên bản giao hàng / Nghiệm thu đầu vào', isRequired: true, status: 'CHUA_CO' },
-      { id: 'chk-4', itemType: 'HOA_DON', title: 'Hóa đơn tài chính (VAT)', isRequired: true, status: 'CHUA_CO' },
-      { id: 'chk-5', itemType: 'UNC_PHIEU_CHI', title: 'Ủy nhiệm chi (UNC) / Phiếu chi có dấu ngân hàng', isRequired: true, status: 'CHUA_CO' },
-      { id: 'chk-6', itemType: 'QUYET_TOAN', title: 'Bảng quyết toán / Chứng từ hoàn ứng', isRequired: false, status: 'CHUA_CO' },
-      { id: 'chk-7', itemType: 'CHU_KY', title: 'Chữ ký / Biên lai xác nhận bên nhận tiền', isRequired: true, status: 'CHUA_CO' }
+      { id: 'chk-1', itemType: 'HOP_DONG', title: 'Báo giá / Hợp đồng nguyên tắc / Đơn đặt hàng (PO)', isRequired: true, status: 'CHUA_CO' },
+      { id: 'chk-2', itemType: 'PHAP_LY', title: 'Bảo lãnh / Hồ sơ pháp lý hợp đồng', isRequired: false, status: 'CHUA_CO' },
+      { id: 'chk-3', itemType: 'QUYET_TOAN', title: 'Biên bản thanh lý / Quyết toán tổng', isRequired: false, status: 'CHUA_CO' }
     ];
   } else if (flow === 'output') {
     return [
       { id: 'chk-out-1', itemType: 'HOP_DONG', title: 'Hợp đồng kinh tế / Phụ lục ký với CĐT', isRequired: true, status: 'CHUA_CO' },
-      { id: 'chk-out-2', itemType: 'KHOI_LUONG', title: 'Hồ sơ khối lượng hoàn thành', isRequired: true, status: 'CHUA_CO' },
-      { id: 'chk-out-3', itemType: 'NGHIEM_THU', title: 'Biên bản nghiệm thu A-B / Nghiệm thu bàn giao', isRequired: true, status: 'CHUA_CO' },
-      { id: 'chk-out-4', itemType: 'HOA_DON_XUAT', title: 'Hóa đơn GTGT xuất cho khách hàng', isRequired: true, status: 'CHUA_CO' },
-      { id: 'chk-out-5', itemType: 'DE_NGHI_THU', title: 'Đề nghị thanh toán gửi CĐT / Khách hàng', isRequired: true, status: 'CHUA_CO' },
-      { id: 'chk-out-6', itemType: 'SAO_KE_TIEN_VE', title: 'Sao kê ngân hàng / Giấy báo Có tiền về', isRequired: true, status: 'CHUA_CO' },
-      { id: 'chk-out-7', itemType: 'BIEN_BAN_DOI_CHIEU', title: 'Biên bản đối chiếu công nợ / Xác nhận 2 bên', isRequired: true, status: 'CHUA_CO' }
+      { id: 'chk-out-2', itemType: 'PHAP_LY', title: 'Bảo lãnh / Hồ sơ pháp lý hợp đồng', isRequired: false, status: 'CHUA_CO' },
+      { id: 'chk-out-3', itemType: 'QUYET_TOAN', title: 'Biên bản thanh lý / Quyết toán tổng', isRequired: false, status: 'CHUA_CO' }
     ];
   } else {
     return [
       { id: 'chk-unc-1', itemType: 'GIAY_TO', title: 'Giấy tờ / Hồ sơ gốc cần xác minh', isRequired: true, status: 'CHUA_CO' },
       { id: 'chk-unc-2', itemType: 'BIEN_BAN', title: 'Biên bản làm việc / Giao nhận', isRequired: false, status: 'CHUA_CO' }
     ];
+  }
+};
+
+export const formatDateTimeDisplay = (dateStr?: string | null) => {
+  if (!dateStr) return '-';
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return String(dateStr);
+    const hh = String(d.getHours()).padStart(2, '0');
+    const min = String(d.getMinutes()).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    return `${hh}:${min} ${dd}/${mm}/${d.getFullYear()}`;
+  } catch {
+    return String(dateStr);
   }
 };
 

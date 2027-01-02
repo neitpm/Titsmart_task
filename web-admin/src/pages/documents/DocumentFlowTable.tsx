@@ -675,6 +675,33 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                     </span>
                   </div>
 
+                  {/* Row 3B: Người lập / Cập nhật / Giao cho */}
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-1 text-[11px] text-slate-500 font-sans tabular-nums">
+                    <span>
+                      Lập: <b className="text-slate-700 font-semibold">{doc.createdByName || '-'}</b>
+                      {doc.createdAt ? (() => {
+                        const d = new Date(doc.createdAt);
+                        return isNaN(d.getTime()) ? '' : ` · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+                      })() : ''}
+                    </span>
+                    {doc.updatedAt && doc.updatedAt !== doc.createdAt && (
+                      <span>
+                        CN: <b className="text-slate-700 font-semibold">{doc.updatedBy || doc.createdByName || '-'}</b>
+                        {(() => {
+                          const d = new Date(doc.updatedAt);
+                          return isNaN(d.getTime()) ? '' : ` · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+                        })()}
+                      </span>
+                    )}
+                    <span>
+                      {doc.assignedToName ? (
+                        <>Giao cho: <b className="text-slate-700 font-semibold">{doc.assignedToName}</b></>
+                      ) : (
+                        <span className="text-slate-400">Chưa giao</span>
+                      )}
+                    </span>
+                  </div>
+
                   {/* Row 4: Full Action Buttons (Phân loại, Chi tiết, Sửa, Xóa) */}
                   <div className="flex items-center flex-wrap gap-2 mt-2.5" onClick={(e) => e.stopPropagation()}>
                     {isUnclassified && onClassify && (
@@ -776,6 +803,32 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                         <span>{flow === 'output' ? 'Đã thu' : 'Đã TT'}: <b className="text-emerald-700">{formatCurrency(cPaid)}</b></span>
                         <span>•</span>
                         <span>Còn: <b className="text-[#002060]">{formatCurrency(cRemain)}</b></span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-1 text-[11px] text-slate-500 font-sans tabular-nums">
+                        <span>
+                          Lập: <b className="text-slate-700 font-semibold">{child.createdByName || '-'}</b>
+                          {child.createdAt ? (() => {
+                            const d = new Date(child.createdAt);
+                            return isNaN(d.getTime()) ? '' : ` · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+                          })() : ''}
+                        </span>
+                        {child.updatedAt && child.updatedAt !== child.createdAt && (
+                          <span>
+                            CN: <b className="text-slate-700 font-semibold">{child.updatedBy || child.createdByName || '-'}</b>
+                            {(() => {
+                              const d = new Date(child.updatedAt);
+                              return isNaN(d.getTime()) ? '' : ` · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+                            })()}
+                          </span>
+                        )}
+                        <span>
+                          {child.assignedToName ? (
+                            <>Giao cho: <b className="text-slate-700 font-semibold">{child.assignedToName}</b></>
+                          ) : (
+                            <span className="text-slate-400">Chưa giao</span>
+                          )}
+                        </span>
                       </div>
 
                       <div className="flex items-center flex-wrap gap-2 mt-2" onClick={(e) => e.stopPropagation()}>
@@ -1131,14 +1184,35 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                         </div>
                       </td>
 
-                      {/* Người tạo / Audit */}
-                      <td className="py-1.5 px-2 text-center">
+                      {/* Người tạo / Cập nhật / Đã giao */}
+                      <td className="py-1.5 px-2 text-left">
                         <AuditInfoCell
-                          updatedBy={doc.updatedBy || doc.createdByName}
-                          updatedAt={doc.updatedAt || doc.createdAt}
+                          updatedBy={doc.createdByName || doc.updatedBy}
+                          updatedAt={doc.createdAt || doc.sendDate}
                           projectCode={doc.projectCode}
                           itemTitle={doc.contractName}
                         />
+                        {doc.updatedAt && doc.updatedAt !== doc.createdAt && (
+                          <div className="text-[10px] text-slate-500 truncate mt-0.5 font-sans tabular-nums">
+                            CN: {doc.updatedBy || doc.createdByName || '-'} · {(() => {
+                              const d = new Date(doc.updatedAt);
+                              return isNaN(d.getTime()) ? '' : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+                            })()}
+                          </div>
+                        )}
+                        <div className="text-[10px] truncate mt-0.5">
+                          {doc.assignedToName ? (
+                            <span className="text-slate-700 font-medium">
+                              Giao cho: {doc.assignedToName}
+                              {doc.assignedAt ? (() => {
+                                const d = new Date(doc.assignedAt);
+                                return isNaN(d.getTime()) ? '' : ` · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+                              })() : ''}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">Chưa giao</span>
+                          )}
+                        </div>
                       </td>
 
                       {/* Mã hồ sơ */}
@@ -1425,13 +1499,34 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                           <td className="py-1.5 px-1.5 text-center text-slate-400 font-sans tabular-nums text-[11px]">
                             ↳ {child.batchNo ?? cIdx + 1}
                           </td>
-                          <td className="py-1.5 px-2 text-center">
+                          <td className="py-1.5 px-2 text-left">
                             <AuditInfoCell
-                              updatedBy={child.updatedBy || child.createdByName}
-                              updatedAt={child.updatedAt || child.createdAt}
+                              updatedBy={child.createdByName || child.updatedBy}
+                              updatedAt={child.createdAt || child.sendDate}
                               projectCode={child.projectCode}
                               itemTitle={child.contractName}
                             />
+                            {child.updatedAt && child.updatedAt !== child.createdAt && (
+                              <div className="text-[10px] text-slate-500 truncate mt-0.5 font-sans tabular-nums">
+                                CN: {child.updatedBy || child.createdByName || '-'} · {(() => {
+                                  const d = new Date(child.updatedAt);
+                                  return isNaN(d.getTime()) ? '' : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+                                })()}
+                              </div>
+                            )}
+                            <div className="text-[10px] truncate mt-0.5">
+                              {child.assignedToName ? (
+                                <span className="text-slate-700 font-medium">
+                                  Giao cho: {child.assignedToName}
+                                  {child.assignedAt ? (() => {
+                                    const d = new Date(child.assignedAt);
+                                    return isNaN(d.getTime()) ? '' : ` · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+                                  })() : ''}
+                                </span>
+                              ) : (
+                                <span className="text-slate-400">Chưa giao</span>
+                              )}
+                            </div>
                           </td>
                           <td className="py-1.5 px-2 font-sans tabular-nums text-slate-700">
                             <span className="text-[11px] font-semibold text-primary mr-1">Đợt {child.batchNo ?? cIdx + 1}</span>

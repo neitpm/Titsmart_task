@@ -44,6 +44,7 @@ import {
   DocumentFlow,
   formatCurrency,
   formatDateDisplay,
+  formatDateTimeDisplay,
   calculateDocumentDueInfo,
   generateDefaultChecklist
 } from './documentConstants';
@@ -64,6 +65,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
   triggerToast
 }) => {
   const { user } = useAuthStore();
+  const engineers = useRealtimeStore(s => s.engineers);
   const documentTracks = useRealtimeStore(s => s.documentTracks);
   const addDocumentTrack = useRealtimeStore(s => s.addDocumentTrack);
   const updateDocumentTrack = useRealtimeStore(s => s.updateDocumentTrack);
@@ -128,13 +130,19 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
   const settledAmount = documentData.settledAmount ?? 0;
   const pendingSettlementAmount = Math.max(0, confirmedInstallmentPaid - settledAmount);
 
-  // Checklist chứng từ
+  // Checklist chứng từ (tách riêng cho Hồ sơ chính vs Đợt hồ sơ con)
+  const isBatchChild = Boolean(documentData.parentId);
+  const showInstallmentsTab = isBatchChild || batches.length === 0;
   const checklist: DocumentChecklistItem[] = useMemo(() => {
     if (documentData.checklist && documentData.checklist.length > 0) {
       return documentData.checklist;
     }
-    return generateDefaultChecklist((documentData.flowType as DocumentFlow) || 'input', documentData.subType);
-  }, [documentData.checklist, documentData.flowType, documentData.subType]);
+    return generateDefaultChecklist(
+      (documentData.flowType as DocumentFlow) || 'input',
+      documentData.subType,
+      isBatchChild
+    );
+  }, [documentData.checklist, documentData.flowType, documentData.subType, isBatchChild]);
 
   // Versions
   const versions: DocumentVersion[] = useMemo(() => {
@@ -500,21 +508,23 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('installments')}
-            className={`px-2.5 py-1.5 font-bold flex items-center gap-1 cursor-pointer transition border-b-2 ${
-              activeTab === 'installments'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            <Wallet size={15} strokeWidth={1.85} />
-            <span>Đợt thanh toán ({installments.length})</span>
-            {installments.some(i => i.confirmationStatus === 'CHO_XAC_NHAN') && (
-              <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
-            )}
-          </button>
+          {showInstallmentsTab && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('installments')}
+              className={`px-2.5 py-1.5 font-bold flex items-center gap-1 cursor-pointer transition border-b-2 ${
+                activeTab === 'installments'
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <Wallet size={15} strokeWidth={1.85} />
+              <span>Đợt thanh toán ({installments.length})</span>
+              {installments.some(i => i.confirmationStatus === 'CHO_XAC_NHAN') && (
+                <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+              )}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setActiveTab('checklist')}
@@ -578,21 +588,23 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('installments')}
-            className={`px-3 py-2 font-bold flex items-center gap-1.5 cursor-pointer transition border-b-2 whitespace-nowrap shrink-0 ${
-              activeTab === 'installments'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            <Wallet size={15} strokeWidth={1.85} />
-            <span>Đợt thanh toán ({installments.length})</span>
-            {installments.some(i => i.confirmationStatus === 'CHO_XAC_NHAN') && (
-              <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
-            )}
-          </button>
+          {showInstallmentsTab && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('installments')}
+              className={`px-3 py-2 font-bold flex items-center gap-1.5 cursor-pointer transition border-b-2 whitespace-nowrap shrink-0 ${
+                activeTab === 'installments'
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <Wallet size={15} strokeWidth={1.85} />
+              <span>Đợt thanh toán ({installments.length})</span>
+              {installments.some(i => i.confirmationStatus === 'CHO_XAC_NHAN') && (
+                <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+              )}
+            </button>
+          )}
 
           <button
             type="button"
@@ -681,7 +693,8 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                     <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-600">
                       <th className="py-1.5 px-2.5 whitespace-nowrap">Đợt</th>
                       <th className="py-1.5 px-2.5">Tên đợt / Trích yếu</th>
-                      <th className="py-1.5 px-2.5 whitespace-nowrap">Ngày lập</th>
+                      <th className="py-1.5 px-2.5 whitespace-nowrap">Lập / Cập nhật</th>
+                      <th className="py-1.5 px-2.5 whitespace-nowrap">Đã giao cho</th>
                       <th className="py-1.5 px-2.5 whitespace-nowrap">Số HĐ / CT</th>
                       <th className="py-1.5 px-2.5 text-right whitespace-nowrap">Trước VAT</th>
                       <th className="py-1.5 px-2.5 text-right whitespace-nowrap">VAT</th>
@@ -706,7 +719,19 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                             {b.contractName}
                           </td>
                           <td className="py-1.5 px-2.5 text-slate-600 whitespace-nowrap font-sans tabular-nums">
-                            {formatDateDisplay(b.sendDate)}
+                            <div>{b.createdByName || '---'} · {formatDateTimeDisplay(b.createdAt || b.sendDate)}</div>
+                            {b.updatedAt && b.updatedAt !== b.createdAt && (
+                              <div className="text-[11px] text-slate-500">
+                                CN: {b.updatedBy || b.createdByName || '---'} · {formatDateTimeDisplay(b.updatedAt)}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-1.5 px-2.5 whitespace-nowrap text-slate-700">
+                            {b.assignedToName ? (
+                              <span className="font-medium text-slate-800">{b.assignedToName}</span>
+                            ) : (
+                              <span className="text-slate-400">Chưa giao</span>
+                            )}
                           </td>
                           <td className="py-1.5 px-2.5 text-slate-600 whitespace-nowrap font-sans tabular-nums">
                             {b.invoiceNo || b.contractNo || '-'}
@@ -840,6 +865,84 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                 <div className="font-medium text-slate-700 truncate mt-0.5">
                   {documentData.receiverName || '---'}{documentData.phone ? ` • ${documentData.phone}` : ''}
                 </div>
+              </div>
+            </div>
+
+            {/* 0B. THÔNG TIN LẬP / CẬP NHẬT / ĐÃ GIAO CHO AI / HẠN THANH TOÁN */}
+            <div className="bg-slate-50/50 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 text-xs">
+              <div className="px-3 py-2 min-w-0">
+                <div className="text-[11px] font-semibold text-slate-500">Người lập</div>
+                <div className="font-semibold text-slate-800 truncate mt-0.5">
+                  {documentData.createdByName || '---'}
+                </div>
+                <div className="text-[11px] text-slate-500 font-sans tabular-nums">
+                  {formatDateTimeDisplay(documentData.createdAt || documentData.sendDate)}
+                </div>
+              </div>
+              <div className="px-3 py-2 min-w-0">
+                <div className="text-[11px] font-semibold text-slate-500">Cập nhật gần nhất</div>
+                <div className="font-semibold text-slate-800 truncate mt-0.5">
+                  {documentData.updatedBy || documentData.createdByName || 'Chưa cập nhật'}
+                </div>
+                <div className="text-[11px] text-slate-500 font-sans tabular-nums">
+                  {formatDateTimeDisplay(documentData.updatedAt || documentData.createdAt)}
+                </div>
+              </div>
+              <div className="px-3 py-2 min-w-0">
+                <div className="text-[11px] font-semibold text-slate-500">Đã giao cho</div>
+                <div className="mt-0.5">
+                  <CustomSelect
+                    variant="toolbar"
+                    value={documentData.assignedToId || ''}
+                    onChange={async (e) => {
+                      const nextId = e.target.value || null;
+                      const eng = engineers.find((x: any) => x.id === nextId);
+                      const nextName = eng ? (eng.name || eng.username) : null;
+                      const nowIso = new Date().toISOString();
+                      await onUpdate(
+                        {
+                          assignedToId: nextId,
+                          assignedToName: nextName,
+                          assignedAt: nextId ? nowIso : null,
+                        },
+                        nextName ? `Giao hồ sơ cho ${nextName}` : 'Bỏ giao phụ trách hồ sơ'
+                      );
+                      if (nextId && nextName) {
+                        void Promise.resolve(
+                          pushToUsers(
+                            [nextId],
+                            `Hồ sơ được giao: ${documentData.contractNo || documentData.contractName}`,
+                            `${user?.name || 'Quản lý'} đã giao hồ sơ "${documentData.contractName}" cho bạn.`,
+                            { type: 'info', category: 'document', link: '/document-tracking' }
+                          )
+                        ).catch(() => {});
+                      }
+                      triggerToast?.(nextName ? `Đã giao hồ sơ cho ${nextName}` : 'Đã cập nhật người phụ trách', 'success');
+                    }}
+                    className="w-full px-1 -ml-1"
+                  >
+                    <option value="">Chưa giao</option>
+                    {engineers.map((eng: any) => (
+                      <option key={eng.id} value={eng.id}>
+                        {eng.name || eng.username}
+                      </option>
+                    ))}
+                  </CustomSelect>
+                </div>
+                {documentData.assignedAt && documentData.assignedToName && (
+                  <div className="text-[11px] text-slate-500 font-sans tabular-nums">
+                    {formatDateTimeDisplay(documentData.assignedAt)}
+                  </div>
+                )}
+              </div>
+              <div className="px-3 py-2 min-w-0">
+                <div className="text-[11px] font-semibold text-slate-500">Hạn thanh toán</div>
+                <div className={`font-semibold mt-0.5 font-sans tabular-nums ${dueInfo.status === 'overdue' ? 'text-rose-600' : 'text-slate-800'}`}>
+                  {documentData.dueDate ? formatDateDisplay(documentData.dueDate) : 'Chưa đặt'}
+                </div>
+                {dueInfo.text && (
+                  <div className="text-[11px] text-slate-500">{dueInfo.text}</div>
+                )}
               </div>
             </div>
 
@@ -1085,7 +1188,12 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                     <span>Checklist chứng từ bắt buộc</span>
                   </span>
                   <span className="text-slate-500 font-medium">
-                    {checklist.filter(c => c.status === 'HOP_LE' || c.status === 'DA_TAI_LEN').length} / {checklist.length} mục đã có
+                    {checklist.filter(c => c.status === 'HOP_LE' || c.status === 'DA_TAI_LEN').length} / {checklist.length} mục gốc
+                    {isTopLevel && batches.length > 0 && (() => {
+                      const bDone = batches.reduce((s, b) => s + (b.checklist || []).filter(c => c.status === 'HOP_LE' || c.status === 'DA_TAI_LEN').length, 0);
+                      const bTotal = batches.reduce((s, b) => s + (b.checklist || []).length, 0);
+                      return bTotal > 0 ? ` · Các đợt: ${bDone}/${bTotal}` : ` · ${batches.length} đợt con`;
+                    })()}
                   </span>
                 </div>
                 <div className="flex items-center gap-1 text-[11px]">
@@ -1372,7 +1480,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                     ];
                     await onUpdate({ checklist: next });
                   }}
-                  className="px-2 py-0.5 rounded bg-[#002060] text-white text-[11px] font-semibold hover:bg-[#00184a] cursor-pointer"
+                  className="px-2.5 py-1 rounded-md bg-primary text-white text-[11px] font-semibold hover:opacity-95 cursor-pointer"
                 >
                   + Thêm mục
                 </button>
@@ -1391,11 +1499,8 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                           const next = checklist.map((c, i) => (i === idx ? { ...c, isRequired: !c.isRequired } : c));
                           await onUpdate({ checklist: next });
                         }}
-                        className={`px-1.5 py-0.2 rounded text-[11px] font-bold border cursor-pointer ${
-                          item.isRequired
-                            // allow-badge-border
-                            ? 'bg-rose-50 text-rose-700 border-rose-200'
-                            : 'bg-slate-50 text-slate-500 border-slate-200'
+                        className={`text-[11px] font-semibold cursor-pointer hover:underline ${
+                          item.isRequired ? 'text-rose-600' : 'text-slate-500'
                         }`}
                         title="Bấm để đổi Bắt buộc / Tùy chọn"
                       >
@@ -1543,7 +1648,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                           Phiên bản V{vIdx + 2}: {ver.title}
                         </span>
                         <span className="text-[11px] text-slate-500 font-sans tabular-nums">
-                          {formatDateDisplay(ver.timestamp)}
+                          {formatDateTimeDisplay(ver.timestamp)}
                         </span>
                       </div>
 

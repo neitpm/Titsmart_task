@@ -193,6 +193,9 @@ export const documentTracksApi = {
           createdByName: finalCreatorName,
           updatedBy: finalUpdatedBy,
           updatedAt: row.updated_at || row.created_at || '',
+          assignedToId: row.assigned_to_id ?? null,
+          assignedToName: row.assigned_to_name ?? null,
+          assignedAt: row.assigned_at ?? null,
         };
       });
     } catch {
@@ -340,6 +343,9 @@ export const documentTracksApi = {
       ...(data.installments ? { installments: data.installments } : {}),
       ...(data.parentId !== undefined ? { parent_id: data.parentId || null } : {}),
       ...(data.batchNo !== undefined ? { batch_no: data.batchNo != null ? Number(data.batchNo) : null } : {}),
+      ...(data.assignedToId !== undefined ? { assigned_to_id: data.assignedToId || null } : {}),
+      ...(data.assignedToName !== undefined ? { assigned_to_name: data.assignedToName || null } : {}),
+      ...(data.assignedAt !== undefined ? { assigned_at: data.assignedAt || null } : {}),
     };
 
     if (data.projectCode && data.projectCode.trim() && data.projectCode !== 'COMPANY') {
@@ -404,6 +410,9 @@ export const documentTracksApi = {
       updatedBy: data.updatedBy || data.createdByName || '',
       updatedAt: finalRow.updated_at || finalRow.created_at || new Date().toISOString(),
       createdAt: finalRow.created_at || '',
+      assignedToId: finalRow.assigned_to_id ?? data.assignedToId ?? null,
+      assignedToName: finalRow.assigned_to_name ?? data.assignedToName ?? null,
+      assignedAt: finalRow.assigned_at ?? data.assignedAt ?? null,
     };
   },
   updateDocumentTrack: async (id: string, data: any) => {
@@ -585,6 +594,9 @@ export const documentTracksApi = {
         : [];
     }
     if (data.updatedBy !== undefined) fullPayload.updated_by = data.updatedBy;
+    if (data.assignedToId !== undefined) fullPayload.assigned_to_id = data.assignedToId || null;
+    if (data.assignedToName !== undefined) fullPayload.assigned_to_name = data.assignedToName || null;
+    if (data.assignedAt !== undefined) fullPayload.assigned_at = data.assignedAt || null;
     fullPayload.updated_at = new Date().toISOString();
 
     const tryUpdate = async (initialPayload: any) => {
@@ -681,6 +693,9 @@ export const documentTracksApi = {
       notes: stripDocMetaTags(res?.notes || data.notes || ''),
       updatedBy: data.updatedBy || '',
       updatedAt: res?.updated_at || new Date().toISOString(),
+      assignedToId: res?.assigned_to_id !== undefined ? res.assigned_to_id : (data.assignedToId ?? null),
+      assignedToName: res?.assigned_to_name !== undefined ? res.assigned_to_name : (data.assignedToName ?? null),
+      assignedAt: res?.assigned_at !== undefined ? res.assigned_at : (data.assignedAt ?? null),
     };
   },
   deleteDocumentTrack: async (id: string, knownFileUrls?: any) => {
