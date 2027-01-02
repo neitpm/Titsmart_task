@@ -242,6 +242,7 @@ export const TablePaginationFooter: React.FC<TablePaginationFooterProps> = ({
           Hiển thị 1–{totalItems} / {totalItems} {unitLabel}
         </span>
         <CustomSelect
+          searchable={false}
           value={String(pageSize)}
           onChange={(e) => setPageSize(Number(e.target.value))}
           className="w-24 h-7 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-800"
@@ -264,6 +265,7 @@ export const TablePaginationFooter: React.FC<TablePaginationFooterProps> = ({
           Hiển thị {start}–{end} / {totalItems} {unitLabel}
         </span>
         <CustomSelect
+          searchable={false}
           value={String(pageSize)}
           onChange={(e) => setPageSize(Number(e.target.value))}
           className="w-24 h-7 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-800"

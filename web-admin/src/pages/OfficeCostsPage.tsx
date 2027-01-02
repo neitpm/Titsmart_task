@@ -1462,6 +1462,7 @@ export const OfficeCostsPage: React.FC = () => {
                 <span>Hiển thị</span>
                 <CustomSelect
                   variant="toolbar"
+                  searchable={false}
                   value={pageSize}
                   onChange={(e) => {
                     setPageSize(Number(e.target.value));

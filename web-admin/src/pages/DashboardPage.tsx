@@ -550,27 +550,59 @@ export const DashboardPage: React.FC = () => {
   }, [projects, tasks, materialPlans, purchasingPlans, expenses, laborPayrolls]);
 
   const pmOptions = useMemo(() => {
-    const map = new Map<string, string>();
+    const byNormName = new Map<string, { id: string; name: string; normName: string; ids: Set<string> }>();
+    const seenIds = new Set<string>();
     enhancedProjects.forEach((p) => {
-      const name = String(p.managerName || '').trim();
-      const key = String(p.managerId || name).trim();
-      if (key && name && !map.has(key)) map.set(key, name);
+      const displayName = String(p.managerName || '').trim().replace(/\s+/g, ' ');
+      if (!displayName) return;
+      const normName = displayName.toLowerCase();
+      const rawId = String(p.managerId || '').trim();
+
+      const existingByName = byNormName.get(normName);
+      if (existingByName) {
+        if (rawId) {
+          existingByName.ids.add(rawId);
+          seenIds.add(rawId);
+          if (existingByName.id === normName) existingByName.id = rawId;
+        }
+        return;
+      }
+
+      if (rawId && seenIds.has(rawId)) return;
+      if (rawId) seenIds.add(rawId);
+
+      byNormName.set(normName, {
+        id: rawId || normName,
+        name: displayName,
+        normName,
+        ids: new Set(rawId ? [rawId] : []),
+      });
     });
-    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+
+    return Array.from(byNormName.values())
+      .map(({ id, name, normName, ids }) => ({ id, name, normName, ids }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'vi'));
   }, [enhancedProjects]);
 
   const displayEnhancedProjects = useMemo(() => {
     let list = enhancedProjects;
     if (selectedPm !== 'ALL') {
-      list = list.filter(
-        (p) => String(p.managerId || '').trim() === selectedPm || String(p.managerName || '').trim() === selectedPm
-      );
+      const selectedNorm = selectedPm.trim().replace(/\s+/g, ' ').toLowerCase();
+      const matchedPm = pmOptions.find((pm) => pm.id === selectedPm || pm.normName === selectedNorm || pm.ids.has(selectedPm));
+      list = list.filter((p) => {
+        const pId = String(p.managerId || '').trim();
+        const pNorm = String(p.managerName || '').trim().replace(/\s+/g, ' ').toLowerCase();
+        if (matchedPm) {
+          return pNorm === matchedPm.normName || (pId !== '' && matchedPm.ids.has(pId));
+        }
+        return pId === selectedPm || pNorm === selectedNorm;
+      });
     }
     if (selectedProjects.length > 0) {
       list = list.filter((p) => selectedProjects.includes(p.code));
     }
     return list;
-  }, [enhancedProjects, selectedPm, selectedProjects]);
+  }, [enhancedProjects, pmOptions, selectedPm, selectedProjects]);
 
   const targetCodes = useMemo(() => displayEnhancedProjects.map(p => p.code), [displayEnhancedProjects]);
 
@@ -1393,7 +1425,6 @@ export const DashboardPage: React.FC = () => {
         <div className="hidden md:flex items-center gap-1.5 relative z-50 no-drag-region electron-no-drag w-auto ml-auto" ref={filterRef} style={{ WebkitAppRegion: 'no-drag' } as any}>
               <CustomSelect
               variant="toolbar"
-              searchable={false}
               value={periodPreset}
               onChange={(e) => {
                 const nextPeriod = e.target.value as DashboardPeriodPreset;

@@ -891,7 +891,6 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
             value={filterDepartment}
             onChange={(e) => setFilterDepartment(e.target.value)}
             disabled={!canFilterByScope}
-            searchable={false}
             className="w-full px-1.5 text-[11px]"
           >
             <option value="ALL">Tất cả phòng ban</option>
@@ -906,7 +905,6 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
             variant="toolbar"
             value={filterProject}
             onChange={(e) => setFilterProject(e.target.value)}
-            searchable={false}
             className="w-full px-1.5 text-[11px]"
           >
             <option value="ALL">Tất cả dự án</option>
@@ -921,7 +919,6 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
             variant="toolbar"
             value={filterEmployee}
             onChange={(e) => setFilterEmployee(e.target.value)}
-            searchable={false}
             className="w-full px-1.5 text-[11px]"
           >
             <option value="ALL">Tất cả nhân sự</option>

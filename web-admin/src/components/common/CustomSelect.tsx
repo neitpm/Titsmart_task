@@ -52,7 +52,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   };
   collectOptions(children);
 
-  const isSearchable = searchable ?? options.length >= 6;
+  const isSearchable = searchable ?? options.length >= 2;
   const showDropdownSearch = isSearchable && !allowCustomInput;
 
   const selectedOption = options.find((opt) => String(opt.value) === String(value));

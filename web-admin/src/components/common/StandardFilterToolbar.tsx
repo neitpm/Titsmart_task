@@ -187,7 +187,6 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
                                 variant="toolbar"
                                 value={filter.value}
                                 onChange={(e) => filter.onChange(e.target.value)}
-                                searchable={formattedOptions.length > 6}
                                 className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                               >
                                 {formattedOptions.map((opt) => (

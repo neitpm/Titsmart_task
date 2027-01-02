@@ -378,7 +378,6 @@ export const PersonnelOverviewTab: React.FC<PersonnelOverviewTabProps> = ({
             variant="toolbar"
             value={filterDept}
             onChange={(e) => setFilterDept(e.target.value)}
-            searchable={false}
             className="flex-1 md:flex-initial max-w-[210px]"
           >
             <option value="ALL">Tất cả phòng ban</option>

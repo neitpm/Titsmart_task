@@ -478,7 +478,6 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
               if (!isLockedProject) setScopeProject(e.target.value);
             }}
             disabled={isLockedProject}
-            searchable={false}
             className="w-full"
           >
             {!isLockedProject && <option value="ALL">Toàn công ty</option>}
@@ -493,7 +492,6 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
             variant="toolbar"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            searchable={false}
             className="w-full"
           >
             <option value="ALL">Tất cả trạng thái</option>

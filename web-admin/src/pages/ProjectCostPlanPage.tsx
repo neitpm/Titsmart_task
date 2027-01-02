@@ -3995,6 +3995,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <span>Hiển thị {combinedCashFlow.length === 0 ? 0 : (expensePage - 1) * effectiveExpensePageSize + 1}-{Math.min(expensePage * effectiveExpensePageSize, combinedCashFlow.length)} / {combinedCashFlow.length} khoản mục</span>
                     <CustomSelect
+                      searchable={false}
                       value={String(expensePageSize)}
                       onChange={(e) => {
                         setExpensePageSize(Number(e.target.value));

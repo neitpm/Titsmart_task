@@ -414,7 +414,6 @@ export const EmailPage: React.FC = () => {
                   await setActiveEmailAccount(nextId);
                   await loadAccountAndEmails(activeFolder);
                 }}
-                searchable={false}
                 className="w-full max-w-[190px]"
               >
                 {accounts.map((acc) => (
