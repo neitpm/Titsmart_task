@@ -1014,7 +1014,7 @@ export const MyTasksPage: React.FC = () => {
                               )}
 
                               <div className="inline-flex items-center gap-1.5 shrink-0">
-                                <div className="w-20 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
+                                <div /* allow-badge-border */ className="w-20 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
                                   <div className="h-full bg-[#002060] rounded-full transition-all" style={{ width: `${pct}%` }} />
                                 </div>
                                 <span className="text-[11px] font-bold tabular-nums text-slate-700">

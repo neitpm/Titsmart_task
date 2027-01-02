@@ -24,7 +24,7 @@ export const ResponsiveListLayout: React.FC<ResponsiveListLayoutProps> = ({
   if (isLoading) {
     return (
       <div className="py-20 flex flex-col items-center justify-center text-slate-500">
-        <span className="h-8 w-8 animate-spin rounded-full border-3 border-primary border-t-transparent mb-3" />
+        <span /* allow-badge-border */ className="h-8 w-8 animate-spin rounded-full border-3 border-primary border-t-transparent mb-3" />
         <span className="text-xs font-semibold text-slate-500">Đang tải dữ liệu...</span>
       </div>
     );

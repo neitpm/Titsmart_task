@@ -3,6 +3,7 @@ import { useRealtimeStore } from '../../services/realtimeStore';
 import { Modal } from './Modal';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../services/apiSupabase';
+import { StatusDot, InfoText } from './StatusDot';
 import { useAuthStore } from '../../services/authStore';
 import { isNotificationForUser } from './NotificationBell';
 import { stripDiscussionThread } from '../../utils/taskDiscussion';
@@ -47,22 +48,22 @@ const getActionBadge = (action: string) => {
     return { icon: 'fingerprint', color: 'text-purple-700 bg-purple-50 border-purple-200' };
   }
   if (clean.includes('nghiệm thu') || clean.includes('hoàn thành')) {
-    return { icon: 'verified', color: 'text-emerald-700 bg-emerald-50 border-emerald-200' };
+    return { icon: 'verified', color: 'text-emerald-700' };
   }
   if (clean.includes('giao công việc') || clean.includes('giao việc') || clean.includes('phân công')) {
-    return { icon: 'assignment_ind', color: 'text-blue-700 bg-blue-50 border-blue-200' };
+    return { icon: 'assignment_ind', color: 'text-blue-700' };
   }
   if (clean.includes('nhận việc') || clean.includes('xác nhận')) {
-    return { icon: 'task_alt', color: 'text-teal-700 bg-teal-50 border-teal-200' };
+    return { icon: 'task_alt', color: 'text-teal-700' };
   }
   if (clean.includes('thắc mắc') || clean.includes('trao đổi')) {
-    return { icon: 'help_center', color: 'text-amber-700 bg-amber-50 border-amber-200' };
+    return { icon: 'help_center', color: 'text-amber-700' };
   }
   if (clean.includes('xóa') || clean.includes('hủy')) {
-    return { icon: 'cancel', color: 'text-rose-700 bg-rose-50 border-rose-200' };
+    return { icon: 'cancel', color: 'text-rose-700' };
   }
   if (clean.includes('cấp quỹ') || clean.includes('unc') || clean.includes('tạm ứng')) {
-    return { icon: 'payments', color: 'text-purple-700 bg-purple-50 border-purple-200' };
+    return { icon: 'payments', color: 'text-purple-700' };
   }
   return { icon: 'edit_note', color: 'text-slate-600 bg-slate-100 border-slate-200' };
 };
@@ -194,52 +195,22 @@ const renderChangeBadge = (val: string, type: 'before' | 'after') => {
 
   // Nhóm trạng thái cần làm / chưa làm / tồn đọng (tạo nên số thông báo dự án)
   if (clean === 'chưa làm' || clean.includes('chưa làm')) {
-    return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-300 shadow-2xs">
-        <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
-        {val}
-      </span>
-    );
+    return <StatusDot status={val} tone="danger" />;
   }
   if (clean === 'chờ nhận việc' || clean.includes('chờ nhận việc')) {
-    return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-300 shadow-2xs">
-        <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-        {val}
-      </span>
-    );
+    return <StatusDot status={val} tone="warning" />;
   }
   if (clean === 'chờ nghiệm thu' || clean.includes('chờ nghiệm thu')) {
-    return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-300 shadow-2xs">
-        <span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
-        {val}
-      </span>
-    );
+    return <StatusDot status={val} tone="warning" />;
   }
   if (clean === 'có thắc mắc' || clean.includes('thắc mắc') || clean.includes('vướng mắc')) {
-    return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-400 shadow-2xs">
-        <span className="material-symbols-outlined text-[12px] text-amber-700">warning</span>
-        {val}
-      </span>
-    );
+    return <StatusDot status={val} tone="warning" />;
   }
   if (clean === 'hoàn thành' || clean.includes('đã hoàn thành') || clean.includes('đáp ứng') || clean === 'đã có hàng') {
-    return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-300 shadow-2xs">
-        <span className="material-symbols-outlined text-[12px] text-emerald-600">check_circle</span>
-        {val}
-      </span>
-    );
+    return <StatusDot status={val} tone="success" />;
   }
   if (clean === 'đang làm' || clean.includes('đang thi công') || clean === 'in progress') {
-    return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-300 shadow-2xs">
-        <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-        {val}
-      </span>
-    );
+    return <StatusDot status={val} tone="info" />;
   }
 
   // Giá trị thường
@@ -882,6 +853,7 @@ const AuditInfoCellModal: React.FC<{
                     localStorage.setItem(readStorageKey, JSON.stringify(Array.from(set).slice(-500)));
                   } catch {}
                 }}
+                // allow-badge-border
                 className="px-2.5 py-1 text-[11px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
               >
                 <span className="material-symbols-outlined text-[13px]">done_all</span>
@@ -921,9 +893,9 @@ const AuditInfoCellModal: React.FC<{
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-xs text-slate-900 truncate">{user.name}</span>
                             {isLatest && (
-                              <span className="px-1.5 py-0.5 text-[11px] font-bold bg-blue-50 text-blue-700 rounded border border-blue-200 shrink-0">
+                              <InfoText subtleBg className="font-bold text-blue-700 shrink-0">
                                 Vừa cập nhật
-                              </span>
+                              </InfoText>
                             )}
                           </div>
                           {user.title && <p className="text-[11px] text-slate-500 truncate mt-0.5">{user.title}</p>}
@@ -980,15 +952,12 @@ const AuditInfoCellModal: React.FC<{
                                 >
                                   <td className="py-1.5 px-2.5 text-slate-800 text-[11px] align-top">
                                     <div className="flex items-start gap-2">
-                                      <span className={`material-symbols-outlined text-[15px] shrink-0 mt-0.5 p-0.5 rounded border ${badge.color}`}>
+                                      <span className={`material-symbols-outlined text-[15px] shrink-0 mt-0.5 ${badge.color}`}>
                                         {badge.icon}
                                       </span>
                                       <div className="min-w-0 flex-1 break-words">
                                         {(log as any).isUnread && (
-                                          <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[11px] font-extrabold bg-rose-50 text-rose-600 border border-rose-200 mr-1.5 shadow-2xs">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
-                                            Mới
-                                          </span>
+                                          <StatusDot status="Mới" tone="danger" className="mr-1.5" />
                                         )}
                                         {(() => {
                                           const raw = String(log.action || '').trim();

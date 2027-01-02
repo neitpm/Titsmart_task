@@ -5,7 +5,7 @@ import { StatusTransitionPill } from '@/components/common/EnterpriseModalBlocks'
 import { useUIStore } from '@/services/uiStore';
 import { FileUpload } from '@/components/common/FileUpload';
 import { DocumentTrack, DocumentChecklistItem } from '@/types';
-import { useRealtimeStore } from '@/services/realtimeStore';
+import { useRealtimeStore, getDocumentChildren } from '@/services/realtimeStore';
 import { useAuthStore } from '@/services/authStore';
 import { getMissingFields, isNonEmptyString } from '@/utils/formValidation';
 import {
@@ -29,8 +29,10 @@ interface DocumentFormModalProps {
   isOpen: boolean;
   flow: DocumentFlow; // 'input' hoặc 'output'
   documentData: DocumentTrack | null; // null nếu là tạo mới
+  parentDoc?: DocumentTrack | null; // Hồ sơ chính khi thêm/sửa Đợt con
   defaultProjectCode?: string; // Khóa sẵn nếu đang ở trong dự án
   lockedProject?: boolean;
+  zIndexClass?: string;
   onClose: () => void;
   onSave: (data: Partial<DocumentTrack>) => Promise<void> | void;
   triggerToast?: (msg: string, type?: 'success' | 'info' | 'warning') => void;
@@ -40,8 +42,10 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
   isOpen,
   flow,
   documentData,
+  parentDoc = null,
   defaultProjectCode,
   lockedProject = false,
+  zIndexClass,
   onClose,
   onSave,
   triggerToast
@@ -51,6 +55,22 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
   const engineers = useRealtimeStore(s => s.engineers);
   const documentTracks = useRealtimeStore(s => s.documentTracks);
   const expenses = useRealtimeStore(s => s.expenses);
+
+  const effectiveParent = useMemo(() => {
+    if (parentDoc) return parentDoc;
+    if (documentData?.parentId) {
+      return documentTracks.find((d) => d.id === documentData.parentId) || null;
+    }
+    return null;
+  }, [parentDoc, documentData?.parentId, documentTracks]);
+
+  const isBatchMode = Boolean(effectiveParent);
+  const nextBatchNo = useMemo(() => {
+    if (!effectiveParent) return 1;
+    const children = getDocumentChildren(documentTracks, effectiveParent.id);
+    const maxNo = children.reduce((m, c) => Math.max(m, Number(c.batchNo || 0)), 0);
+    return maxNo + 1;
+  }, [effectiveParent, documentTracks]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
@@ -284,14 +304,25 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
       // TẠO MỚI: QUY TẮC BẮT BUỘC
       // - Hạn thanh toán / Hạn phải thu: ĐỂ TRỐNG (null/empty string), KHÔNG tự điền hôm nay
       setSelectedTemplateId('');
-      setContractNo(`HS-${Date.now().toString().slice(-6)}`);
+      setContractNo(
+        effectiveParent
+          ? `${effectiveParent.contractNo || 'HS'}-D${nextBatchNo}`
+          : `HS-${Date.now().toString().slice(-6)}`
+      );
       setContractName('');
-      setProjectCode(defaultProjectCode || 'COMPANY');
-      setSubType(flow === 'input' ? 'Hóa đơn nhà cung cấp (VAT)' : (flow === 'output' ? 'Hợp đồng CĐT / Khách hàng' : 'Hồ sơ chưa phân loại'));
-      setPartnerName('');
-      setReceiverName(user?.name || '');
-      setPhone('');
-      setAddress('');
+      setProjectCode(effectiveParent?.projectCode || defaultProjectCode || 'COMPANY');
+      setSubType(
+        effectiveParent?.subType ||
+          (flow === 'input'
+            ? 'Hóa đơn nhà cung cấp (VAT)'
+            : flow === 'output'
+            ? 'Hợp đồng CĐT / Khách hàng'
+            : 'Hồ sơ chưa phân loại')
+      );
+      setPartnerName(effectiveParent?.company || '');
+      setReceiverName(effectiveParent?.receiverName || user?.name || '');
+      setPhone(effectiveParent?.phone || '');
+      setAddress(effectiveParent?.address || '');
 
       setSendDate(new Date().toISOString().split('T')[0]); // Ngày chứng từ
       setReceiveDate('');
@@ -317,7 +348,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
       setFileUrls([]);
     }
     setDuplicateWarning(null);
-  }, [isOpen, documentData, defaultProjectCode, flow, user?.name]);
+  }, [isOpen, documentData, defaultProjectCode, flow, user?.name, effectiveParent, nextBatchNo]);
 
   // Kiểm tra trùng số hóa đơn / số hợp đồng trong cùng nhà cung cấp hoặc khách hàng
   useEffect(() => {
@@ -381,13 +412,16 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
       // Chuẩn hóa ngày hạn: Nếu rỗng thì truyền null
       const normalizedDueDate = dueDate && dueDate.trim() ? dueDate.trim() : null;
 
+      const effectiveFlow = effectiveParent?.flowType || flow;
       const payload: Partial<DocumentTrack> = {
-        flowType: flow,
-        subType: subType.trim() || undefined,
+        flowType: effectiveFlow,
+        subType: (effectiveParent ? effectiveParent.subType : subType.trim()) || undefined,
         contractNo: contractNo.trim(),
         contractName: contractName.trim(),
-        projectCode: projectCode.trim() || 'COMPANY',
-        company: partnerName.trim(),
+        projectCode: (effectiveParent ? effectiveParent.projectCode : projectCode.trim()) || 'COMPANY',
+        company: effectiveParent ? (effectiveParent.company || '') : partnerName.trim(),
+        ...(effectiveParent ? { parentId: effectiveParent.id } : {}),
+        ...(!documentData && effectiveParent ? { batchNo: nextBatchNo } : {}),
         receiverName: receiverName.trim(),
         phone: phone.trim(),
         address: address.trim(),
@@ -470,7 +504,11 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
   const partnerLabel = flow === 'input' 
     ? 'Nhà cung cấp / Bên thụ hưởng *' 
     : (flow === 'output' ? 'Khách hàng / Chủ đầu tư *' : 'Đối tác / Bên liên quan');
-  const modalTitle = documentData
+  const modalTitle = isBatchMode
+    ? documentData
+      ? `Sửa Đợt ${documentData.batchNo || ''} — ${effectiveParent?.contractName || 'Hồ sơ chính'}`
+      : `Thêm Đợt ${nextBatchNo} — ${effectiveParent?.contractName || 'Hồ sơ chính'}`
+    : documentData
     ? (flow === 'input' 
         ? 'Sửa Hồ sơ đầu vào (Công ty phải trả)' 
         : (flow === 'output' 
@@ -483,7 +521,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
             : 'Tạo Hồ sơ không xác định (Chưa phân loại)'));
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={modalTitle} icon={flow === 'input' ? 'upload_file' : (flow === 'output' ? 'download_for_offline' : 'help_outline')} size="xl">
+    <Modal isOpen={isOpen} onClose={onClose} title={modalTitle} icon={flow === 'input' ? 'upload_file' : (flow === 'output' ? 'download_for_offline' : 'help_outline')} size="xl" zIndexClass={zIndexClass}>
       <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         {useUIStore.getState().modalLayoutMode === 'enterprise' && (
           <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/80">
@@ -497,9 +535,19 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
             )}
           </div>
         )}
+        {/* Thông báo kế thừa nếu đang thêm/sửa Đợt hồ sơ */}
+        {isBatchMode && effectiveParent && (
+          <div className="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <span>
+              Thuộc hồ sơ chính: <strong className="text-slate-900">[{effectiveParent.contractNo || 'N/A'}] {effectiveParent.contractName}</strong>
+            </span>
+            <span className="text-slate-500">Kế thừa từ hồ sơ chính (Luồng, Dự án, Loại chứng từ, Đối tác)</span>
+          </div>
+        )}
+
         {/* Cảnh báo trùng lặp nếu có */}
         {duplicateWarning && (
-          <div className="p-2.5 rounded bg-amber-50 border border-amber-200 text-amber-800 flex items-center gap-2">
+          <div /* allow-badge-border */ className="p-2.5 rounded bg-amber-50 border border-amber-200 text-amber-800 flex items-center gap-2">
             <span className="material-symbols-outlined text-amber-600 text-base">warning</span>
             <span className="font-medium text-[11px]">{duplicateWarning}</span>
           </div>
@@ -514,8 +562,8 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
             </div>
 
             {/* Chọn từ hồ sơ trước để kế thừa / sao chép nhanh dữ liệu */}
-            {!documentData && (
-              <div className="flex items-center gap-1.5 bg-blue-50/80 border border-blue-200/90 px-2 py-1 rounded-md text-[11px]">
+            {!documentData && !isBatchMode && (
+              <div /* allow-badge-border */ className="flex items-center gap-1.5 bg-blue-50/80 border border-blue-200/90 px-2 py-1 rounded-md text-[11px]">
                 <span className="material-symbols-outlined text-blue-600 text-[15px]">content_copy</span>
                 <span className="font-semibold text-blue-800 whitespace-nowrap">Sao chép từ hồ sơ cũ:</span>
                 <CustomSelect
@@ -537,10 +585,13 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Dự án</label>
-              {lockedProject ? (
-                <div className="w-full px-3 py-2 border border-slate-200 bg-slate-100 rounded text-slate-600 font-medium">
-                  {projects.find(p => p.code === projectCode)?.name || projectCode}
+              <label className="block font-semibold text-slate-700 mb-1">
+                Dự án
+                {isBatchMode && <span className="ml-1 font-normal text-[10px] text-slate-400">(Kế thừa từ hồ sơ chính)</span>}
+              </label>
+              {lockedProject || isBatchMode ? (
+                <div className="w-full px-3 py-2 border border-slate-200 bg-slate-100 rounded text-slate-500 font-medium">
+                  {projects.find(p => p.code === projectCode)?.name || (projectCode === 'COMPANY' ? 'Công ty / Chung' : projectCode)}
                 </div>
               ) : (
                 <CustomSelect
@@ -560,19 +611,28 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Loại chứng từ / hồ sơ *</label>
-              <CustomSelect
-                searchable
-                allowCustomInput
-                placeholder="Chọn hoặc nhập loại chứng từ..."
-                value={subType}
-                onChange={e => setSubType(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary font-medium text-slate-800"
-              >
-                {subTypeOptions.map(opt => (
-                  <option key={opt} value={opt}>{opt}</option>
-                ))}
-              </CustomSelect>
+              <label className="block font-semibold text-slate-700 mb-1">
+                Loại chứng từ / hồ sơ *
+                {isBatchMode && <span className="ml-1 font-normal text-[10px] text-slate-400">(Kế thừa từ hồ sơ chính)</span>}
+              </label>
+              {isBatchMode ? (
+                <div className="w-full px-3 py-2 border border-slate-200 bg-slate-100 rounded text-slate-500 font-medium">
+                  {subType || 'Chưa phân loại'}
+                </div>
+              ) : (
+                <CustomSelect
+                  searchable
+                  allowCustomInput
+                  placeholder="Chọn hoặc nhập loại chứng từ..."
+                  value={subType}
+                  onChange={e => setSubType(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary font-medium text-slate-800"
+                >
+                  {subTypeOptions.map(opt => (
+                    <option key={opt} value={opt}>{opt}</option>
+                  ))}
+                </CustomSelect>
+              )}
             </div>
 
             <div>
@@ -611,8 +671,11 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
 
             <div>
               <div className="flex items-center justify-between mb-1 gap-2">
-                <label className="block font-semibold text-slate-700">{partnerLabel}</label>
-                {savedPartners.length > 0 && (
+                <label className="block font-semibold text-slate-700">
+                  {partnerLabel}
+                  {isBatchMode && <span className="ml-1 font-normal text-[10px] text-slate-400">(Kế thừa từ hồ sơ chính)</span>}
+                </label>
+                {!isBatchMode && savedPartners.length > 0 && (
                   <CustomSelect
                     value=""
                     onChange={(e) => {
@@ -635,28 +698,34 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                   </CustomSelect>
                 )}
               </div>
-              <CustomSelect
-                searchable
-                allowCustomInput
-                placeholder={flow === 'input' ? 'Chọn từ NCC cũ hoặc gõ tên mới...' : 'Chọn từ CĐT/Khách hàng cũ hoặc gõ mới...'}
-                value={partnerName}
-                onChange={e => {
-                  const val = e.target.value;
-                  setPartnerName(val);
-                  // Tự động điền nhanh số điện thoại và địa chỉ nếu đối tác này từng có thông tin trong hồ sơ trước
-                  const prevPartnerDoc = documentTracks.find(d => (d.company || '').trim().toLowerCase() === val.trim().toLowerCase());
-                  if (prevPartnerDoc) {
-                    if (prevPartnerDoc.phone && !phone) setPhone(prevPartnerDoc.phone);
-                    if (prevPartnerDoc.address && !address) setAddress(prevPartnerDoc.address);
-                    if (prevPartnerDoc.receiverName && !receiverName) setReceiverName(prevPartnerDoc.receiverName);
-                  }
-                }}
-                className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary font-medium text-slate-900"
-              >
-                {partnerOptions.map(p => (
-                  <option key={p} value={p}>{p}</option>
-                ))}
-              </CustomSelect>
+              {isBatchMode ? (
+                <div className="w-full px-3 py-2 border border-slate-200 bg-slate-100 rounded text-slate-500 font-medium">
+                  {partnerName || 'Chưa có đối tác'}
+                </div>
+              ) : (
+                <CustomSelect
+                  searchable
+                  allowCustomInput
+                  placeholder={flow === 'input' ? 'Chọn từ NCC cũ hoặc gõ tên mới...' : 'Chọn từ CĐT/Khách hàng cũ hoặc gõ mới...'}
+                  value={partnerName}
+                  onChange={e => {
+                    const val = e.target.value;
+                    setPartnerName(val);
+                    // Tự động điền nhanh số điện thoại và địa chỉ nếu đối tác này từng có thông tin trong hồ sơ trước
+                    const prevPartnerDoc = documentTracks.find(d => (d.company || '').trim().toLowerCase() === val.trim().toLowerCase());
+                    if (prevPartnerDoc) {
+                      if (prevPartnerDoc.phone && !phone) setPhone(prevPartnerDoc.phone);
+                      if (prevPartnerDoc.address && !address) setAddress(prevPartnerDoc.address);
+                      if (prevPartnerDoc.receiverName && !receiverName) setReceiverName(prevPartnerDoc.receiverName);
+                    }
+                  }}
+                  className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary font-medium text-slate-900"
+                >
+                  {partnerOptions.map(p => (
+                    <option key={p} value={p}>{p}</option>
+                  ))}
+                </CustomSelect>
+              )}
             </div>
           </div>
 
@@ -726,7 +795,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
         </div>
 
         {/* Khối 2: Giá trị tài chính & Thuế */}
-        <div className="bg-blue-50/40 p-3 rounded border border-blue-100 space-y-3">
+        <div /* allow-badge-border */ className="bg-blue-50/40 p-3 rounded border border-blue-100 space-y-3">
           <div className="font-bold text-slate-800 text-[13px] flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <span className="material-symbols-outlined text-blue-700 text-[18px]">payments</span>
@@ -873,7 +942,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
         </div>
 
         {/* Khối 3: Ngày tháng & Quy tắc Hạn (QUAN TRỌNG: KHÔNG ĐƯỢC TỰ ĐỘNG LẤY NGÀY HÔM NAY) */}
-        <div className="bg-amber-50/40 p-3 rounded border border-amber-200/70 space-y-3">
+        <div /* allow-badge-border */ className="bg-amber-50/40 p-3 rounded border border-amber-200/70 space-y-3">
           <div className="font-bold text-slate-800 text-[13px] flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <span className="material-symbols-outlined text-amber-700 text-[18px]">calendar_clock</span>
@@ -1053,6 +1122,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                     }
                     className={`shrink-0 px-2 py-1 text-[11px] font-semibold rounded border cursor-pointer ${
                       item.isRequired
+                        // allow-badge-border
                         ? 'border-rose-200 bg-rose-50 text-rose-700'
                         : 'border-slate-200 bg-slate-50 text-slate-600'
                     }`}

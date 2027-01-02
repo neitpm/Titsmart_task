@@ -3,7 +3,7 @@ import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { useParams, useSearchParams, useOutletContext } from 'react-router-dom';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { createPortal } from 'react-dom';
-import { useRealtimeStore } from '../services/realtimeStore';
+import { useRealtimeStore, getDocumentChildren, getDocumentRollup } from '../services/realtimeStore';
 import { useUIStore } from '../services/uiStore';
 import { useAuthStore, hasPermission, isDirector, isSystemAdmin } from '../services/authStore';
 import { Toast } from '../components/common/Toast';
@@ -137,6 +137,7 @@ export const DocumentTrackingPage: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalFlow, setModalFlow] = useState<DocumentFlow>('input');
   const [editingDoc, setEditingDoc] = useState<DocumentTrack | null>(null);
+  const [modalParentDoc, setModalParentDoc] = useState<DocumentTrack | null>(null);
   const [classificationDialog, setClassificationDialog] = useState<{
     doc: DocumentTrack;
     targetFlow: 'input' | 'output';
@@ -240,7 +241,61 @@ export const DocumentTrackingPage: React.FC = () => {
     }
     setModalFlow(flow);
     setEditingDoc(null);
+    setModalParentDoc(null);
     setIsModalOpen(true);
+  };
+
+  const handleAddBatch = (parentDoc: DocumentTrack) => {
+    if (!canCreateDocs) {
+      triggerToast('Bạn chưa được cấp quyền Tạo mới hồ sơ (CREATE_DOCUMENTS).', 'warning');
+      return;
+    }
+    setModalFlow(resolveDocumentFlow(parentDoc));
+    setEditingDoc(null);
+    setModalParentDoc(parentDoc);
+    setIsModalOpen(true);
+  };
+
+  const handleDetachBatch = async (batchDoc: DocumentTrack) => {
+    if (!canEditDocs) {
+      triggerToast('Bạn chưa được cấp quyền Sửa hồ sơ (EDIT_DOCUMENTS).', 'warning');
+      return;
+    }
+    if (!window.confirm(`Tách "${batchDoc.contractName}" thành hồ sơ độc lập?`)) return;
+    try {
+      await updateDocumentTrack(batchDoc.id, { parentId: null, batchNo: null });
+      logActivity(`Tách đợt thành hồ sơ độc lập: ${batchDoc.contractNo || batchDoc.contractName}`, batchDoc.projectCode || 'COMPANY');
+      triggerToast('Đã tách thành hồ sơ độc lập.', 'success');
+    } catch (err: any) {
+      triggerToast('Lỗi khi tách đợt: ' + (err.message || 'Xin thử lại'), 'warning');
+    }
+  };
+
+  const handleMergeIntoParent = async (sourceDocs: DocumentTrack[], targetParent: DocumentTrack) => {
+    if (!canEditDocs) {
+      const msg = 'Bạn chưa được cấp quyền Sửa hồ sơ (EDIT_DOCUMENTS).';
+      triggerToast(msg, 'warning');
+      throw new Error(msg);
+    }
+    const existingChildren = getDocumentChildren(documentTracks, targetParent.id);
+    let nextNo = existingChildren.reduce((m, c) => Math.max(m, Number(c.batchNo || 0)), 0) + 1;
+    const targetFlow = resolveDocumentFlow(targetParent);
+    for (const src of sourceDocs) {
+      await updateDocumentTrack(src.id, {
+        parentId: targetParent.id,
+        batchNo: nextNo,
+        flowType: targetFlow,
+        projectCode: targetParent.projectCode || 'COMPANY',
+        company: targetParent.company || src.company,
+        subType: targetParent.subType || src.subType,
+      });
+      nextNo += 1;
+    }
+    logActivity(
+      `Gộp ${sourceDocs.length} hồ sơ vào hồ sơ chính [${targetParent.contractNo || targetParent.contractName}]`,
+      targetParent.projectCode || 'COMPANY'
+    );
+    triggerToast(`Đã gộp ${sourceDocs.length} hồ sơ vào "${targetParent.contractName}".`, 'success');
   };
 
   const handleEditDoc = (doc: DocumentTrack) => {
@@ -251,6 +306,7 @@ export const DocumentTrackingPage: React.FC = () => {
     const flow = resolveDocumentFlow(doc);
     setModalFlow(flow);
     setEditingDoc(doc);
+    setModalParentDoc(null);
     setIsModalOpen(true);
   };
 
@@ -311,15 +367,19 @@ export const DocumentTrackingPage: React.FC = () => {
       triggerToast('Bạn chưa được cấp quyền Xóa hồ sơ (DELETE_DOCUMENTS).', 'warning');
       return;
     }
+    const childBatches = getDocumentChildren(documentTracks, doc.id);
+    const hasBatches = childBatches.length > 0;
     setConfirmConfig({
       isOpen: true,
-      title: 'Xóa hồ sơ',
-      message: `Bạn có chắc chắn muốn xóa hồ sơ "${doc.contractNo || doc.contractName}" không? Thao tác này không thể hoàn tác.`,
+      title: hasBatches ? `Xóa hồ sơ chính & ${childBatches.length} đợt con` : 'Xóa hồ sơ',
+      message: hasBatches
+        ? `Hồ sơ "${doc.contractNo || doc.contractName}" đang có ${childBatches.length} đợt con. Xóa cả ${childBatches.length} đợt? Thao tác này không thể hoàn tác.`
+        : `Bạn có chắc chắn muốn xóa hồ sơ "${doc.contractNo || doc.contractName}" không? Thao tác này không thể hoàn tác.`,
       isDestructive: true,
-      confirmText: 'Xóa vĩnh viễn',
+      confirmText: hasBatches ? `Xóa cả ${childBatches.length} đợt` : 'Xóa vĩnh viễn',
       onConfirm: async () => {
         try {
-          await deleteDocumentTrack(doc.id);
+          await deleteDocumentTrack(doc.id, hasBatches ? { deleteChildren: true } : undefined);
           logActivity(`Đã xóa hồ sơ: ${doc.contractNo || doc.contractName}`, doc.projectCode || 'COMPANY');
           triggerToast('Đã xóa hồ sơ thành công!', 'success');
         } catch (err: any) {
@@ -353,24 +413,40 @@ export const DocumentTrackingPage: React.FC = () => {
     }
   };
 
-  // Xuất Excel theo luồng hiện tại
+  // Xuất Excel theo luồng hiện tại (1 dòng tổng hợp cho hồ sơ chính + các dòng đợt con ngay dưới)
   const handleExportCurrentExcel = async () => {
     const targetDocs = activeMainTab === 'input' ? inputDocs : (activeMainTab === 'output' ? outputDocs : (activeMainTab === 'unclassified' ? unclassifiedDocs : projectScopedDocs));
     const flowTitle = activeMainTab === 'input' ? 'HO_SO_DAU_VAO' : (activeMainTab === 'output' ? 'HO_SO_DAU_RA' : (activeMainTab === 'unclassified' ? 'HO_SO_CHUA_PHAN_LOAI' : 'HO_SO_TONG_HOP'));
 
-    const data = targetDocs.map((t, idx) => {
+    const targetIdSet = new Set(targetDocs.map(d => d.id));
+    const topParents = targetDocs.filter(d => !d.parentId || !targetIdSet.has(d.parentId));
+    const orderedRows: Array<{ doc: DocumentTrack; parentRef?: DocumentTrack; childCount?: number }> = [];
+    topParents.forEach(parent => {
+      const children = getDocumentChildren(targetDocs, parent.id);
+      orderedRows.push({ doc: parent, childCount: children.length });
+      children.forEach(child => {
+        orderedRows.push({ doc: child, parentRef: parent });
+      });
+    });
+
+    const data = orderedRows.map(({ doc: t, parentRef, childCount }, idx) => {
       const flow = resolveDocumentFlow(t);
-      const val = t.totalAmount ?? t.contractValue ?? 0;
-      const paid = t.paidAmount ?? t.prepayAmount ?? 0;
-      const remain = Math.max(0, val - paid);
-      const dueInfo = calculateDocumentDueInfo(t);
+      const isParentWithChildren = !parentRef && (childCount || 0) > 0;
+      const rollup = isParentWithChildren ? getDocumentRollup(t, targetDocs) : null;
+      const val = rollup ? rollup.contractAmount : (t.totalAmount ?? t.contractValue ?? 0);
+      const paid = rollup ? rollup.paid : (t.paidAmount ?? t.prepayAmount ?? 0);
+      const remain = rollup ? rollup.remaining : Math.max(0, val - paid);
+      const dueDoc = rollup?.effectiveDueDate ? { ...t, dueDate: rollup.effectiveDueDate } : t;
+      const dueInfo = calculateDocumentDueInfo(dueDoc);
 
       return {
         'STT': idx + 1,
+        'Hồ sơ chính': parentRef ? (parentRef.contractNo || parentRef.contractName || '') : 'Hồ sơ chính',
+        'Đợt': parentRef ? `Đợt ${t.batchNo ?? ''}` : (isParentWithChildren ? `Tổng (${childCount} đợt)` : '-'),
         'Luồng hồ sơ': flow === 'input' ? 'Đầu vào (Phải trả)' : (flow === 'output' ? 'Đầu ra (Phải thu)' : 'Chưa phân loại'),
         'Mã hồ sơ': t.contractNo || '',
         'Loại chứng từ': t.subType || '',
-        'Trích yếu / Nội dung': t.contractName || '',
+        'Trích yếu / Nội dung': parentRef ? `  ↳ ${t.contractName || ''}` : (t.contractName || ''),
         'Đối tác / Công ty': t.company || '',
         'Người liên hệ': t.receiverName || '',
         'Số điện thoại': t.phone || '',
@@ -380,7 +456,7 @@ export const DocumentTrackingPage: React.FC = () => {
         'Đã thanh toán / Đã thu (VNĐ)': paid,
         'Còn nợ / Còn phải thu (VNĐ)': remain,
         'Ngày lập / Ngày gửi': formatDateDisplay(t.sendDate),
-        'Hạn thanh toán': dueInfo.hasDueDate ? formatDateDisplay(t.dueDate) : 'Chưa xác định hạn',
+        'Hạn thanh toán': dueInfo.hasDueDate ? formatDateDisplay(dueDoc.dueDate) : 'Chưa xác định hạn',
         'Tình trạng hạn': dueInfo.text,
         'Ngày thực tế': formatDateDisplay(t.actualPaymentDate),
         'Trạng thái quy trình': t.docStatus || '',
@@ -798,6 +874,10 @@ export const DocumentTrackingPage: React.FC = () => {
             onEdit={handleEditDoc}
             onDelete={handleDeleteDoc}
             onViewDetail={handleViewDetailDoc}
+            onAddBatch={handleAddBatch}
+            onDetachBatch={handleDetachBatch}
+            onMergeIntoParent={handleMergeIntoParent}
+            triggerToast={triggerToast}
             onOpenNew={() => handleOpenNew(activeMainTab as DocumentFlow)}
             onExportExcel={handleExportCurrentExcel}
             isAllowedToManage={isAllowedToManage}
@@ -826,9 +906,13 @@ export const DocumentTrackingPage: React.FC = () => {
           isOpen={isModalOpen}
           flow={modalFlow}
           documentData={editingDoc}
+          parentDoc={modalParentDoc}
           defaultProjectCode={resolvedProjectCode || (filterProjectCode !== 'all' ? filterProjectCode : 'COMPANY')}
           lockedProject={isLockedProject}
-          onClose={() => setIsModalOpen(false)}
+          onClose={() => {
+            setIsModalOpen(false);
+            setModalParentDoc(null);
+          }}
           onSave={handleSaveDoc}
           triggerToast={triggerToast}
         />

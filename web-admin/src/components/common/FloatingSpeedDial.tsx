@@ -50,7 +50,7 @@ export const FloatingSpeedDial: React.FC<FloatingSpeedDialProps> = ({ onOpenChat
               <div className="w-9 h-9 rounded-none bg-blue-600 text-white flex items-center justify-center relative shrink-0 shadow-sm">
                 <span className="material-symbols-outlined text-[18px]">chat</span>
                 {unreadChatCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center border-2 border-white">
+            <span /* allow-badge-border */ className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center border-2 border-white">
                     {unreadChatCount > 9 ? '9+' : unreadChatCount}
                   </span>
                 )}
@@ -68,7 +68,7 @@ export const FloatingSpeedDial: React.FC<FloatingSpeedDialProps> = ({ onOpenChat
                 <div className="w-9 h-9 rounded-none bg-[#002060] text-white flex items-center justify-center relative shrink-0 shadow-sm">
                   <span className="material-symbols-outlined text-[18px]">fact_check</span>
                   {pendingApprovalCount > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center border-2 border-white">
+            <span /* allow-badge-border */ className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center border-2 border-white">
                       {pendingApprovalCount > 9 ? '9+' : pendingApprovalCount}
                     </span>
                   )}
@@ -92,7 +92,7 @@ export const FloatingSpeedDial: React.FC<FloatingSpeedDialProps> = ({ onOpenChat
           </span>
 
           {!isExpanded && totalBadge > 0 && (
-            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center border-2 border-white shadow-sm">
+          <span /* allow-badge-border */ className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center border-2 border-white shadow-sm">
               {totalBadge > 9 ? '9+' : totalBadge}
             </span>
           )}

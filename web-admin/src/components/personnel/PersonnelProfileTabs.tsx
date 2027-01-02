@@ -64,7 +64,7 @@ function TabStateWrapper({
   }
   if (error) {
     return (
-      <div className="border border-rose-200 bg-rose-50 p-4 flex items-center justify-between text-xs text-rose-700">
+      <div /* allow-badge-border */ className="border border-rose-200 bg-rose-50 p-4 flex items-center justify-between text-xs text-rose-700">
         <div className="flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
@@ -908,7 +908,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
             <div className="flex flex-wrap gap-1.5 pt-1">
               {Array.isArray(person?.permissions) && person.permissions.length > 0 ? (
                 person.permissions.map((perm: string) => (
-                  <span key={perm} className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-[11px] font-sans tabular-nums text-slate-700">
+                  <span key={perm} className="text-[11px] font-sans tabular-nums text-slate-600 bg-slate-50 px-1.5 py-0.5 rounded">
                     {perm}
                   </span>
                 ))
@@ -954,7 +954,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
           {(filteredPlans.some((p) => p.isOverdue) || filteredPlans.some((p) => p.isDueSoon)) && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {filteredPlans.some((p) => p.isOverdue) && (
-                <div className="border border-rose-200 bg-rose-50/50 p-2.5">
+                <div /* allow-badge-border */ className="border border-rose-200 bg-rose-50/50 p-2.5">
                   <div className="text-xs font-semibold text-rose-700 mb-1.5">
                     Quá hạn ({filteredPlans.filter((p) => p.isOverdue).length})
                   </div>
@@ -973,7 +973,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
                 </div>
               )}
               {filteredPlans.some((p) => p.isDueSoon) && (
-                <div className="border border-amber-200 bg-amber-50/50 p-2.5">
+                <div /* allow-badge-border */ className="border border-amber-200 bg-amber-50/50 p-2.5">
                   <div className="text-xs font-semibold text-amber-800 mb-1.5">
                     Sắp đến hạn ({filteredPlans.filter((p) => p.isDueSoon).length})
                   </div>

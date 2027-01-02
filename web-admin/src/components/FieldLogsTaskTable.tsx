@@ -6,6 +6,7 @@ import { useAuthStore, canManageItem } from '../services/authStore';
 import { FieldLog, Task } from '../types';
 import { compareTaskStt, formatSectionTitle } from '../utils/taskTreeUtils';
 import { AuditInfoCell, parseAuditTime } from './common/AuditInfoCell';
+import { InfoText } from '@/components/common/StatusDot';
 import { useTableColumnResize } from '../services/useTableColumnResize';
 import { ColumnResizeHandle } from './common/ColumnResizeHandle';
 
@@ -63,11 +64,11 @@ const TaskLogsModal: React.FC<{ task: Task; logs: FieldLog[]; onClose: () => voi
                         )}
                       </div>
                       <div className="flex items-center gap-2">
-                        <button onClick={() => onEditLogClick(log)} className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-100 hover:bg-blue-100 transition-colors cursor-pointer">
+                        <button /* allow-badge-border */ onClick={() => onEditLogClick(log)} className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-100 hover:bg-blue-100 transition-colors cursor-pointer">
                           <span className="material-symbols-outlined text-sm">{canManage ? 'edit' : 'visibility'}</span> {canManage ? 'Chỉnh sửa' : 'Xem chi tiết'}
                         </button>
                         {canManage && onDeleteLogClick && (
-                          <button onClick={() => onDeleteLogClick(log)} className="text-xs font-semibold text-rose-600 hover:text-rose-800 flex items-center gap-1 bg-rose-50 px-2.5 py-1 rounded-md border border-rose-100 hover:bg-rose-100 transition-colors cursor-pointer">
+                          <button /* allow-badge-border */ onClick={() => onDeleteLogClick(log)} className="text-xs font-semibold text-rose-600 hover:text-rose-800 flex items-center gap-1 bg-rose-50 px-2.5 py-1 rounded-md border border-rose-100 hover:bg-rose-100 transition-colors cursor-pointer">
                             <span className="material-symbols-outlined text-sm">delete</span> Xóa
                           </button>
                         )}
@@ -501,9 +502,7 @@ export const FieldLogsTaskTable: React.FC<FieldLogsTaskTableProps> = ({ selected
                       </span>
                       <span className="text-xs font-bold text-slate-900 line-clamp-2">{t.name}</span>
                     </div>
-                    <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-sans tabular-nums font-bold shrink-0">
-                      {taskLogs.length} log
-                    </span>
+                    <InfoText>{taskLogs.length} log</InfoText>
                   </div>
                   {latestNote && <div className="text-[11px] text-slate-600 line-clamp-2">{latestNote}</div>}
                   <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
@@ -622,9 +621,9 @@ export const FieldLogsTaskTable: React.FC<FieldLogsTaskTableProps> = ({ selected
                       {depth > 1 && <span className="material-symbols-outlined text-slate-500 text-[12px] shrink-0">subdirectory_arrow_right</span>}
                       <span className="text-slate-800 leading-snug break-words flex-1 min-w-0" title={t.name}>{t.name}</span>
                       {taskLogs.length > 0 && (
-                        <span className="ml-auto text-[11px] font-semibold px-1.5 py-0.2 rounded bg-blue-50 text-blue-700 border border-blue-200/80 shrink-0" title={`${taskLogs.length} lần cập nhật`}>
+                        <InfoText className="ml-auto shrink-0" subtleBg>
                           {taskLogs.length}
-                        </span>
+                        </InfoText>
                       )}
                     </div>
                   </td>
@@ -636,6 +635,7 @@ export const FieldLogsTaskTable: React.FC<FieldLogsTaskTableProps> = ({ selected
                           e.stopPropagation(); 
                           setViewAllLogsTask(t);
                         }}
+                        // allow-badge-border
                         className="inline-flex items-center gap-1 bg-blue-50/80 text-blue-900 hover:bg-blue-100 text-[11px] font-semibold px-1.5 py-0.5 rounded border border-blue-200 shadow-2xs whitespace-nowrap cursor-pointer transition-colors"
                         title={`Xem chi tiết nhật ký ngày ${dateEntries[0][0]}`}
                       >
@@ -669,7 +669,7 @@ export const FieldLogsTaskTable: React.FC<FieldLogsTaskTableProps> = ({ selected
                             </div>
                           ))}
                           {allImagesForTask.length > 2 && (
-                            <div onClick={(e) => { e.stopPropagation(); openLightbox(allImagesForTask, 2); }} className="w-6 h-6 rounded bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center text-[11px] font-bold cursor-pointer hover:bg-blue-100 shadow-2xs shrink-0">
+                            <div /* allow-badge-border */ onClick={(e) => { e.stopPropagation(); openLightbox(allImagesForTask, 2); }} className="w-6 h-6 rounded bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center text-[11px] font-bold cursor-pointer hover:bg-blue-100 shadow-2xs shrink-0">
                               +{allImagesForTask.length - 2}
                             </div>
                           )}

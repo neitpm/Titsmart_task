@@ -13,7 +13,7 @@ import {
   Legend,
 } from 'recharts';
 import { DocumentTrack } from '@/types';
-import { useRealtimeStore } from '@/services/realtimeStore';
+import { useRealtimeStore, getDocumentRollup } from '@/services/realtimeStore';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { useTableDisplay, TablePaginationFooter } from '@/components/common/TablePagination';
 import { formatCurrency, calculateDocumentDueInfo, formatDateDisplay } from './documentConstants';
@@ -50,7 +50,19 @@ function formatCompactMoney(v: number): string {
   return String(v);
 }
 
-function getDocAmounts(d: DocumentTrack) {
+function getDocAmounts(d: DocumentTrack, allTracks?: DocumentTrack[]) {
+  if (allTracks && !d.parentId) {
+    const rollup = getDocumentRollup(d, allTracks);
+    if (rollup.childCount > 0) {
+      return {
+        proposed: rollup.contractAmount,
+        approved: rollup.contractAmount,
+        paid: rollup.paid,
+        actualRevenue: rollup.actualRevenue,
+        remaining: rollup.remaining,
+      };
+    }
+  }
   const proposed = Number(d.initialProposedAmount ?? d.totalAmount ?? d.contractValue ?? 0);
   const approved = Number(d.approvedAmount ?? proposed);
   const paid = Number(d.paidAmount ?? d.prepayAmount ?? 0);
@@ -178,7 +190,9 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
     return Array.from(set);
   }, [allDocs]);
 
-  const filteredBaseDocs = useMemo(() => {
+  const allDocIdSet = useMemo(() => new Set(allDocs.map((d) => d.id)), [allDocs]);
+
+  const filteredAllDocs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return allDocs.filter((d) => {
       if (scopeProject !== 'ALL') {
@@ -201,6 +215,12 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
     });
   }, [allDocs, scopeProject, flowFilter, statusFilter, dateRange, searchQuery, projectNameMap]);
 
+  // Chỉ giữ hồ sơ chính (top-level) để cộng tổng không bị cộng trùng đợt con
+  const filteredBaseDocs = useMemo(
+    () => filteredAllDocs.filter((d) => !d.parentId || !allDocIdSet.has(d.parentId)),
+    [filteredAllDocs, allDocIdSet]
+  );
+
   const filteredInputDocs = useMemo(
     () => filteredBaseDocs.filter((d) => d.flowType === 'input'),
     [filteredBaseDocs]
@@ -220,7 +240,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
     let noDueCount = 0;
 
     filteredInputDocs.forEach((d) => {
-      const { approved, paid, remaining } = getDocAmounts(d);
+      const { approved, paid, remaining } = getDocAmounts(d, allDocs);
       totalMustPay += approved;
       totalPaid += paid;
       totalRemaining += remaining;
@@ -228,13 +248,14 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
       if (d.docStatus === 'Chờ duyệt' || d.docStatus === 'Chờ thanh toán') {
         pendingCount += 1;
       }
-      const due = calculateDocumentDueInfo(d);
+      const rollup = getDocumentRollup(d, allDocs);
+      const due = calculateDocumentDueInfo(rollup.effectiveDueDate ? { ...d, dueDate: rollup.effectiveDueDate } : d);
       if (due.status === 'overdue') overdueCount += 1;
       if (due.status === 'none') noDueCount += 1;
     });
 
     return { totalMustPay, totalPaid, totalRemaining, pendingCount, overdueCount, noDueCount };
-  }, [filteredInputDocs]);
+  }, [filteredInputDocs, allDocs]);
 
   const outputStats = useMemo(() => {
     let totalMustCollect = 0;
@@ -246,7 +267,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
     let noDueCount = 0;
 
     filteredOutputDocs.forEach((d) => {
-      const { approved, paid, actualRevenue, remaining } = getDocAmounts(d);
+      const { approved, paid, actualRevenue, remaining } = getDocAmounts(d, allDocs);
       totalMustCollect += approved;
       totalActualRevenue += actualRevenue;
       totalCollected += paid;
@@ -255,19 +276,30 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
       if (d.docStatus === 'Chờ gửi' || d.docStatus === 'Chờ khách hàng xác nhận') {
         pendingCount += 1;
       }
-      const due = calculateDocumentDueInfo(d);
+      const rollup = getDocumentRollup(d, allDocs);
+      const due = calculateDocumentDueInfo(rollup.effectiveDueDate ? { ...d, dueDate: rollup.effectiveDueDate } : d);
       if (due.status === 'overdue') overdueCount += 1;
       if (due.status === 'none') noDueCount += 1;
     });
 
     return { totalMustCollect, totalActualRevenue, totalCollected, totalRemaining, pendingCount, overdueCount, noDueCount };
-  }, [filteredOutputDocs]);
+  }, [filteredOutputDocs, allDocs]);
 
-  // 3. Khu Ưu tiên xử lý
+  // 3. Khu Ưu tiên xử lý (cảnh báo theo từng đợt nếu hồ sơ chính có đợt con)
   const priorityQueue = useMemo(() => {
-    return filteredBaseDocs
+    const parentIdsWithChildren = new Set<string>();
+    allDocs.forEach((x) => {
+      if (x.parentId) parentIdsWithChildren.add(x.parentId);
+    });
+
+    return filteredAllDocs
       .map((d) => {
         if (d.docStatus === 'Hủy') return null;
+        if (!d.parentId && parentIdsWithChildren.has(d.id)) return null;
+        const parentRef = d.parentId ? allDocs.find((p) => p.id === d.parentId) : null;
+        const displayDoc = parentRef
+          ? { ...d, contractName: `Đợt ${d.batchNo ?? ''} – ${parentRef.contractName || d.contractName}` }
+          : d;
         const { paid, remaining } = getDocAmounts(d);
         const due = calculateDocumentDueInfo(d);
         const reasons: string[] = [];
@@ -302,12 +334,12 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
         }
 
         if (reasons.length === 0) return null;
-        return { doc: d, remaining, due, reasons, riskScore };
+        return { doc: displayDoc, remaining, due, reasons, riskScore };
       })
       .filter((x): x is NonNullable<typeof x> => x !== null)
       .sort((a, b) => b.riskScore - a.riskScore || b.remaining - a.remaining)
       .slice(0, 15);
-  }, [filteredBaseDocs]);
+  }, [filteredAllDocs, allDocs]);
 
   // 4A. Công nợ đến hạn (dùng số tiền còn lại thực tế)
   const agingData = useMemo(() => {
@@ -319,10 +351,11 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
 
     source.forEach((d) => {
       if (d.docStatus === 'Hủy') return;
-      const { remaining } = getDocAmounts(d);
+      const { remaining } = getDocAmounts(d, allDocs);
       if (remaining <= 0) return;
 
-      const due = calculateDocumentDueInfo(d);
+      const rollup = getDocumentRollup(d, allDocs);
+      const due = calculateDocumentDueInfo(rollup.effectiveDueDate ? { ...d, dueDate: rollup.effectiveDueDate } : d);
       if (due.status === 'overdue') overdue += remaining;
       else if (due.status === 'due_today' || (due.daysLeft !== null && due.daysLeft <= 7)) d0_7 += remaining;
       else if (due.daysLeft !== null && due.daysLeft <= 30) d8_30 += remaining;
@@ -338,7 +371,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
     ];
     const hasData = rows.some((r) => r.amount > 0);
     return { hasData, rows };
-  }, [agingFlow, filteredInputDocs, filteredOutputDocs]);
+  }, [agingFlow, filteredInputDocs, filteredOutputDocs, allDocs]);
 
   // 4B. Thu hoặc chi thực tế theo thời gian (CHỈ giao dịch đã xác nhận)
   const confirmedCashFlow = useMemo(() => {
@@ -392,7 +425,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
 
     filteredBaseDocs.forEach((d) => {
       if (d.docStatus === 'Hủy') return;
-      const { remaining } = getDocAmounts(d);
+      const { remaining } = getDocAmounts(d, allDocs);
       if (remaining <= 0) return;
 
       const rawLabel =
@@ -412,7 +445,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
       .slice(0, 6);
     const total = rows.reduce((s, r) => s + r.amount, 0);
     return { rows, total };
-  }, [filteredBaseDocs, debtStructureGroup, projectNameMap]);
+  }, [filteredBaseDocs, debtStructureGroup, projectNameMap, allDocs]);
 
   // 5. Bảng theo dõi trọng yếu
   const keyTrackingDocs = useMemo(() => {
@@ -427,14 +460,14 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
         return calculateDocumentDueInfo(d).status === 'none';
       }
       if (quickFilter === 'has_remaining') {
-        return getDocAmounts(d).remaining > 0;
+        return getDocAmounts(d, allDocs).remaining > 0;
       }
       return true;
     });
 
     list = [...list].sort((a, b) => {
-      const amtA = getDocAmounts(a);
-      const amtB = getDocAmounts(b);
+      const amtA = getDocAmounts(a, allDocs);
+      const amtB = getDocAmounts(b, allDocs);
       let cmp = 0;
       if (sortField === 'remaining') cmp = amtA.remaining - amtB.remaining;
       else if (sortField === 'approved') cmp = amtA.approved - amtB.approved;
@@ -466,7 +499,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
   };
 
   return (
-    <div className="bg-white text-slate-800 divide-y divide-slate-200">
+    <div className="p-[2px] bg-white text-slate-800 divide-y divide-slate-200">
       {/* 1. Mobile Filter Section (3 Compact Tiers) */}
       <section className="md:hidden w-full bg-white select-none">
         {/* Tier 1: Scope & Status */}
@@ -697,7 +730,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
         <>
           <div className="p-2 bg-[#F4F6F9]">
             <BentoPanel title="Chỉ số Điều hành Hồ sơ (MES)" subtitle="Thu – Chi – Đúng hạn – Chờ duyệt" bodyClassName="p-2">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-[2px]">
                 <TelemetryRingGauge
                   label="Đầu ra đã thu"
                   valuePct={outputStats?.totalMustCollect > 0 ? Math.min(100, Math.round((outputStats.totalCollected / outputStats.totalMustCollect) * 100)) : 0}
@@ -1096,7 +1129,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
               {/* Mobile Card List View (Flush Edge-to-Edge, NO Horizontal Scroll) */}
               <div className="md:hidden w-full bg-white divide-y divide-slate-200">
                 {trackingPagination.displayedItems.map((d) => {
-                  const { proposed, approved, paid, remaining } = getDocAmounts(d);
+                  const { proposed, approved, paid, remaining } = getDocAmounts(d, allDocs);
                   const due = calculateDocumentDueInfo(d);
 
                   return (
@@ -1175,7 +1208,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {trackingPagination.displayedItems.map((d) => {
-                      const { proposed, approved, paid, remaining } = getDocAmounts(d);
+                      const { proposed, approved, paid, remaining } = getDocAmounts(d, allDocs);
                       const due = calculateDocumentDueInfo(d);
                       return (
                         <tr key={d.id} onClick={() => onViewDetail(d)} className="hover:bg-slate-50 cursor-pointer">

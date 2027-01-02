@@ -35,6 +35,10 @@ export const CompanyDetailPage: React.FC = () => {
   // Form Info & Expiry
   const [editName, setEditName] = useState('');
   const [editSlogan, setEditSlogan] = useState('');
+  const [editLogoUrl, setEditLogoUrl] = useState('');
+  const [editHotline, setEditHotline] = useState('');
+  const [editBrandingEmail, setEditBrandingEmail] = useState('');
+  const [editAddress, setEditAddress] = useState('');
   const [editPlan, setEditPlan] = useState('standard');
   const [editMaxUsers, setEditMaxUsers] = useState(25);
   const [editExpiresAt, setEditExpiresAt] = useState('');
@@ -65,8 +69,12 @@ export const CompanyDetailPage: React.FC = () => {
       setAdmins(res.company_admins || []);
       setUserCount(res.user_count || 0);
 
-      setEditName(res.company.name || '');
-      setEditSlogan(res.company.slogan || '');
+      setEditName((res.branding?.company_name || res.company.name || '').slice(0, 25));
+      setEditSlogan((res.branding?.company_slogan ?? res.company.slogan ?? '').slice(0, 28));
+      setEditLogoUrl(res.branding?.company_logo || res.company.logo_url || '');
+      setEditHotline(res.branding?.hotline || res.company.hotline || '');
+      setEditBrandingEmail(res.branding?.email || res.company.admin_email || '');
+      setEditAddress(res.branding?.address || res.company.address || '');
       setEditPlan(res.company.plan || 'standard');
       setEditMaxUsers(res.company.max_users || 25);
       setEditExpiresAt(res.company.expiry_date ? String(res.company.expiry_date).slice(0, 10) : '');
@@ -86,6 +94,18 @@ export const CompanyDetailPage: React.FC = () => {
     void loadDetail();
   }, [id]);
 
+  const handleEditLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setEditLogoUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSaveInfo = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!id) return;
@@ -93,8 +113,12 @@ export const CompanyDetailPage: React.FC = () => {
     setMessage(null);
     try {
       await platformApi.updateCompanyStatus(id, {
-        name: editName.trim(),
-        slogan: editSlogan.trim(),
+        name: editName.trim().slice(0, 25),
+        slogan: editSlogan.trim().slice(0, 28),
+        logo_url: editLogoUrl.trim() || null,
+        hotline: editHotline.trim() || null,
+        email: editBrandingEmail.trim().toLowerCase() || null,
+        address: editAddress.trim() || null,
         plan: editPlan,
         max_users: Number(editMaxUsers) || 25,
         expires_at: editExpiresAt || null,
@@ -272,21 +296,84 @@ export const CompanyDetailPage: React.FC = () => {
         <form onSubmit={handleSaveInfo} className="bg-white border border-[#D4D4D8] rounded-lg p-5 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#18181B] mb-1">Tên công ty</label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-semibold text-[#18181B]">Tên công ty hiển thị</label>
+                <span className="text-[11px] font-mono text-[#71717A] tabular-nums">{editName.length}/25</span>
+              </div>
               <input
                 required
+                maxLength={25}
                 value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                className="w-full h-9 px-3 border border-[#D4D4D8] rounded-md text-xs text-[#18181B] outline-none focus:border-[#932616]"
+                onChange={(e) => setEditName(e.target.value.slice(0, 25))}
+                className="w-full h-9 px-3 border border-slate-200 rounded-lg text-xs text-[#18181B] outline-none focus:border-[#932616]"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#18181B] mb-1">Slogan</label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-semibold text-[#18181B]">Slogan</label>
+                <span className="text-[11px] font-mono text-[#71717A] tabular-nums">{editSlogan.length}/28</span>
+              </div>
               <input
+                maxLength={28}
                 value={editSlogan}
-                onChange={(e) => setEditSlogan(e.target.value)}
-                className="w-full h-9 px-3 border border-[#D4D4D8] rounded-md text-xs text-[#18181B] outline-none focus:border-[#932616]"
+                onChange={(e) => setEditSlogan(e.target.value.slice(0, 28))}
+                className="w-full h-9 px-3 border border-slate-200 rounded-lg text-xs text-[#18181B] outline-none focus:border-[#932616]"
               />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#18181B] mb-1">Hotline</label>
+              <input
+                value={editHotline}
+                onChange={(e) => setEditHotline(e.target.value)}
+                placeholder="090xxxxxxx"
+                className="w-full h-9 px-3 border border-slate-200 rounded-lg text-xs text-[#18181B] outline-none focus:border-[#932616]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#18181B] mb-1">Email thương hiệu</label>
+              <input
+                type="email"
+                value={editBrandingEmail}
+                onChange={(e) => setEditBrandingEmail(e.target.value)}
+                placeholder="contact@congty.vn"
+                className="w-full h-9 px-3 border border-slate-200 rounded-lg text-xs text-[#18181B] outline-none focus:border-[#932616]"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-[#18181B] mb-1">Địa chỉ</label>
+              <input
+                value={editAddress}
+                onChange={(e) => setEditAddress(e.target.value)}
+                placeholder="Địa chỉ trụ sở..."
+                className="w-full h-9 px-3 border border-slate-200 rounded-lg text-xs text-[#18181B] outline-none focus:border-[#932616]"
+              />
+            </div>
+            <div className="sm:col-span-2 lg:col-span-3">
+              <label className="block text-xs font-semibold text-[#18181B] mb-1">Logo công ty (URL hoặc tải ảnh)</label>
+              <div className="flex items-center gap-2">
+                {editLogoUrl && (
+                  <img src={editLogoUrl} alt="Logo preview" className="w-9 h-9 rounded-lg border border-slate-200 object-contain bg-white shrink-0 p-0.5" />
+                )}
+                <input
+                  value={editLogoUrl}
+                  onChange={(e) => setEditLogoUrl(e.target.value)}
+                  placeholder="https://... hoặc chọn ảnh bên phải"
+                  className="flex-1 h-9 px-3 border border-slate-200 rounded-lg text-xs text-[#18181B] outline-none focus:border-[#932616]"
+                />
+                <label className="h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-[#18181B] inline-flex items-center cursor-pointer shrink-0">
+                  Chọn ảnh
+                  <input type="file" accept="image/*" onChange={handleEditLogoFileChange} className="hidden" />
+                </label>
+                {editLogoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setEditLogoUrl('')}
+                    className="h-9 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-600 cursor-pointer shrink-0"
+                  >
+                    Xóa logo
+                  </button>
+                )}
+              </div>
             </div>
             <div>
               <label className="block text-xs font-semibold text-[#18181B] mb-1">Gói dịch vụ</label>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { InfoText } from './StatusDot';
 
 export interface KanbanColumn<T> {
   id: string;
@@ -39,9 +40,9 @@ export function StatusKanbanBoard<T>({
               <span className={`w-2.5 h-2.5 rounded-full ${col.headerColorClass || 'bg-primary'}`} />
               <h4 className="text-xs font-bold text-slate-800 tracking-tight">{col.title}</h4>
             </div>
-            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 shadow-2xs">
+            <InfoText>
               {col.badge !== undefined ? col.badge : col.items.length}
-            </span>
+            </InfoText>
           </div>
 
           {/* Danh sách thẻ */}

@@ -55,8 +55,8 @@ export const ChartEmptyState: React.FC<{
         </svg>
       )}
       {variant === 'donut' && (
-        <div className="w-32 h-32 rounded-full border-[14px] border-dashed border-slate-200/90 flex items-center justify-center">
-          <div className="w-16 h-16 rounded-full border border-slate-200/70 bg-slate-50/70" />
+        <div /* allow-badge-border */ className="w-32 h-32 rounded-full border-[14px] border-dashed border-slate-200/90 flex items-center justify-center">
+          <div /* allow-badge-border */ className="w-16 h-16 rounded-full border border-slate-200/70 bg-slate-50/70" />
         </div>
       )}
       {variant === 'list' && (
@@ -205,7 +205,7 @@ export const InteractiveDonutPanel: React.FC<{
   return (
     <div className="h-full w-full flex flex-col sm:flex-row items-center gap-3">
       <div className="relative w-full sm:w-[48%] h-[165px] sm:h-full shrink-0 flex items-center justify-center">
-        <div className="pointer-events-none absolute w-[112px] h-[112px] rounded-full border border-slate-100 shadow-inner bg-slate-50/40" />
+        <div /* allow-badge-border */ className="pointer-events-none absolute w-[112px] h-[112px] rounded-full border border-slate-100 shadow-inner bg-slate-50/40" />
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
           <span
             className="text-[11px] font-bold uppercase tracking-wider truncate max-w-[92px]"

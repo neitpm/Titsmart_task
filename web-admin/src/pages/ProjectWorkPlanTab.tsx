@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { StatusDot } from '@/components/common/StatusDot';
 import { useParams } from 'react-router-dom';
 import {
   ResponsiveContainer,
@@ -677,7 +678,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
               ].filter(Boolean).length;
               return (
                 <>
-                  <button
+                  <button /* allow-badge-border */
                     type="button"
                     onClick={() => setShowFilterPopover((prev) => !prev)}
                     className={`h-[32px] px-2.5 rounded-none text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors border ${
@@ -848,7 +849,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
               </button>
             </div>
 
-            <button
+            <button /* allow-badge-border */
               type="button"
               onClick={() => setShowChart(!showChart)}
               className={`w-6 h-[28px] flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
@@ -1021,7 +1022,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
           )}
 
           {/* Nút bật/tắt biểu đồ */}
-          <button
+          <button /* allow-badge-border */
             type="button"
             onClick={() => setShowChart(!showChart)}
             className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors cursor-pointer h-[30px] ${
@@ -1295,23 +1296,26 @@ export const ProjectWorkPlanTab: React.FC = () => {
                               </div>
                             </div>
 
-                            <span className={`px-1.5 py-0.5 rounded-sm text-[11px] font-bold border shrink-0 ${
-                              task.isDone
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                : task.isOverdue
-                                ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                : task.isToday
-                                ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                : 'bg-blue-50 text-[#002060] border-blue-200'
-                            }`}>
-                              {task.isDone
-                                ? 'Hoàn thành'
-                                : task.isOverdue
-                                ? 'Quá hạn'
-                                : task.isToday
-                                ? 'Đến hạn hôm nay'
-                                : task.status || 'Chờ làm'}
-                            </span>
+                            <StatusDot
+                              status={
+                                task.isDone
+                                  ? 'Hoàn thành'
+                                  : task.isOverdue
+                                  ? 'Quá hạn'
+                                  : task.isToday
+                                  ? 'Đến hạn hôm nay'
+                                  : task.status || 'Chờ làm'
+                              }
+                              tone={
+                                task.isDone
+                                  ? 'success'
+                                  : task.isOverdue
+                                  ? 'danger'
+                                  : task.isToday
+                                  ? 'warning'
+                                  : 'info'
+                              }
+                            />
                           </div>
 
                           {/* Row 2: Metadata (Assignee, Due Date, Progress %) */}
@@ -1420,6 +1424,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
                               e.stopPropagation();
                               setSelectedTaskDetail(task);
                             }}
+                            // allow-badge-border
                             className={`p-1 rounded text-[11px] border transition-all cursor-pointer flex items-center justify-between gap-1 shadow-2xs ${
                               task.isDone
                                 ? 'bg-emerald-50 text-emerald-800 border-emerald-200 line-through opacity-75'
@@ -1495,6 +1500,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
                         <div
                           key={task.id}
                           onClick={() => setSelectedTaskDetail(task)}
+                          // allow-badge-border
                           className={`p-2 rounded-md border transition-all cursor-pointer shadow-2xs flex flex-col gap-1 ${
                             task.isDone
                               ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
@@ -1602,32 +1608,18 @@ export const ProjectWorkPlanTab: React.FC = () => {
 
                       {/* Mức ưu tiên */}
                       <td className="py-1.5 px-2 text-center whitespace-nowrap">
-                        <span
-                          className={`text-[11px] font-bold px-1.5 py-0.5 rounded-sm border ${
-                            task.priority === 'High'
-                              ? 'bg-rose-50 text-rose-700 border-rose-200'
-                              : task.priority === 'Medium'
-                              ? 'bg-amber-50 text-amber-700 border-amber-200'
-                              : 'bg-slate-50 text-slate-600 border-slate-200'
-                          }`}
-                        >
-                          {task.priority === 'High' ? 'Cao' : task.priority === 'Medium' ? 'Thường' : 'Thấp'}
-                        </span>
+                        <StatusDot
+                          status={task.priority === 'High' ? 'Cao' : task.priority === 'Medium' ? 'Thường' : 'Thấp'}
+                          tone={task.priority === 'High' ? 'danger' : task.priority === 'Medium' ? 'warning' : 'neutral'}
+                        />
                       </td>
 
                       {/* Trạng thái */}
                       <td className="py-1.5 px-2.5 text-center whitespace-nowrap">
-                        <span
-                          className={`text-[11px] font-bold px-2 py-0.5 rounded-sm border ${
-                            task.isDone
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : task.isOverdue
-                              ? 'bg-rose-50 text-rose-700 border-rose-200'
-                              : 'bg-blue-50 text-blue-700 border-blue-200'
-                          }`}
-                        >
-                          {task.isDone ? 'Hoàn thành' : task.isOverdue ? 'Quá hạn' : task.status || 'Đang làm'}
-                        </span>
+                        <StatusDot
+                          status={task.isDone ? 'Hoàn thành' : task.isOverdue ? 'Quá hạn' : task.status || 'Đang làm'}
+                          tone={task.isDone ? 'success' : task.isOverdue ? 'danger' : 'info'}
+                        />
                       </td>
                     </tr>
                   );
@@ -1656,15 +1648,10 @@ export const ProjectWorkPlanTab: React.FC = () => {
                     ? `#${selectedTaskDetail.stt}`
                     : 'TASK'}
                 </span>
-                <span
-                  className={`text-[11px] font-bold px-2 py-0.5 rounded-sm border ${
-                    selectedTaskDetail.isDone
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : 'bg-blue-50 text-blue-700 border-blue-200'
-                  }`}
-                >
-                  {selectedTaskDetail.isDone ? 'Đã hoàn thành' : selectedTaskDetail.status || 'Đang làm'}
-                </span>
+                <StatusDot
+                  status={selectedTaskDetail.isDone ? 'Đã hoàn thành' : selectedTaskDetail.status || 'Đang làm'}
+                  tone={selectedTaskDetail.isDone ? 'success' : 'info'}
+                />
               </div>
               <h3 className="text-sm font-bold text-slate-900 leading-snug">{selectedTaskDetail.name}</h3>
             </div>
@@ -1700,6 +1687,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
                 type="button"
                 onClick={() => handleToggleTaskDone(selectedTaskDetail)}
                 className={`px-3 py-1.5 rounded-md text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  // allow-badge-border
                   selectedTaskDetail.isDone
                     ? 'bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100'
                     : 'bg-emerald-600 text-white hover:bg-emerald-700'

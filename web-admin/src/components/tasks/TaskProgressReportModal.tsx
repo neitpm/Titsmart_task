@@ -520,7 +520,7 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
                 )}
 
                 {preview.isOverVolume && (
-                  <div className="px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 tabular-nums">
+                  <div /* allow-badge-border */ className="px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 tabular-nums">
                     Vượt định mức +{preview.extraVolume} {unitLabel} ({preview.newCumulativeVolume}/{totalVolume} {unitLabel}).
                     {confirmOverVolume ? ' Bấm nút bên dưới để xác nhận gửi.' : ''}
                   </div>
@@ -597,7 +597,7 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
               </div>
 
               {errorMsg && (
-                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+                <div /* allow-badge-border */ className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
                   {errorMsg}
                 </div>
               )}

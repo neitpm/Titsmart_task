@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Modal } from '../common/Modal';
+import { AlertCircle, Send } from 'lucide-react';
 import { CustomSelect } from '../common/CustomSelect';
 import { StatusTransitionPill } from '../common/EnterpriseModalBlocks';
 import { useUIStore } from '../../services/uiStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
+import { StatusDot, InfoText } from '@/components/common/StatusDot';
 import { PurchaseRequest, PurchaseRequestItem, ProjectMaterialPlan, Engineer } from '../../types';
 import { isHighestLevelPerson, isTechnicalAdminUser, getHighestRankLeader } from '../../utils/taskPermission';
 
@@ -241,19 +243,15 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
               toLabel="Gửi phê duyệt (Submitted)"
               tone="blue"
             />
-            <span
-              className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${
-                priority === 'urgent'
-                  ? 'bg-rose-50 text-rose-700 border-rose-200'
-                  : 'bg-slate-100 text-slate-600 border-slate-200'
-              }`}
-            >
-              Mức độ: {priority === 'urgent' ? 'Khẩn cấp' : 'Bình thường'} · {selectedItems.length} mục
-            </span>
+            <StatusDot
+              status={priority === 'urgent' ? 'Khẩn cấp' : 'Bình thường'}
+              customText={`Mức độ: ${priority === 'urgent' ? 'Khẩn cấp' : 'Bình thường'} · ${selectedItems.length} mục`}
+              tone={priority === 'urgent' ? 'danger' : 'neutral'}
+            />
           </div>
         )}
         {/* Banner thông tin dự án */}
-        <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-lg flex items-center justify-between text-xs text-blue-900">
+        <div /* allow-badge-border */ className="p-3 bg-blue-50/70 border border-blue-200 rounded-lg flex items-center justify-between text-xs text-blue-900">
           <div>
             <span className="font-semibold text-slate-500">Dự án: </span>
             <span className="font-bold">{projectName || projectCode}</span>
@@ -317,9 +315,9 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
                       <td className="py-2 px-2 font-medium text-slate-800">
                         <span>{item.jobContent}</span>
                         {isSupplementItem(item) && (
-                          <span className="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold whitespace-nowrap">
+                          <InfoText subtleBg className="ml-1.5 text-amber-700">
                             Mua bổ sung
-                          </span>
+                          </InfoText>
                         )}
                       </td>
                       <td className="py-2 px-2 text-center text-slate-600 font-semibold">{item.unit || '-'}</td>
@@ -340,6 +338,7 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
                             diff > 0 
                               ? 'border-amber-400 bg-amber-50/50 text-amber-900 focus:ring-1 focus:ring-amber-500' 
                               : diff < 0 
+                                // allow-badge-border
                                 ? 'border-sky-300 bg-sky-50/40 text-sky-900 focus:ring-1 focus:ring-sky-500' 
                                 : 'border-slate-300 bg-white text-slate-800 focus:ring-1 focus:ring-primary'
                           }`}
@@ -513,8 +512,8 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
         </div>
 
         {formError && (
-          <div className="px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 flex items-center gap-1.5">
-            <span className="material-symbols-outlined text-[16px]">error</span>
+          <div /* allow-badge-border */ className="px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 flex items-center gap-1.5">
+            <AlertCircle size={15} strokeWidth={2} className="shrink-0" />
             <span>{formError}</span>
           </div>
         )}
@@ -534,9 +533,9 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
             className="h-9 px-3.5 bg-primary hover:opacity-95 text-white rounded-lg text-xs font-semibold transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
           >
             {isSubmitting ? (
-              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+              <span /* allow-badge-border */ className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
             ) : (
-              <span className="material-symbols-outlined text-base">send</span>
+              <Send size={15} strokeWidth={1.85} />
             )}
             <span>Gửi Yêu Cầu Mua Hàng</span>
           </button>

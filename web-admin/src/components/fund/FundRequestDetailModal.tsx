@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Modal } from '../common/Modal';
+import { FileText, Upload } from 'lucide-react';
 import { CustomSelect } from '../common/CustomSelect';
 import { BeforeAfterDiffCard, ApprovalWorkflowStepper } from '../common/EnterpriseModalBlocks';
 import { useUIStore } from '../../services/uiStore';
+import { StatusDot } from '@/components/common/StatusDot';
 import { uploadAttachment } from '../../utils/fileUploadHelper';
 import { numberToVietnameseWords } from '../../utils/currencyToWords';
 import {
@@ -348,24 +350,17 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
               const passed = curStepIdx > idx;
               return (
                 <React.Fragment key={step.key}>
-                  <span
-                    className={`px-2 py-0.5 rounded border font-semibold ${
-                      active
-                        ? 'bg-[#002060] text-white border-[#002060]'
-                        : passed
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : 'bg-slate-50 text-slate-500 border-slate-200'
-                    }`}
-                  >
-                    {step.label}
-                  </span>
+                  <StatusDot
+                    status={step.label}
+                    tone={active ? 'info' : passed ? 'success' : 'neutral'}
+                  />
                   {idx < TIMELINE_STEPS.length - 1 && <span className="text-slate-300">→</span>}
                 </React.Fragment>
               );
             })}
           </div>
           <div className="flex items-center gap-2">
-            <span className={`px-2 py-0.5 rounded border font-bold ${statusMeta.badge}`}>{statusMeta.label}</span>
+            <StatusDot status={statusMeta.label} />
             {onOpenProject && req.projectCode && (
               <button
                 type="button"
@@ -518,14 +513,14 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
                     </label>
                   </div>
                   {errorMsg && (
-                    <div className="mt-1.5 px-2.5 py-1.5 rounded border border-rose-200 bg-rose-50 text-[11px] font-semibold text-rose-700">
+                    <div /* allow-badge-border */ className="mt-1.5 px-2.5 py-1.5 rounded border border-rose-200 bg-rose-50 text-[11px] font-semibold text-rose-700">
                       {errorMsg}
                     </div>
                   )}
                   {uncDocs.length > 0 && (
                     <div className="mt-1.5 space-y-1.5">
                       {uncDocs.map((doc, idx) => (
-                        <div key={`${doc.url}-${idx}`} className="p-2 border border-emerald-200 bg-emerald-50/50 rounded flex items-center justify-between gap-2">
+                        <div /* allow-badge-border */ key={`${doc.url}-${idx}`} className="p-2 border border-emerald-200 bg-emerald-50/50 rounded flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
                             {/\.(png|jpe?g|webp|gif)(\?|$)/i.test(doc.url) ? (
                               <img
@@ -535,7 +530,7 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
                                 className="w-9 h-9 object-cover rounded border border-slate-200 shrink-0 cursor-pointer"
                               />
                             ) : (
-                              <span className="material-symbols-outlined text-emerald-700 text-[18px] shrink-0">description</span>
+                              <FileText size={16} strokeWidth={1.85} className="text-emerald-700 shrink-0" />
                             )}
                             <div className="min-w-0">
                               <div className="text-[11px] font-bold text-emerald-800 truncate">
@@ -557,6 +552,7 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setUncDocs((prev) => prev.filter((_, i) => i !== idx))}
+                                // allow-badge-border
                                 className="px-2 py-1 text-[11px] font-semibold bg-white border border-rose-200 rounded text-rose-600 hover:bg-rose-50 cursor-pointer"
                               >
                                 Xóa
@@ -637,7 +633,7 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
 
         {/* Khối chỉnh sửa thông tin phiếu khi chưa chi */}
         {isEditingDetails && canEditDetails && (
-          <div className="p-3 bg-amber-50/40 border border-amber-200 rounded space-y-2.5">
+          <div /* allow-badge-border */ className="p-3 bg-amber-50/40 border border-amber-200 rounded space-y-2.5">
             <div className="text-xs font-bold text-slate-800">Chỉnh sửa thông tin phiếu cấp quỹ</div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
@@ -730,7 +726,7 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
             <div className="flex items-center justify-between gap-2">
               <div className="text-xs font-bold text-slate-800">Bổ sung / Cập nhật chứng từ UNC</div>
               <label className="h-7 px-2.5 rounded border border-[#002060] bg-white hover:bg-blue-50 text-[11px] font-bold text-[#002060] inline-flex items-center gap-1 cursor-pointer">
-                <span className="material-symbols-outlined text-[14px]">upload_file</span>
+                <Upload size={14} strokeWidth={1.85} />
                 <span>{uploadingUnc ? 'Đang tải...' : 'Tải thêm UNC'}</span>
                 <input
                   type="file"
@@ -847,7 +843,7 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
         )}
 
         {errorMsg && (
-          <div className="px-3 py-2 rounded border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700">
+          <div /* allow-badge-border */ className="px-3 py-2 rounded border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700">
             {errorMsg}
           </div>
         )}
@@ -877,6 +873,7 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
                     }
                     runTransition('REJECTED');
                   }}
+                  // allow-badge-border
                   className="px-3 py-1.5 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer disabled:opacity-50"
                 >
                   Từ chối
@@ -891,6 +888,7 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
                     }
                     runTransition('NEED_MORE_INFO');
                   }}
+                  // allow-badge-border
                   className="px-3 py-1.5 rounded border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold cursor-pointer disabled:opacity-50"
                 >
                   Yêu cầu bổ sung
@@ -961,7 +959,7 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
       {(submitting || uploadingUnc) && (
         <div className="fixed inset-0 z-[100050] bg-slate-900/45 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl border border-slate-200 shadow-lg px-5 py-4 flex items-center gap-3">
-            <span className="w-5 h-5 border-2 border-primary/25 border-t-primary rounded-full animate-spin shrink-0" />
+            <span /* allow-badge-border */ className="w-5 h-5 border-2 border-primary/25 border-t-primary rounded-full animate-spin shrink-0" />
             <div className="text-xs font-bold text-slate-800">
               {uploadingUnc ? 'Đang tải chứng từ UNC lên Cloud...' : 'Đang xử lý và đồng bộ phiếu cấp quỹ...'}
             </div>

@@ -29,6 +29,10 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [slogan, setSlogan] = useState('PROJECT MANAGER');
+  const [logoUrl, setLogoUrl] = useState('');
+  const [hotline, setHotline] = useState('');
+  const [address, setAddress] = useState('');
+  const [brandingEmail, setBrandingEmail] = useState('');
   const [taxCode, setTaxCode] = useState('');
   const [plan, setPlan] = useState('standard');
   const [maxUsers, setMaxUsers] = useState(25);
@@ -70,6 +74,18 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
     );
   };
 
+  const handleLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setLogoUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -77,8 +93,12 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
     try {
       await platformApi.createCompany({
         code: code.trim().toUpperCase(),
-        name: name.trim(),
-        slogan: slogan.trim() || 'PROJECT MANAGER',
+        name: name.trim().slice(0, 25),
+        slogan: (slogan.trim() || 'PROJECT MANAGER').slice(0, 28),
+        logo_url: logoUrl.trim() || undefined,
+        hotline: hotline.trim() || adminPhone.trim() || undefined,
+        address: address.trim() || undefined,
+        email: brandingEmail.trim().toLowerCase() || adminEmail.trim().toLowerCase() || undefined,
         tax_code: taxCode.trim() || undefined,
         plan,
         max_users: Number(maxUsers) || 25,
@@ -150,23 +170,77 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-[#18181B] mb-1">
-                  Tên công ty <span className="text-[#BA1A1A]">*</span>
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-semibold text-[#18181B]">
+                    Tên công ty hiển thị <span className="text-[#BA1A1A]">*</span>
+                  </label>
+                  <span className="text-[11px] font-mono text-[#71717A] tabular-nums">{name.length}/25</span>
+                </div>
                 <input
                   required
+                  maxLength={25}
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="VD: Công ty TNHH Xây dựng & Cơ điện ABC"
-                  className="w-full h-9 px-3 border border-[#D4D4D8] rounded-md text-xs text-[#18181B] focus:border-[#932616] outline-none"
+                  onChange={(e) => setName(e.target.value.slice(0, 25))}
+                  placeholder="VD: CÔNG TY TNHH ABC"
+                  className="w-full h-9 px-3 border border-slate-200 rounded-lg text-xs text-[#18181B] focus:border-[#932616] outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#18181B] mb-1">Slogan / Khẩu hiệu</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-semibold text-[#18181B]">Slogan / Khẩu hiệu</label>
+                  <span className="text-[11px] font-mono text-[#71717A] tabular-nums">{slogan.length}/28</span>
+                </div>
                 <input
+                  maxLength={28}
                   value={slogan}
-                  onChange={(e) => setSlogan(e.target.value)}
-                  className="w-full h-9 px-3 border border-[#D4D4D8] rounded-md text-xs text-[#18181B] focus:border-[#932616] outline-none"
+                  onChange={(e) => setSlogan(e.target.value.slice(0, 28))}
+                  className="w-full h-9 px-3 border border-slate-200 rounded-lg text-xs text-[#18181B] focus:border-[#932616] outline-none"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-[#18181B] mb-1">Logo công ty (URL hoặc tải ảnh)</label>
+                <div className="flex items-center gap-2">
+                  {logoUrl && (
+                    <img src={logoUrl} alt="Logo preview" className="w-9 h-9 rounded-lg border border-slate-200 object-contain bg-white shrink-0 p-0.5" />
+                  )}
+                  <input
+                    value={logoUrl}
+                    onChange={(e) => setLogoUrl(e.target.value)}
+                    placeholder="https://... hoặc chọn ảnh bên phải"
+                    className="flex-1 h-9 px-3 border border-slate-200 rounded-lg text-xs text-[#18181B] focus:border-[#932616] outline-none"
+                  />
+                  <label className="h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-[#18181B] inline-flex items-center cursor-pointer shrink-0">
+                    Chọn ảnh
+                    <input type="file" accept="image/*" onChange={handleLogoFileChange} className="hidden" />
+                  </label>
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B] mb-1">Hotline</label>
+                <input
+                  value={hotline}
+                  onChange={(e) => setHotline(e.target.value)}
+                  placeholder="090xxxxxxx"
+                  className="w-full h-9 px-3 border border-slate-200 rounded-lg text-xs text-[#18181B] focus:border-[#932616] outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B] mb-1">Email thương hiệu</label>
+                <input
+                  type="email"
+                  value={brandingEmail}
+                  onChange={(e) => setBrandingEmail(e.target.value)}
+                  placeholder="contact@congty.vn"
+                  className="w-full h-9 px-3 border border-slate-200 rounded-lg text-xs text-[#18181B] focus:border-[#932616] outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B] mb-1">Địa chỉ</label>
+                <input
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="Địa chỉ trụ sở..."
+                  className="w-full h-9 px-3 border border-slate-200 rounded-lg text-xs text-[#18181B] focus:border-[#932616] outline-none"
                 />
               </div>
               <div>

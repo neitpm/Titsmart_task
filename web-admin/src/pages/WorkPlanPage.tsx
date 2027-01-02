@@ -871,6 +871,7 @@ export const WorkPlanPage: React.FC = () => {
       bgClass = 'bg-white text-emerald-700 border-slate-200 border-l-2 border-l-emerald-600 line-through opacity-80';
       icon = 'check_circle';
     } else if (task.deadlineStatus === 'overdue') {
+      // allow-badge-border
       bgClass = 'bg-white text-rose-700 border-rose-200 border-l-2 border-l-rose-600 font-bold hover:bg-rose-50/40';
       icon = 'warning';
     } else if (task.deadlineStatus === 'due_today') {
@@ -1274,6 +1275,7 @@ export const WorkPlanPage: React.FC = () => {
                     setStatusFilter(next);
                     if (next === 'overdue') setViewMode('agenda');
                   }}
+                  // allow-badge-border
                   className="px-2.5 py-1 rounded text-xs font-bold border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
                 >
                   Xem việc quá hạn ({stats.overdue})
@@ -1717,7 +1719,7 @@ export const WorkPlanPage: React.FC = () => {
 
                             {/* Row 3: Progress Bar + % */}
                             <div className="flex items-center justify-between gap-2.5 mt-2 pl-1">
-                              <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
+                              <div /* allow-badge-border */ className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
                                 <div
                                   className="h-full bg-[#002060] rounded-full transition-all"
                                   style={{ width: `${t.progress || 0}%` }}
@@ -2024,19 +2026,19 @@ export const WorkPlanPage: React.FC = () => {
                         </div>
                       ) : (
                         col.tasks.map((task) => (
-                          <div
+                          <div /* allow-badge-border */
                             key={task.id}
-                            onClick={() => setSelectedTaskDetail(task)}
-                            className={`p-2.5 rounded-md border transition-all shadow-2xs hover:shadow-xs cursor-pointer ${
-                              task.isDone
-                                ? 'bg-slate-50 border-slate-200 opacity-70'
-                                : task.deadlineStatus === 'overdue'
-                                ? 'bg-rose-50 border-rose-300'
-                                : task.deadlineStatus === 'due_today'
-                                ? 'bg-amber-50 border-amber-300'
-                                : 'bg-white border-slate-200 hover:border-primary/50'
-                            }`}
-                          >
+                              onClick={() => setSelectedTaskDetail(task)}
+                              className={`p-2.5 rounded-md border transition-all shadow-2xs hover:shadow-xs cursor-pointer ${
+                                task.isDone
+                                  ? 'bg-slate-50 border-slate-200 opacity-70'
+                                  : task.deadlineStatus === 'overdue'
+                                  ? 'bg-rose-50 border-rose-300'
+                                  : task.deadlineStatus === 'due_today'
+                                  ? 'bg-amber-50 border-amber-300'
+                                  : 'bg-white border-slate-200 hover:border-primary/50'
+                              }`}
+                            >
                             <div className="flex items-start justify-between gap-1 mb-1">
                               <span className="text-[11px] font-bold text-slate-500 truncate max-w-[110px]">
                                 {task.projectName || task.projectCode}
@@ -2678,6 +2680,7 @@ export const WorkPlanPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setPlanTaskToDelete(selectedTaskDetail)}
+                    // allow-badge-border
                     className="px-3 py-1.5 text-xs font-bold rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors flex items-center gap-1 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-base">delete</span>
@@ -2688,6 +2691,7 @@ export const WorkPlanPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => openEditPlanModal(selectedTaskDetail)}
+                    // allow-badge-border
                     className="px-3 py-1.5 text-xs font-bold rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition-colors flex items-center gap-1 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-base">edit</span>

@@ -129,7 +129,7 @@ const ApprovalTimeline: React.FC<{ req: PaymentRequest; threshold: number }> = (
 
   if (['REJECTED', 'CANCELLED'].includes(req.status)) {
     return (
-      <div className="flex items-center gap-2 p-2 bg-rose-50 rounded-none border border-rose-200 text-xs text-rose-700 font-semibold">
+      <div /* allow-badge-border */ className="flex items-center gap-2 p-2 bg-rose-50 rounded-none border border-rose-200 text-xs text-rose-700 font-semibold">
         <span className="material-symbols-outlined text-[16px]">cancel</span>
         {req.status === 'REJECTED' ? `Đã từ chối${req.rejectReason ? `: ${req.rejectReason}` : ''}` : 'Đã hủy'}
       </div>
@@ -732,7 +732,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
             onChange: setFilterStatus,
             options: [
               { value: 'all', label: 'Tất cả trạng thái' },
-              { value: 'OVERDUE', label: '⚠️ Quá hạn' },
+              { value: 'OVERDUE', label: 'Quá hạn' },
               ...Object.entries(STATUS_LABELS).map(([k, v]) => ({ value: k, label: v.label })),
             ],
             minWidth: 'min-w-[90px]',
@@ -827,7 +827,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
         {(() => {
           const pendingCount = filteredRequests.filter(r => r.status.includes('PENDING')).length;
           return (
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded-none flex items-center justify-between text-xs font-bold text-amber-900 shadow-2xs">
+            <div /* allow-badge-border */ className="p-3 bg-amber-50 border border-amber-200 rounded-none flex items-center justify-between text-xs font-bold text-amber-900 shadow-2xs">
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-amber-600 text-lg">pending_actions</span>
                 <span>{pendingCount} yêu cầu chi đang chờ duyệt</span>
@@ -901,6 +901,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                         <button
                           type="button"
                           onClick={() => handleApproveByAccountant(req, false)}
+                          // allow-badge-border
                           className="flex-1 py-1.5 rounded-none bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-[11px] hover:bg-emerald-100 transition-colors flex items-center justify-center gap-1 cursor-pointer active:scale-95"
                         >
                           <span className="material-symbols-outlined text-sm">check_circle</span>
@@ -909,6 +910,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                         <button
                           type="button"
                           onClick={() => setActionReasonModal({ isOpen: true, type: 'REJECT', requestId: req.id, reason: '' })}
+                          // allow-badge-border
                           className="flex-1 py-1.5 rounded-none bg-rose-50 border border-rose-200 text-rose-700 font-bold text-[11px] hover:bg-rose-100 transition-colors flex items-center justify-center gap-1 cursor-pointer active:scale-95"
                         >
                           <span className="material-symbols-outlined text-sm">cancel</span>
@@ -921,6 +923,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                       <button
                         type="button"
                         onClick={() => setFundModal({ isOpen: true, request: req, docUrl: '', docName: '', note: '', isUploading: false })}
+                        // allow-badge-border
                         className="w-full py-1.5 rounded-none bg-blue-50 border border-blue-200 text-primary font-bold text-[11px] hover:bg-blue-100 transition-colors flex items-center justify-center gap-1 cursor-pointer active:scale-95"
                       >
                         <span className="material-symbols-outlined text-sm">account_balance_wallet</span>
@@ -1160,7 +1163,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
             </div>
             <div>
               <label className="block font-bold text-slate-700 mb-1">Tổng thanh toán</label>
-              <div className="h-8 flex items-center px-2.5 font-extrabold text-sm text-primary bg-blue-50 border border-blue-200 rounded">
+              <div /* allow-badge-border */ className="h-8 flex items-center px-2.5 font-extrabold text-sm text-primary bg-blue-50 border border-blue-200 rounded">
                 {(formData.amount + formData.vatAmount).toLocaleString('vi-VN')} đ
               </div>
               {(formData.amount + formData.vatAmount) <= threshold && (formData.amount + formData.vatAmount) > 0 && (
@@ -1285,7 +1288,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
 
             {/* Bank Info */}
             {detailModalRequest.paymentMethod === 'bank_transfer' && detailModalRequest.bankAccountNumber && (
-              <div className="p-3 bg-blue-50/50 rounded-none border border-blue-100">
+              <div /* allow-badge-border */ className="p-3 bg-blue-50/50 rounded-none border border-blue-100">
                 <span className="text-[11px] font-bold text-blue-600 uppercase">Thông tin chuyển khoản</span>
                 <div className="font-sans tabular-nums font-bold text-slate-800 text-sm mt-0.5">{detailModalRequest.bankName}: {detailModalRequest.bankAccountNumber}</div>
                 <div className="text-slate-600 font-semibold uppercase">{detailModalRequest.bankAccountHolder}</div>
@@ -1300,14 +1303,14 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
 
             {/* Reject / More Info */}
             {detailModalRequest.status === 'REJECTED' && detailModalRequest.rejectReason && (
-              <div className="p-3 bg-rose-50 rounded-none border border-rose-200">
+              <div /* allow-badge-border */ className="p-3 bg-rose-50 rounded-none border border-rose-200">
                 <span className="text-[11px] font-bold text-rose-700 uppercase block mb-1">Lý do từ chối</span>
                 <div className="text-rose-800 font-semibold">{detailModalRequest.rejectReason}</div>
                 {detailModalRequest.rejectedBy && <div className="text-[11px] text-rose-500 mt-0.5">Bởi {detailModalRequest.rejectedBy} lúc {detailModalRequest.rejectedAt?.slice(0, 16).replace('T', ' ')}</div>}
               </div>
             )}
             {detailModalRequest.status === 'NEED_MORE_INFO' && detailModalRequest.moreInfoReason && (
-              <div className="p-3 bg-amber-50 rounded-none border border-amber-200">
+              <div /* allow-badge-border */ className="p-3 bg-amber-50 rounded-none border border-amber-200">
                 <span className="text-[11px] font-bold text-amber-700 uppercase block mb-1">Thông tin cần bổ sung</span>
                 <div className="text-amber-800 font-semibold">{detailModalRequest.moreInfoReason}</div>
               </div>
@@ -1315,7 +1318,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
 
             {/* Delegate info */}
             {detailModalRequest.delegateApproverName && (
-              <div className="p-3 bg-orange-50 rounded-none border border-orange-200">
+              <div /* allow-badge-border */ className="p-3 bg-orange-50 rounded-none border border-orange-200">
                 <span className="text-[11px] font-bold text-orange-700 uppercase block mb-1">Duyệt thay (Kế toán vắng)</span>
                 <div className="text-orange-800 font-semibold">Duyệt bởi: {detailModalRequest.delegateApproverName}</div>
                 {detailModalRequest.delegateApprovedAt && <div className="text-[11px] text-orange-500 mt-0.5">Lúc {detailModalRequest.delegateApprovedAt.slice(0, 16).replace('T', ' ')}</div>}
@@ -1324,7 +1327,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
 
             {/* Fund paid info + Bổ sung UNC sau chi */}
             {detailModalRequest.status === 'PAID' && (
-              <div className="p-3 bg-emerald-50 rounded-none border border-emerald-200 space-y-1.5">
+              <div /* allow-badge-border */ className="p-3 bg-emerald-50 rounded-none border border-emerald-200 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-bold text-emerald-700 uppercase">Xác nhận chi quỹ</span>
                   {(isSystemAdmin(user) || isDirector(user) || isHighestLevelPerson(user) || hasPermission(user, 'PROCESS_FUND_TRANSFER')) && (
@@ -1480,7 +1483,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                 {/* Từ chối / Bổ sung */}
                 {canRejectOrNeedInfo(detailModalRequest) && ['PENDING_ACCOUNTANT_APPROVAL', 'PENDING_DELEGATE_APPROVAL', 'PENDING_APPROVAL'].includes(detailModalRequest.status) && (
                   <>
-                    <button type="button" onClick={() => setActionReasonModal({ isOpen: true, type: 'NEED_MORE_INFO', requestId: detailModalRequest.id, reason: '' })} className="px-3 py-1.5 rounded border border-amber-300 text-amber-700 hover:bg-amber-50 font-bold">Yêu cầu bổ sung</button>
+                    <button /* allow-badge-border */ type="button" onClick={() => setActionReasonModal({ isOpen: true, type: 'NEED_MORE_INFO', requestId: detailModalRequest.id, reason: '' })} className="px-3 py-1.5 rounded border border-amber-300 text-amber-700 hover:bg-amber-50 font-bold">Yêu cầu bổ sung</button>
                     <button type="button" onClick={() => setActionReasonModal({ isOpen: true, type: 'REJECT', requestId: detailModalRequest.id, reason: '' })} className="px-3 py-1.5 rounded border border-rose-300 text-rose-700 hover:bg-rose-50 font-bold">Từ chối</button>
                   </>
                 )}
@@ -1527,7 +1530,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
       <Modal isOpen={fundModal.isOpen} onClose={() => setFundModal({ isOpen: false, request: null, docUrl: '', docName: '', note: '', isUploading: false })} title="Xác nhận Đã Chi Tiền" icon="task_alt" size="md">
         <div className="p-4 space-y-3 text-xs">
           {fundModal.request && (
-            <div className="p-3 bg-emerald-50/60 rounded-none border border-emerald-200">
+            <div /* allow-badge-border */ className="p-3 bg-emerald-50/60 rounded-none border border-emerald-200">
               <div className="text-[11px] text-emerald-800 font-bold">Chi: {(fundModal.request.totalAmount || 0).toLocaleString('vi-VN')} đ</div>
               <div className="text-slate-600 text-[11px] mt-0.5">Người nhận: <strong>{fundModal.request.recipientName}</strong> • {fundModal.request.content}</div>
             </div>
@@ -1600,6 +1603,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                 triggerToast('Đang mở form Yêu cầu Cấp quỹ...', 'info');
               }
             }}
+            // allow-badge-border
             className="p-3.5 rounded-none border border-blue-200 bg-blue-50/60 hover:bg-blue-100/70 transition-all cursor-pointer flex items-center gap-3 group active:scale-98"
           >
             <div className="w-10 h-10 rounded-none bg-[#002060] text-white flex items-center justify-center shrink-0 shadow-xs">

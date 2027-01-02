@@ -18,6 +18,7 @@ import { CustomSelect } from '@/components/common/CustomSelect';
 import { ImportExportDropdown } from '../components/common/ImportExportDropdown';
 import { compareTaskStt, formatSectionTitle } from '../utils/taskTreeUtils';
 import { AuditInfoCell } from '../components/common/AuditInfoCell';
+import { AlertTriangle } from 'lucide-react';
 import { TaskDiscussionModal } from '../components/tasks/TaskDiscussionModal';
 import { appendTaskDiscussion, getLatestDiscussion, stripDiscussionThread, parseTaskDiscussions } from '../utils/taskDiscussion';
 import { getEngineersForProject } from '../utils/projectMemberUtils';
@@ -733,8 +734,8 @@ const hasSyncedRef = useRef(false);
     col_order_status: 112,
     col_progress: 112,
     col_assign: 145,
-    col_start_date: 105,
-    col_deadline: 105,
+    col_start_date: 152,
+    col_deadline: 120,
     col_finish_date: 100,
     col_note: 85,
     col_updated_by: 120,
@@ -3242,6 +3243,7 @@ const hasSyncedRef = useRef(false);
               <div className="py-12 flex items-center justify-center gap-2.5 text-slate-500 bg-white rounded-none border border-slate-200 shadow-2xs">
                 <span
                   style={{ borderRadius: '9999px' }}
+                  // allow-badge-border
                   className="w-5 h-5 border-2 border-[#002060] border-t-transparent rounded-full animate-spin shrink-0"
                 />
                 <span className="text-xs font-semibold">Đang tải dữ liệu...</span>
@@ -3307,6 +3309,7 @@ const hasSyncedRef = useRef(false);
                         setSliderTask(t);
                         setSliderProgressVal(pct);
                       }}
+                      // allow-badge-border
                       className={`px-2 py-0.5 rounded text-xs font-sans tabular-nums font-bold shrink-0 cursor-pointer active:scale-95 ${
                         isFinished
                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
@@ -3552,8 +3555,8 @@ const hasSyncedRef = useRef(false);
                {(hasPermission(authStore.user, 'ASSIGN_TASKS') || tasks.some(task => isUserTaskAssignee(authStore.user, task, engineers))) && (
                 <>
                   <col style={{ width: colWidths.col_assign }} />
-                  <col style={{ width: colWidths.col_start_date }} />
-                  <col style={{ width: colWidths.col_deadline }} />
+                  <col style={{ width: Math.max(Number(colWidths.col_start_date || 0), 152) }} />
+                  <col style={{ width: Math.max(Number(colWidths.col_deadline || 0), 120) }} />
                   <col style={{ width: colWidths.col_finish_date }} />
                 </>
               )}
@@ -3572,7 +3575,7 @@ const hasSyncedRef = useRef(false);
                  {(hasPermission(authStore.user, 'ASSIGN_TASKS') || tasks.some(task => isUserTaskAssignee(authStore.user, task, engineers))) && (
                     <>
                       <th className="relative py-2 px-2 w-[165px] min-w-[165px] text-center border-b border-r border-slate-200 whitespace-nowrap">GIAO VIỆC<ColumnResizeHandle onMouseDown={(e) => startTaskColResize('col_assign', e)} /></th>
-                      <th className="relative py-2 px-2 w-[130px] min-w-[130px] text-center border-b border-r border-slate-200 whitespace-nowrap">BẮT ĐẦU NHẬN VIỆC<ColumnResizeHandle onMouseDown={(e) => startTaskColResize('col_start_date', e)} /></th>
+                      <th className="relative py-2 px-2.5 w-[152px] min-w-[152px] text-center border-b border-r border-slate-200 whitespace-nowrap">BẮT ĐẦU NHẬN VIỆC<ColumnResizeHandle onMouseDown={(e) => startTaskColResize('col_start_date', e)} /></th>
                       <th className="relative py-2 px-2 w-[120px] min-w-[120px] text-center border-b border-r border-slate-200 whitespace-nowrap">HẠN HOÀN THÀNH<ColumnResizeHandle onMouseDown={(e) => startTaskColResize('col_deadline', e)} /></th>
                       <th className="relative py-2 px-2 w-[110px] min-w-[110px] text-center border-b border-r border-slate-200 whitespace-nowrap">HOÀN THÀNH<ColumnResizeHandle onMouseDown={(e) => startTaskColResize('col_finish_date', e)} /></th>
                     </>
@@ -3589,7 +3592,8 @@ const hasSyncedRef = useRef(false);
                       <div className="inline-flex items-center justify-center gap-2.5">
                         <span
                           style={{ borderRadius: '9999px' }}
-                          className="w-5 h-5 border-2 border-[#002060] border-t-transparent rounded-full animate-spin shrink-0"
+                          // allow-badge-border
+                  className="w-5 h-5 border-2 border-[#002060] border-t-transparent rounded-full animate-spin shrink-0"
                         />
                         <span className="text-xs font-semibold">Đang tải dữ liệu...</span>
                       </div>
@@ -3839,7 +3843,7 @@ const hasSyncedRef = useRef(false);
                           <span
                             onClick={() => startEditing(t.id, 'progress', t.progress)}
                             title="Nhấp chuột để chỉnh sửa tiến độ (%)"
-                            className={'inline-flex min-w-[38px] items-center justify-center px-1 py-0.5 font-sans tabular-nums font-bold text-[11px] rounded border cursor-pointer hover:ring-1 hover:ring-primary transition-all ' + (isFinished ? 'border-emerald-300 bg-white text-emerald-700' : pct > 0 ? 'border-slate-200 bg-white text-blue-700' : 'border-slate-200 bg-white text-slate-600')}
+                            className={'inline-flex min-w-[38px] items-center justify-center px-1 py-0.5 font-sans tabular-nums font-bold text-[11px] cursor-pointer hover:underline transition-all ' + (isFinished ? 'text-emerald-700' : pct > 0 ? 'text-blue-700' : 'text-slate-600')}
                           >
                             {pct}%
                           </span>
@@ -4058,7 +4062,7 @@ const hasSyncedRef = useRef(false);
                                       : isDone
                                       ? 'text-slate-500'
                                       : isOverdue
-                                      ? 'text-rose-600 font-bold bg-rose-50 border border-rose-200'
+                                      ? 'text-rose-600 font-bold'
                                       : 'text-amber-700'
                                   }`}
                                   title={!dueYMD ? 'Nhấn để đặt hạn hoàn thành (Deadline)' : (isOverdue ? `Đã quá hạn hoàn thành! (${formatted}) - Nhấn để đổi hạn` : `Hạn hoàn thành: ${formatted} - Nhấn để đổi hạn`)}
@@ -4418,7 +4422,7 @@ const hasSyncedRef = useRef(false);
 
             {/* Thẻ xem trước File đang đính kèm */}
             {assignSelectedFile && (
-              <div className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-none text-[11px] text-blue-900 border border-blue-100">
+              <div /* allow-badge-border */ className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-none text-[11px] text-blue-900 border border-blue-100">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="material-symbols-outlined text-[16px] text-blue-700 shrink-0">
                     {assignSelectedFile.type === 'image' ? 'image' : 'attach_file'}
@@ -4519,6 +4523,7 @@ const hasSyncedRef = useRef(false);
                   setAssignShowAttachMenu(false);
                   triggerToast('Đã hủy phân công công việc thành công!', 'info');
                 }}
+                // allow-badge-border
                 className="px-3 py-2 text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-none transition-colors flex items-center gap-1 cursor-pointer"
                 title="Xóa thông tin phân công người nhận việc và người theo dõi"
               >
@@ -4541,6 +4546,7 @@ const hasSyncedRef = useRef(false);
                     setAssignShowAttachMenu(false);
                     setDiscussionTask(task);
                   }}
+                  // allow-badge-border
                   className="px-3 py-2 text-xs font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-none transition-colors flex items-center gap-1 cursor-pointer"
                   title="Mở hộp thoại Trao đổi & Hướng dẫn công việc"
                 >
@@ -4698,7 +4704,7 @@ const hasSyncedRef = useRef(false);
 
           return (
             <div className="space-y-4">
-              <div className="bg-blue-50 border border-blue-200 rounded-none p-3 text-xs text-blue-900 flex flex-col gap-1">
+              <div /* allow-badge-border */ className="bg-blue-50 border border-blue-200 rounded-none p-3 text-xs text-blue-900 flex flex-col gap-1">
                 <div className="font-bold text-sm flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-primary text-base">assignment_ind</span>
                   <span>Đầu mục: {bulkAssignSection.sectionName}</span>
@@ -4714,8 +4720,9 @@ const hasSyncedRef = useRef(false);
                     )}
                   </div>
                   {eligibleTasks.length === 0 && sectionChildTasks.length > 0 && (
-                    <div className="text-red-700 font-bold bg-red-100 border border-red-200 p-2 rounded text-xs mt-1">
-                      ⚠️ Tất cả {sectionChildTasks.length} công việc thuộc đầu mục này đều chưa đủ điều kiện giao việc (Yêu cầu Tình trạng: "Đáp ứng" và TT Đặt hàng: "Đã có hàng"). Không thể giao việc!
+                    <div className="text-rose-700 font-semibold border border-rose-200 p-2 rounded-lg text-xs mt-1 flex items-start gap-1.5">
+                      <AlertTriangle size={14} strokeWidth={2} className="text-rose-600 shrink-0 mt-0.5" />
+                      <span>Tất cả {sectionChildTasks.length} công việc thuộc đầu mục này đều chưa đủ điều kiện giao việc (Yêu cầu Tình trạng: "Đáp ứng" và TT Đặt hàng: "Đã có hàng"). Không thể giao việc!</span>
                     </div>
                   )}
                 </div>
@@ -4816,7 +4823,7 @@ const hasSyncedRef = useRef(false);
                 </div>
 
                 {assignSelectedFile && (
-                  <div className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-none text-[11px] text-blue-900 border border-blue-100">
+              <div /* allow-badge-border */ className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-none text-[11px] text-blue-900 border border-blue-100">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="material-symbols-outlined text-[16px] text-blue-700 shrink-0">
                         {assignSelectedFile.type === 'image' ? 'image' : 'attach_file'}
@@ -5220,6 +5227,7 @@ const hasSyncedRef = useRef(false);
                   <button
                     type="button"
                     onClick={handleStartCustomSection}
+                    // allow-badge-border
                     className="flex-shrink-0 w-8 h-8 flex items-center justify-center border border-blue-300 bg-blue-50 text-primary rounded-md text-sm font-bold hover:bg-blue-100 transition-all"
                     title="Tạo Đầu mục lớn mới"
                   >

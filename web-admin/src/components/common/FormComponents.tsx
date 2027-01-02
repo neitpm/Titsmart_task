@@ -118,7 +118,7 @@ export const FormButton: React.FC<FormButtonProps> = ({
       {...props}
     >
       {isLoading ? (
-        <div className="w-5 h-5 border-2 border-white/40 border-t-white rounded-full animate-spin shrink-0" />
+        <div /* allow-badge-border */ className="w-5 h-5 border-2 border-white/40 border-t-white rounded-full animate-spin shrink-0" />
       ) : (
         children
       )}

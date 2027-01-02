@@ -2,6 +2,7 @@ import { printCurrentView } from '../utils/nativeFileUtils';
 import React, { useState, useEffect, useRef } from 'react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Cell } from 'recharts';
 import { useSearchParams } from 'react-router-dom';
+import { StatusDot, InfoText } from '@/components/common/StatusDot';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useRealtimeStore } from '../services/realtimeStore';
 import { useAuthStore, isSystemAdmin, isCompanyAdmin, isDirector, hasPermission } from '../services/authStore';
@@ -2737,24 +2738,21 @@ export const AttendancePage: React.FC = () => {
                           <span className="text-sm font-bold text-slate-900">{log.userName}</span>
                           {log.shiftName ? (
                             <>
-                              <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-sm bg-slate-100 text-slate-700 border border-slate-200">
+                              <InfoText subtleBg className="font-bold text-slate-700">
                                 {log.shiftName}
-                              </span>
+                              </InfoText>
                               {log.shiftStatus === 'late' && (
-                                <span className="px-1.5 py-0.5 rounded-sm text-[11px] font-bold bg-white text-amber-700 border border-slate-200">
-                                  Trễ {log.shiftLateMinutes || ''}p
-                                </span>
+                                <StatusDot
+                                  status={`Trễ ${log.shiftLateMinutes || ''}p`}
+                                  tone="warning"
+                                />
                               )}
                               {log.shiftStatus === 'on_time' && (
-                                <span className="px-1.5 py-0.5 rounded-sm text-[11px] font-bold bg-white text-emerald-700 border border-slate-200">
-                                  Đúng giờ
-                                </span>
+                                <StatusDot status="Đúng giờ" tone="success" />
                               )}
                             </>
                           ) : (
-                            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-sm bg-slate-100 text-slate-600 border border-slate-200">
-                              Theo giờ
-                            </span>
+                            <InfoText>Theo giờ</InfoText>
                           )}
                         </div>
 
@@ -2821,6 +2819,7 @@ export const AttendancePage: React.FC = () => {
                                 setViewLogMeta(log);
                                 setViewImage(log.checkInImage || log.checkOutImage || null);
                               }}
+                              // allow-badge-border
                               className="h-7 px-2.5 rounded-md bg-blue-50 border border-blue-200 text-[#002060] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer active:opacity-90 transition-all shadow-2xs"
                             >
                               <span className="material-symbols-outlined text-sm">image</span>
@@ -2832,6 +2831,7 @@ export const AttendancePage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setDeleteId(log.id)}
+                              // allow-badge-border
                               className="h-7 px-2.5 rounded-md bg-rose-50 border border-rose-200 text-rose-600 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer active:opacity-90 transition-all shadow-2xs"
                             >
                               <span className="material-symbols-outlined text-sm">delete</span>
@@ -2899,14 +2899,13 @@ export const AttendancePage: React.FC = () => {
                             <div className="flex items-center gap-1.5">
                               <span className="font-bold text-slate-800 text-xs">{log.shiftName}</span>
                               {log.shiftStatus === 'late' && (
-                                <span className="px-1.5 py-0.2 rounded text-[11px] font-bold bg-white text-amber-700 border border-slate-200">
-                                  Trễ {log.shiftLateMinutes || ''}p
-                                </span>
+                                <StatusDot
+                                  status={`Trễ ${log.shiftLateMinutes || ''}p`}
+                                  tone="warning"
+                                />
                               )}
                               {log.shiftStatus === 'on_time' && (
-                                <span className="px-1.5 py-0.2 rounded text-[11px] font-bold bg-white text-emerald-700 border border-slate-200">
-                                  Đúng giờ
-                                </span>
+                                <StatusDot status="Đúng giờ" tone="success" />
                               )}
                             </div>
                           ) : (
@@ -2965,6 +2964,7 @@ export const AttendancePage: React.FC = () => {
                                 setViewLogMeta(log);
                                 setViewImage(log.checkInImage || log.checkOutImage || null);
                               }}
+                              // allow-badge-border
                               className="inline-flex items-center gap-1 text-primary hover:text-blue-700 transition-colors bg-blue-50 px-2 py-0.5 rounded border border-blue-100 text-[11px] font-bold cursor-pointer"
                             >
                               <span className="material-symbols-outlined text-[13px]">image</span>
@@ -3081,7 +3081,7 @@ export const AttendancePage: React.FC = () => {
             )}
             {leavesLoading ? (
               <div className="p-12 flex flex-col items-center justify-center gap-3 text-slate-500">
-                <div className="w-8 h-8 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
+                <div /* allow-badge-border */ className="w-8 h-8 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
                 <span className="text-xs font-semibold text-slate-500">Đang tải danh sách nghỉ phép...</span>
               </div>
             ) : displayedLeaves.length === 0 ? (
@@ -3222,6 +3222,7 @@ export const AttendancePage: React.FC = () => {
                             <>
                               <button
                                 onClick={() => { setReviewLeave(l); setReviewStep(1); setReviewAction('APPROVE'); setReviewNote(''); }}
+                                // allow-badge-border
                                 className="px-3 py-1.5 bg-blue-50 text-primary hover:bg-blue-100 rounded-none text-xs font-bold border border-blue-200 active:scale-95 transition-all shadow-2xs cursor-pointer"
                                 title="Quản lý duyệt"
                               >
@@ -3229,6 +3230,7 @@ export const AttendancePage: React.FC = () => {
                               </button>
                               <button
                                 onClick={() => { setReviewLeave(l); setReviewStep(1); setReviewAction('REJECT'); setReviewNote(''); }}
+                                // allow-badge-border
                                 className="px-3 py-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded-none text-xs font-bold border border-rose-200 active:scale-95 transition-all shadow-2xs cursor-pointer"
                                 title="Quản lý không duyệt"
                               >
@@ -3247,6 +3249,7 @@ export const AttendancePage: React.FC = () => {
                               </button>
                               <button
                                 onClick={() => { setReviewLeave(l); setReviewStep(2); setReviewAction('REJECT'); setReviewNote(''); }}
+                                // allow-badge-border
                                 className="px-3 py-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded-none text-xs font-bold border border-rose-200 active:scale-95 transition-all shadow-2xs cursor-pointer"
                                 title="Lãnh đạo không duyệt"
                               >
@@ -3332,10 +3335,10 @@ export const AttendancePage: React.FC = () => {
                           <td className="py-1.5 px-2 text-center whitespace-nowrap">
                             <span className="font-bold text-slate-800">{l.totalDays} ngày</span>
                             {l.session === 'MORNING' && (
-                              <span className="block text-[11px] font-bold text-amber-700 bg-amber-50 rounded px-1 mt-0.5 border border-amber-200">Sáng</span>
+                              <InfoText className="block mt-0.5 text-amber-700">Sáng</InfoText>
                             )}
                             {l.session === 'AFTERNOON' && (
-                              <span className="block text-[11px] font-bold text-blue-700 bg-blue-50 rounded px-1 mt-0.5 border border-blue-200">Chiều</span>
+                              <InfoText className="block mt-0.5 text-blue-700">Chiều</InfoText>
                             )}
                           </td>
                           <td className="py-1.5 px-2.5 text-slate-700 min-w-[180px] max-w-[300px] whitespace-normal break-words leading-tight">
@@ -3551,6 +3554,7 @@ export const AttendancePage: React.FC = () => {
                             {canReview1 && (
                               <button
                                 onClick={() => { setReviewAdj(adj); setReviewAdjStep(1); setReviewAdjNote(''); }}
+                                // allow-badge-border
                                 className="px-2.5 py-1 bg-blue-50 text-primary font-bold rounded border border-blue-200 text-xs"
                               >
                                 QL Duyệt
@@ -3698,7 +3702,7 @@ export const AttendancePage: React.FC = () => {
       <Modal isOpen={showAdjModal} onClose={() => { setShowAdjModal(false); setEditingAdj(null); }} title={editingAdj ? 'Chỉnh sửa yêu cầu bù công' : 'Tạo yêu cầu chấm công bù'} icon={editingAdj ? 'edit_note' : 'edit_calendar'} size="lg">
         <div className="space-y-4 py-2">
           {modalError && (
-            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-none flex items-center gap-2">
+            <div /* allow-badge-border */ className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-none flex items-center gap-2">
               <span className="material-symbols-outlined text-[18px] text-rose-600 shrink-0">error</span>
               <span className="font-semibold">{modalError}</span>
             </div>
@@ -3820,6 +3824,7 @@ export const AttendancePage: React.FC = () => {
                       return (
                         <span
                           key={fid}
+                          // allow-badge-border
                           className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50/90 text-primary border border-blue-200/80 rounded-none text-xs font-semibold animate-in fade-in"
                         >
                           <span className="material-symbols-outlined text-[13px]">person</span>
@@ -3870,7 +3875,7 @@ export const AttendancePage: React.FC = () => {
                 });
                 if (matchingLeave) {
                   return (
-                    <div className="mt-2 p-2 rounded-none bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-start gap-1.5 font-medium">
+                    <div /* allow-badge-border */ className="mt-2 p-2 rounded-none bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-start gap-1.5 font-medium">
                       <span className="material-symbols-outlined text-[15px] text-emerald-600 mt-0.5 shrink-0">check_circle</span>
                       <span>
                         Ngày này nhân sự từng xin <strong>{matchingLeave.leaveType}</strong>. Sau khi duyệt hoàn tất, hệ thống sẽ <strong>tự động hoàn trả lại ngày nghỉ phép</strong> vào Quỹ phép năm.
@@ -3907,7 +3912,7 @@ export const AttendancePage: React.FC = () => {
       <Modal isOpen={showLeaveModal} onClose={() => { setShowLeaveModal(false); setEditingLeave(null); }} title={editingLeave ? 'Chỉnh sửa đơn xin nghỉ' : 'Tạo đơn xin nghỉ phép'} icon={editingLeave ? 'edit_note' : 'event_busy'} size="lg">
         <div className="space-y-4 py-2">
           {modalError && (
-            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-none flex items-center gap-2 animate-in fade-in">
+            <div /* allow-badge-border */ className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-none flex items-center gap-2 animate-in fade-in">
               <span className="material-symbols-outlined text-[18px] text-rose-600 shrink-0">error</span>
               <span className="font-semibold">{modalError}</span>
             </div>
@@ -4113,6 +4118,7 @@ export const AttendancePage: React.FC = () => {
                       return (
                         <span
                           key={fid}
+                          // allow-badge-border
                           className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50/90 text-primary border border-blue-200/80 rounded-none text-xs font-semibold animate-in fade-in"
                         >
                           <span className="material-symbols-outlined text-[13px]">person</span>
@@ -4240,6 +4246,7 @@ export const AttendancePage: React.FC = () => {
                 }
                 className={`w-full px-3 py-2 border rounded-none text-sm outline-none resize-none transition-all ${
                   reviewAction === 'REJECT'
+                    // allow-badge-border
                     ? 'border-rose-300 focus:ring-2 focus:ring-rose-400 bg-rose-50/20'
                     : 'border-slate-200 focus:ring-2 focus:ring-primary'
                 }`}
@@ -4371,7 +4378,7 @@ export const AttendancePage: React.FC = () => {
               </div>
 
               {isGpsScanning ? (
-                <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-none flex items-center gap-3">
+                <div /* allow-badge-border */ className="p-3 bg-blue-50/70 border border-blue-200 rounded-none flex items-center gap-3">
                   <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent shrink-0" />
                   <span className="text-xs text-blue-800 font-medium">Đang xác định tọa độ GPS của thiết bị...</span>
                 </div>
@@ -4401,6 +4408,7 @@ export const AttendancePage: React.FC = () => {
 
                 return (
                   <div className={`p-3 rounded-none border ${
+                    // allow-badge-border
                     distanceToTarget !== null
                       ? (isWithinRadius
                           ? 'bg-emerald-50/80 border-emerald-300 text-emerald-950'
@@ -4422,9 +4430,7 @@ export const AttendancePage: React.FC = () => {
                           {isWithinRadius ? 'Trong phạm vi' : `Ngoài bán kính (${formatDistance(distanceToTarget)})`}
                         </span>
                       ) : (
-                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-300">
-                          Lưu vết thực địa
-                        </span>
+                        <StatusDot status="Lưu vết thực địa" tone="info" />
                       )}
                     </div>
                     
@@ -4492,7 +4498,7 @@ export const AttendancePage: React.FC = () => {
                   </div>
                 );
               })() : gpsError ? (
-                <div className="p-3 bg-amber-50 border border-amber-200 rounded-none text-xs text-amber-900 flex flex-col gap-2">
+                <div /* allow-badge-border */ className="p-3 bg-amber-50 border border-amber-200 rounded-none text-xs text-amber-900 flex flex-col gap-2">
                   <div className="flex items-start gap-2">
                     <span className="material-symbols-outlined text-[20px] shrink-0 text-amber-600">location_off</span>
                     <div className="flex-1 min-w-0">
@@ -4650,6 +4656,7 @@ export const AttendancePage: React.FC = () => {
             disabled={isSubmitting || isGpsScanning}
             className="flex items-center gap-2 px-5 py-2 bg-[#002060] hover:bg-blue-800 text-white font-bold rounded-none disabled:opacity-50 transition-colors text-sm cursor-pointer shadow-sm active:scale-95"
           >
+            {/* allow-badge-border */}
             {isSubmitting ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <span className="material-symbols-outlined text-lg">fingerprint</span>}
             Xác nhận Chấm công
           </button>

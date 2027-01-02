@@ -708,7 +708,7 @@ export const ChatWidget: React.FC = () => {
   const renderMessageComposer = (isMobileLayout = false) => (
     <form onSubmit={handleSend} className="p-2 border-t border-slate-100 bg-white flex flex-col gap-1 shrink-0 relative">
       {(sendError || uploadError) && (
-        <div className="flex items-center justify-between gap-2 bg-rose-50 px-2.5 py-1.5 rounded-none text-[11px] text-rose-700 border border-rose-200">
+        <div /* allow-badge-border */ className="flex items-center justify-between gap-2 bg-rose-50 px-2.5 py-1.5 rounded-none text-[11px] text-rose-700 border border-rose-200">
           <span className="truncate font-medium">{sendError || uploadError}</span>
           <button
             type="button"
@@ -723,7 +723,7 @@ export const ChatWidget: React.FC = () => {
         </div>
       )}
       {selectedFile && (
-        <div className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-none text-[11px] text-blue-900 border border-blue-100">
+        <div /* allow-badge-border */ className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-none text-[11px] text-blue-900 border border-blue-100">
           <div className="flex items-center gap-1.5 min-w-0">
             <span className="material-symbols-outlined text-[16px] text-blue-700 shrink-0">
               {selectedFile.type === 'image' ? 'image' : 'attach_file'}
@@ -938,7 +938,7 @@ export const ChatWidget: React.FC = () => {
                       {u.name?.charAt(0)?.toUpperCase()}
                     </div>
                   )}
-                  <span className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white ${isOnline ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                  <span /* allow-badge-border */ className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white ${isOnline ? 'bg-emerald-500' : 'bg-slate-300'}`} />
                 </div>
                 <span className="flex-1 truncate font-medium">{u.name}</span>
                 {unread > 0 && (
@@ -1126,7 +1126,7 @@ export const ChatWidget: React.FC = () => {
           >
             <span className="material-symbols-outlined text-[20px] sm:text-[22px] pointer-events-none">chat</span>
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] sm:min-w-[20px] sm:h-[20px] px-1 rounded-full bg-red-500 text-white text-[11px] sm:text-[11px] font-bold leading-none flex items-center justify-center border-2 border-white pointer-events-none z-20">
+              <span /* allow-badge-border */ className="absolute -top-1 -right-1 min-w-[18px] h-[18px] sm:min-w-[20px] sm:h-[20px] px-1 rounded-full bg-red-500 text-white text-[11px] sm:text-[11px] font-bold leading-none flex items-center justify-center border-2 border-white pointer-events-none z-20">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}

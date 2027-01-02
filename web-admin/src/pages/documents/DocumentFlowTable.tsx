@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { ChevronDown, ChevronRight, Layers, GitMerge, X } from 'lucide-react';
 import { DocumentTrack } from '@/types';
-import { useRealtimeStore } from '../../services/realtimeStore';
+import { useRealtimeStore, getDocumentChildren, getDocumentRollup } from '../../services/realtimeStore';
 import {
   DocumentFlow,
   formatCurrency,
@@ -30,12 +31,28 @@ interface DocumentFlowTableProps {
   onEdit: (doc: DocumentTrack) => void;
   onDelete: (doc: DocumentTrack) => void;
   onViewDetail?: (doc: DocumentTrack) => void;
+  onAddBatch?: (parentDoc: DocumentTrack) => void;
+  onDetachBatch?: (batchDoc: DocumentTrack) => Promise<void> | void;
+  onMergeIntoParent?: (sourceDocs: DocumentTrack[], targetParent: DocumentTrack) => Promise<void> | void;
+  triggerToast?: (msg: string, type?: 'success' | 'info' | 'warning') => void;
   onOpenNew: () => void;
   onExportExcel: () => void;
   isAllowedToManage: boolean;
   onClassify?: (doc: DocumentTrack, targetFlow: 'input' | 'output') => void;
   onSummaryChange?: (summary: { totalValue: number; totalPaid: number; totalRemain: number; overdueCount: number; warningCount: number }) => void;
 }
+
+const stripBatchPrefixes = (name: string): string => {
+  return (name || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/^(dntt|de nghi thanh toan|tam ung|nghiem thu|thanh toan|quyet toan|dot\s*\d+)\s*[-:–]?\s*/i, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+};
 
 export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
   flow,
@@ -45,6 +62,10 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
   onEdit,
   onDelete,
   onViewDetail,
+  onAddBatch,
+  onDetachBatch,
+  onMergeIntoParent,
+  triggerToast,
   onOpenNew,
   onExportExcel,
   isAllowedToManage,
@@ -53,6 +74,12 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
 }) => {
   const isUnclassified = flow === 'unclassified';
   const appViewMode = useUIStore(s => s.appViewMode);
+  const [expandedParentIds, setExpandedParentIds] = useState<Record<string, boolean>>({});
+  const [selectedDocIds, setSelectedDocIds] = useState<string[]>([]);
+  const [mergeModalSources, setMergeModalSources] = useState<DocumentTrack[] | null>(null);
+  const [mergeTargetId, setMergeTargetId] = useState<string>('');
+  const [isMerging, setIsMerging] = useState(false);
+  const [dismissedSuggestions, setDismissedSuggestions] = useState<Record<string, boolean>>({});
   // Bộ lọc
   const [searchTerm, setSearchTerm] = useState(() => highlightTerm.trim());
 
@@ -130,10 +157,30 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
     defaultWidths: defaultColWidths
   });
 
-  // Lọc dữ liệu
-  const filteredDocs = useMemo(() => {
-    return documents.filter(doc => {
-      // Tìm kiếm từ khóa
+  const docIdSet = useMemo(() => new Set(documents.map(d => d.id)), [documents]);
+
+  const childrenByParent = useMemo(() => {
+    const map = new Map<string, DocumentTrack[]>();
+    documents.forEach(d => {
+      if (d.parentId && docIdSet.has(d.parentId)) {
+        const list = map.get(d.parentId) || [];
+        list.push(d);
+        map.set(d.parentId, list);
+      }
+    });
+    map.forEach((list, k) => {
+      map.set(k, getDocumentChildren(list, k));
+    });
+    return map;
+  }, [documents, docIdSet]);
+
+  const topLevelDocs = useMemo(
+    () => documents.filter(d => !d.parentId || !docIdSet.has(d.parentId)),
+    [documents, docIdSet]
+  );
+
+  const docMatchesFilters = useMemo(() => {
+    return (doc: DocumentTrack) => {
       if (searchTerm.trim()) {
         const q = searchTerm.toLowerCase();
         const match =
@@ -149,17 +196,14 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
         if (!match) return false;
       }
 
-      // Lọc theo loại chứng từ
       if (filterSubType !== 'all' && doc.subType !== filterSubType) {
         return false;
       }
 
-      // Lọc theo trạng thái quy trình
       if (filterStatus !== 'all' && doc.docStatus !== filterStatus) {
         return false;
       }
 
-      // Lọc theo quy tắc hạn
       if (filterDueCategory !== 'all') {
         const dueInfo = calculateDocumentDueInfo(doc);
         if (filterDueCategory === 'no_due' && dueInfo.hasDueDate) return false;
@@ -168,36 +212,53 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
         if (filterDueCategory === 'completed' && dueInfo.status !== 'completed') return false;
       }
 
-      // Lọc theo khoảng ngày (sendDate hoặc invoiceDate)
       if (filterDateFrom || filterDateTo) {
         const d = doc.sendDate || (doc.createdAt ? doc.createdAt.split('T')[0] : '');
         if (filterDateFrom && d < filterDateFrom) return false;
         if (filterDateTo && d > filterDateTo) return false;
       }
 
-      // Lọc theo đối tác
       if (filterPartner !== 'all') {
         if ((doc.company || '').trim() !== filterPartner) return false;
       }
 
-      // Lọc theo có file đính kèm hay không
       if (filterHasFiles !== 'all') {
         const docHasFiles = Boolean(doc.fileUrls && doc.fileUrls.length > 0);
         if (filterHasFiles === 'has_file' && !docHasFiles) return false;
         if (filterHasFiles === 'no_file' && docHasFiles) return false;
       }
 
-      // Lọc theo người tạo
       if (filterCreator !== 'all') {
         const creator = (doc.createdByName || doc.createdById || '').trim();
         if (creator !== filterCreator) return false;
       }
 
       return true;
-    });
-  }, [documents, searchTerm, filterSubType, filterStatus, filterDueCategory, filterDateFrom, filterDateTo, filterPartner, filterHasFiles, filterCreator]);
+    };
+  }, [searchTerm, filterSubType, filterStatus, filterDueCategory, filterDateFrom, filterDateTo, filterPartner, filterHasFiles, filterCreator]);
 
-  // Thống kê nhanh thanh số liệu dưới toolbar
+  // Lọc dữ liệu theo hồ sơ chính (hiện hồ sơ chính nếu chính nó hoặc bất kỳ đợt con nào khớp)
+  const filteredDocs = useMemo(() => {
+    return topLevelDocs.filter(parent => {
+      if (docMatchesFilters(parent)) return true;
+      const children = childrenByParent.get(parent.id) || [];
+      return children.some(c => docMatchesFilters(c));
+    });
+  }, [topLevelDocs, childrenByParent, docMatchesFilters]);
+
+  const hasSearchOrSubFilter = Boolean(
+    searchTerm.trim() ||
+    filterSubType !== 'all' ||
+    filterStatus !== 'all' ||
+    filterDueCategory !== 'all' ||
+    filterDateFrom ||
+    filterDateTo ||
+    filterPartner !== 'all' ||
+    filterHasFiles !== 'all' ||
+    filterCreator !== 'all'
+  );
+
+  // Thống kê nhanh thanh số liệu dưới toolbar (cộng dồn từ hồ sơ chính, không cộng trùng đợt con)
   const stats = useMemo(() => {
     let totalValue = 0;
     let totalActualRevenue = 0;
@@ -208,30 +269,63 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
     let noDueCount = 0;
 
     filteredDocs.forEach(d => {
-      const val = d.approvedAmount ?? d.totalAmount ?? d.contractValue ?? 0;
-      const paid = d.paidAmount ?? d.prepayAmount ?? 0;
-      const actualRev = d.isSettled
-        ? Number(d.actualRevenue ?? paid)
-        : d.actualRevenue != null
-        ? Number(d.actualRevenue)
-        : d.acceptedAmount && d.acceptedAmount > 0
-        ? Number(d.acceptedAmount)
-        : paid;
-      const remain = d.isSettled ? 0 : Math.max(0, val - paid);
+      const rollup = getDocumentRollup(d, documents);
+      const val = rollup.contractAmount;
+      const paid = rollup.paid;
+      const actualRev = rollup.actualRevenue;
+      const remain = rollup.remaining;
 
       totalValue += val;
       totalActualRevenue += actualRev;
       totalPaid += paid;
       totalRemain += remain;
 
-      const dueInfo = calculateDocumentDueInfo(d);
+      const dueDoc = rollup.effectiveDueDate ? { ...d, dueDate: rollup.effectiveDueDate } : d;
+      const dueInfo = calculateDocumentDueInfo(dueDoc);
       if (!dueInfo.hasDueDate) noDueCount++;
       else if (dueInfo.status === 'overdue') overdueCount++;
       else if (dueInfo.status === 'warning' || dueInfo.status === 'due_today') warningCount++;
     });
 
     return { totalValue, totalActualRevenue, totalPaid, totalRemain, overdueCount, warningCount, noDueCount };
-  }, [filteredDocs]);
+  }, [filteredDocs, documents]);
+
+  // Gợi ý gộp thông minh: hồ sơ độc lập có tên kiểu "DNTT ..." cùng dự án & đối tác với một hồ sơ chính khác
+  const smartMergeSuggestions = useMemo(() => {
+    if (!isAllowedToManage || !onMergeIntoParent) return [];
+    const results: Array<{ source: DocumentTrack; target: DocumentTrack }> = [];
+    const usedSourceIds = new Set<string>();
+
+    topLevelDocs.forEach(src => {
+      if ((childrenByParent.get(src.id) || []).length > 0) return;
+      const rawName = (src.contractName || '').trim();
+      const stripped = stripBatchPrefixes(rawName);
+      if (!stripped || stripped.length < 4 || stripped === stripBatchPrefixes(`x ${rawName}`).slice(2)) {
+        // Chỉ gợi ý nếu thực sự có tiền tố đợt/DNTT hoặc tên ngắn hơn hồ sơ chính cùng cụm
+      }
+      const hasPrefix = /^(dntt|đntt|đề nghị thanh toán|tạm ứng|nghiệm thu|thanh toán|quyết toán|đợt\s*\d+)/i.test(rawName);
+      if (!hasPrefix) return;
+
+      const srcProj = (src.projectCode || 'COMPANY').trim().toUpperCase();
+      const srcPartner = (src.company || '').trim().toLowerCase();
+
+      const candidate = topLevelDocs.find(tgt => {
+        if (tgt.id === src.id || usedSourceIds.has(tgt.id)) return false;
+        if ((tgt.projectCode || 'COMPANY').trim().toUpperCase() !== srcProj) return false;
+        const tgtPartner = (tgt.company || '').trim().toLowerCase();
+        if (srcPartner && tgtPartner && srcPartner !== tgtPartner) return false;
+        const tgtNorm = stripBatchPrefixes(tgt.contractName || '');
+        if (!tgtNorm) return false;
+        return tgtNorm === stripped || tgtNorm.includes(stripped) || stripped.includes(tgtNorm);
+      });
+
+      if (candidate && !dismissedSuggestions[`${src.id}->${candidate.id}`]) {
+        usedSourceIds.add(src.id);
+        results.push({ source: src, target: candidate });
+      }
+    });
+    return results;
+  }, [topLevelDocs, childrenByParent, isAllowedToManage, onMergeIntoParent, dismissedSuggestions]);
 
   const subTypeOptions = isUnclassified ? [] : (flow === 'input' ? INPUT_SUBTYPES : OUTPUT_SUBTYPES);
   const statusOptions = isUnclassified ? [] : (flow === 'input' ? INPUT_STATUSES : OUTPUT_STATUSES);
@@ -467,21 +561,23 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
             </div>
           ) : (
             filteredDocs.map((doc) => {
-              const val = doc.approvedAmount ?? doc.totalAmount ?? doc.contractValue ?? 0;
-              const paid = doc.paidAmount ?? doc.prepayAmount ?? 0;
-              const actualRev = doc.isSettled
-                ? Number(doc.actualRevenue ?? paid)
-                : doc.actualRevenue != null
-                ? Number(doc.actualRevenue)
-                : doc.acceptedAmount && doc.acceptedAmount > 0
-                ? Number(doc.acceptedAmount)
-                : paid;
-              const remain = doc.isSettled ? 0 : Math.max(0, val - paid);
-              const dueInfo = calculateDocumentDueInfo(doc);
+              const children = childrenByParent.get(doc.id) || [];
+              const hasChildren = children.length > 0;
+              const rollup = getDocumentRollup(doc, documents);
+              const val = rollup.contractAmount;
+              const paid = rollup.paid;
+              const actualRev = rollup.actualRevenue;
+              const remain = rollup.remaining;
+              const dueDoc = rollup.effectiveDueDate ? { ...doc, dueDate: rollup.effectiveDueDate } : doc;
+              const dueInfo = calculateDocumentDueInfo(dueDoc);
+              const isExpanded =
+                hasChildren &&
+                (Boolean(expandedParentIds[doc.id]) ||
+                  (hasSearchOrSubFilter && children.some(c => docMatchesFilters(c))));
 
               return (
+                <React.Fragment key={doc.id}>
                 <div
-                  key={doc.id}
                   onClick={() => onViewDetail ? onViewDetail(doc) : onEdit(doc)}
                   className={`w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative ${
                     isDocHighlighted(doc) ? 'bg-amber-50/70 border-l-4 border-l-amber-500' : ''
@@ -531,11 +627,32 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       <span className="material-symbols-outlined text-[14px] text-slate-500 shrink-0">folder</span>
                       <span className="truncate">{String(doc.subType || doc.projectCode || 'Dự án').replace(/^\|+\s*/, '').trim() || 'Dự án'}</span>
                     </span>
+
+                    {hasChildren && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setExpandedParentIds(prev => ({ ...prev, [doc.id]: !isExpanded }));
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline cursor-pointer shrink-0"
+                      >
+                        <Layers className="w-3 h-3" />
+                        <span>{children.length} đợt</span>
+                        {isExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+                      </button>
+                    )}
                   </div>
 
                   {/* Row 3: Amount & Due Date */}
                   <div className="flex items-center flex-wrap gap-x-2.5 gap-y-1 mt-2 pt-1.5 border-t border-slate-100 text-xs font-medium tabular-nums">
                     <span>{flow === 'output' ? 'DT Dự toán' : 'Tổng'}: <b className="text-slate-900 font-bold">{formatCurrency(val)}</b></span>
+                    {hasChildren && (
+                      <>
+                        <span>•</span>
+                        <span>Đã lập: <b className="text-slate-700 font-semibold">{formatCurrency(rollup.issued)}</b></span>
+                      </>
+                    )}
                     {flow !== 'input' && doc.flowType !== 'input' && (
                       <>
                         <span>•</span>
@@ -554,7 +671,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                     )}
                     <span className="inline-flex items-center gap-1 shrink-0 ml-auto text-[11px] text-slate-500">
                       <span className="material-symbols-outlined text-[13px] text-slate-500">calendar_today</span>
-                      <span>{formatDateDisplay(doc.dueDate || doc.expectedDate || doc.sendDate)}</span>
+                      <span>{formatDateDisplay(dueDoc.dueDate || doc.expectedDate || doc.sendDate)}</span>
                     </span>
                   </div>
 
@@ -573,6 +690,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                         <button
                           type="button"
                           onClick={() => onClassify(doc, 'output')}
+                          // allow-badge-border
                           className="h-8 px-2.5 rounded-md bg-blue-50 border border-blue-200 text-[#002060] font-bold text-xs inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
                         >
                           <span className="material-symbols-outlined text-sm">logout</span>
@@ -592,6 +710,16 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
 
                     {isAllowedToManage && (
                       <>
+                        {onAddBatch && (
+                          <button
+                            type="button"
+                            onClick={() => onAddBatch(doc)}
+                            className="h-8 px-2.5 rounded-md border border-slate-200 bg-white text-primary text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
+                          >
+                            <span className="material-symbols-outlined text-sm">add_circle</span>
+                            <span>Thêm đợt</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => onEdit(doc)}
@@ -604,6 +732,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                         <button
                           type="button"
                           onClick={() => onDelete(doc)}
+                          // allow-badge-border
                           className="h-8 px-2.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
                         >
                           <span className="material-symbols-outlined text-sm">delete</span>
@@ -613,6 +742,82 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                     )}
                   </div>
                 </div>
+
+                {/* Các thẻ Đợt hồ sơ con trên Mobile khi mở rộng */}
+                {isExpanded && children.map((child, cIdx) => {
+                  const cVal = child.approvedAmount ?? child.totalAmount ?? child.contractValue ?? 0;
+                  const cPaid = child.paidAmount ?? child.prepayAmount ?? 0;
+                  const cRemain = child.isSettled ? 0 : Math.max(0, cVal - cPaid);
+                  return (
+                    <div
+                      key={child.id}
+                      onClick={() => onViewDetail ? onViewDetail(child) : onEdit(child)}
+                      className={`w-full pl-6 pr-3 py-2.5 bg-slate-50/80 border-t border-slate-100 active:bg-slate-100 transition-colors cursor-pointer ${
+                        isDocHighlighted(child) ? 'bg-amber-50/70 border-l-4 border-l-amber-500' : ''
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[11px] font-semibold text-primary tabular-nums">
+                            ↳ Đợt {child.batchNo ?? cIdx + 1} · {child.contractNo || '-'}
+                          </div>
+                          <div className="text-xs font-bold text-slate-900 line-clamp-2 mt-0.5">
+                            {child.contractName || 'Đợt hồ sơ'}
+                          </div>
+                        </div>
+                        <span className="text-[11px] font-semibold text-slate-600 whitespace-nowrap shrink-0">
+                          {child.docStatus || 'Nháp'}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center flex-wrap gap-x-2.5 gap-y-1 mt-1.5 text-[11px] font-medium tabular-nums text-slate-600">
+                        <span>Giá trị: <b className="text-slate-900">{formatCurrency(cVal)}</b></span>
+                        <span>•</span>
+                        <span>{flow === 'output' ? 'Đã thu' : 'Đã TT'}: <b className="text-emerald-700">{formatCurrency(cPaid)}</b></span>
+                        <span>•</span>
+                        <span>Còn: <b className="text-[#002060]">{formatCurrency(cRemain)}</b></span>
+                      </div>
+
+                      <div className="flex items-center flex-wrap gap-2 mt-2" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => onViewDetail ? onViewDetail(child) : onEdit(child)}
+                          className="h-7 px-2 rounded border border-slate-200 bg-white text-slate-700 text-[11px] font-semibold cursor-pointer"
+                        >
+                          Chi tiết
+                        </button>
+                        {isAllowedToManage && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => onEdit(child)}
+                              className="h-7 px-2 rounded border border-slate-200 bg-white text-slate-700 text-[11px] font-semibold cursor-pointer"
+                            >
+                              Sửa
+                            </button>
+                            {onDetachBatch && (
+                              <button
+                                type="button"
+                                onClick={() => onDetachBatch(child)}
+                                className="h-7 px-2 rounded border border-slate-200 bg-white text-amber-700 text-[11px] font-semibold cursor-pointer"
+                              >
+                                Tách
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => onDelete(child)}
+                              className="h-7 px-2 rounded border border-rose-200 bg-white text-rose-700 text-[11px] font-semibold cursor-pointer"
+                            >
+                              Xóa
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+                </React.Fragment>
               );
             })
           )}
@@ -667,9 +872,106 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
               ))}
             </div>
           ) : (
+          <div>
+            {/* Thanh gợi ý gộp thông minh */}
+            {smartMergeSuggestions.length > 0 && (
+              <div /* allow-badge-border */ className="px-3 py-2 bg-amber-50/70 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 text-amber-900">
+                  <GitMerge className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                  <span>
+                    Gợi ý gộp <strong>{smartMergeSuggestions[0].source.contractName}</strong> ({smartMergeSuggestions[0].source.contractNo}) vào hồ sơ chính{' '}
+                    <strong>{smartMergeSuggestions[0].target.contractName}</strong> ({smartMergeSuggestions[0].target.contractNo})?
+                    {smartMergeSuggestions.length > 1 && (
+                      <span className="text-amber-700 ml-1">(+{smartMergeSuggestions.length - 1} cặp khác)</span>
+                    )}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const s = smartMergeSuggestions[0];
+                      setMergeModalSources([s.source]);
+                      setMergeTargetId(s.target.id);
+                    }}
+                    className="h-7 px-2.5 rounded-md bg-primary text-white text-[11px] font-semibold hover:opacity-95 cursor-pointer"
+                  >
+                    Gộp ngay
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const s = smartMergeSuggestions[0];
+                      setDismissedSuggestions(prev => ({ ...prev, [`${s.source.id}->${s.target.id}`]: true }));
+                    }}
+                    className="h-7 px-2 rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-[11px] cursor-pointer"
+                  >
+                    Bỏ qua
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Thanh thao tác gộp hàng loạt khi tích nhiều hồ sơ */}
+            {selectedDocIds.length > 0 && isAllowedToManage && onMergeIntoParent && (
+              <div /* allow-badge-border */ className="px-3 py-1.5 bg-blue-50/80 border-b border-blue-200 flex items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-[#002060]">
+                  Đã chọn {selectedDocIds.length} hồ sơ độc lập
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const picked = topLevelDocs.filter(d => selectedDocIds.includes(d.id));
+                      if (picked.length === 0) return;
+                      setMergeModalSources(picked);
+                      setMergeTargetId('');
+                    }}
+                    className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md bg-primary text-white text-[11px] font-semibold hover:opacity-95 cursor-pointer"
+                  >
+                    <GitMerge className="w-3.5 h-3.5" />
+                    <span>Gộp vào hồ sơ chính</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDocIds([])}
+                    className="h-7 px-2 rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-[11px] cursor-pointer"
+                  >
+                    Bỏ chọn
+                  </button>
+                </div>
+              </div>
+            )}
+
           <table className="w-full text-xs text-left border-collapse min-w-[1680px]">
             <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 uppercase text-[11px] whitespace-nowrap sticky top-0 z-20 shadow-2xs">
               <tr>
+                {isAllowedToManage && onMergeIntoParent && (
+                  <th className="py-2 px-1.5 text-center w-[32px]">
+                    <input
+                      type="checkbox"
+                      aria-label="Chọn tất cả hồ sơ độc lập"
+                      checked={
+                        filteredDocs.some(d => (childrenByParent.get(d.id) || []).length === 0) &&
+                        filteredDocs
+                          .filter(d => (childrenByParent.get(d.id) || []).length === 0)
+                          .every(d => selectedDocIds.includes(d.id))
+                      }
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSelectedDocIds(
+                            filteredDocs
+                              .filter(d => (childrenByParent.get(d.id) || []).length === 0)
+                              .map(d => d.id)
+                          );
+                        } else {
+                          setSelectedDocIds([]);
+                        }
+                      }}
+                      className="rounded border-slate-300 cursor-pointer"
+                    />
+                  </th>
+                )}
                 <th style={{ width: colWidths.col_stt }} className="py-2 px-1.5 text-center relative">
                   STT
                   <ColumnResizeHandle colKey="col_stt" onResizeStart={startResize} />
@@ -753,7 +1055,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
             <tbody className="divide-y divide-slate-100">
               {filteredDocs.length === 0 ? (
                 <tr>
-                  <td colSpan={18} className="py-12 text-center text-slate-500">
+                  <td colSpan={19} className="py-12 text-center text-slate-500">
                     <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
                       folder_open
                     </span>
@@ -762,33 +1064,71 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                 </tr>
               ) : (
                 filteredDocs.map((doc, idx) => {
-                  const val = doc.approvedAmount ?? doc.totalAmount ?? doc.contractValue ?? 0;
+                  const children = childrenByParent.get(doc.id) || [];
+                  const hasChildren = children.length > 0;
+                  const rollup = getDocumentRollup(doc, documents);
+                  const val = rollup.contractAmount;
                   const vatRate = doc.vatRate ?? 10;
-                  const beforeTax = doc.beforeTaxAmount ?? (val > 0 ? Math.round(val / (1 + vatRate / 100)) : 0);
-                  const vatAmount = doc.vatAmount ?? Math.max(0, val - beforeTax);
-                  const paid = doc.paidAmount ?? doc.prepayAmount ?? 0;
-                  const actualRev = doc.isSettled
-                    ? Number(doc.actualRevenue ?? paid)
-                    : doc.actualRevenue != null
-                    ? Number(doc.actualRevenue)
-                    : doc.acceptedAmount && doc.acceptedAmount > 0
-                    ? Number(doc.acceptedAmount)
-                    : paid;
-                  const remain = doc.isSettled ? 0 : Math.max(0, val - paid);
-                  const dueInfo = calculateDocumentDueInfo(doc);
+                  const beforeTax = rollup.beforeTax;
+                  const vatAmount = rollup.vat;
+                  const paid = rollup.paid;
+                  const actualRev = rollup.actualRevenue;
+                  const remain = rollup.remaining;
+                  const dueDoc = rollup.effectiveDueDate ? { ...doc, dueDate: rollup.effectiveDueDate } : doc;
+                  const dueInfo = calculateDocumentDueInfo(dueDoc);
+                  const isExpanded =
+                    hasChildren &&
+                    (Boolean(expandedParentIds[doc.id]) ||
+                      (hasSearchOrSubFilter && children.some(c => docMatchesFilters(c))));
 
                   return (
+                    <React.Fragment key={doc.id}>
                     <tr
-                      key={doc.id}
                       className={`transition-colors ${
                         isDocHighlighted(doc)
                           ? 'bg-amber-50/80 ring-1 ring-inset ring-amber-300 hover:bg-amber-100/70'
                           : 'hover:bg-blue-50/40'
                       }`}
                     >
-                      {/* # STT */}
+                      {isAllowedToManage && onMergeIntoParent && (
+                        <td className="py-1.5 px-1.5 text-center" onClick={(e) => e.stopPropagation()}>
+                          {!hasChildren ? (
+                            <input
+                              type="checkbox"
+                              checked={selectedDocIds.includes(doc.id)}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setSelectedDocIds(prev => [...prev, doc.id]);
+                                } else {
+                                  setSelectedDocIds(prev => prev.filter(id => id !== doc.id));
+                                }
+                              }}
+                              className="rounded border-slate-300 cursor-pointer"
+                            />
+                          ) : (
+                            <span className="text-slate-300 text-[10px]">—</span>
+                          )}
+                        </td>
+                      )}
+
+                      {/* # STT + Nút mở rộng đợt con */}
                       <td className="py-1.5 px-1.5 text-center text-slate-500 font-sans tabular-nums">
-                        {idx + 1}
+                        <div className="inline-flex items-center justify-center gap-0.5">
+                          {hasChildren && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setExpandedParentIds(prev => ({ ...prev, [doc.id]: !isExpanded }));
+                              }}
+                              title={isExpanded ? 'Thu gọn các đợt' : `Xem ${children.length} đợt hồ sơ`}
+                              className="p-0.5 rounded hover:bg-slate-200/70 text-slate-600 cursor-pointer"
+                            >
+                              {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                            </button>
+                          )}
+                          <span>{idx + 1}</span>
+                        </div>
                       </td>
 
                       {/* Người tạo / Audit */}
@@ -803,7 +1143,20 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
 
                       {/* Mã hồ sơ */}
                       <td className="py-1.5 px-2 font-sans tabular-nums font-bold text-slate-800">
-                        {doc.contractNo || '-'}
+                        <div>{doc.contractNo || '-'}</div>
+                        {hasChildren && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setExpandedParentIds(prev => ({ ...prev, [doc.id]: !isExpanded }));
+                            }}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                          >
+                            <Layers className="w-3 h-3" />
+                            <span>{children.length} đợt</span>
+                          </button>
+                        )}
                       </td>
 
                       {/* Loại chứng từ */}
@@ -865,8 +1218,16 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       </td>
 
                       {/* Tổng tiền sau VAT / DT Dự toán */}
-                      <td className="py-1.5 px-2 text-right font-sans tabular-nums whitespace-nowrap font-bold text-slate-900">
-                        {formatCurrency(val)}
+                      <td
+                        className="py-1.5 px-2 text-right font-sans tabular-nums whitespace-nowrap font-bold text-slate-900"
+                        title={hasChildren ? `Cộng dồn từ ${children.length} đợt (Đã lập: ${formatCurrency(rollup.issued)})` : undefined}
+                      >
+                        <div>{formatCurrency(val)}</div>
+                        {hasChildren && (
+                          <div className="text-[11px] font-medium text-slate-500 leading-tight">
+                            Đã lập: {formatCurrency(rollup.issued)}
+                          </div>
+                        )}
                       </td>
 
                       {/* DT Thực tế */}
@@ -915,7 +1276,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                         {dueInfo.hasDueDate ? (
                           <div className="flex flex-col items-center">
                             <span className="font-sans tabular-nums text-[11px] text-slate-800 whitespace-nowrap">
-                              {formatDateDisplay(doc.dueDate)}
+                              {formatDateDisplay(dueDoc.dueDate)}
                             </span>
                             <span className={`whitespace-nowrap text-[11px] font-semibold ${
                               dueInfo.status === 'overdue'
@@ -984,6 +1345,23 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                               },
                             },
                             {
+                              key: 'add_batch',
+                              label: 'Thêm đợt hồ sơ',
+                              icon: 'add_circle',
+                              hidden: !(isAllowedToManage && onAddBatch),
+                              onClick: () => onAddBatch?.(doc),
+                            },
+                            {
+                              key: 'merge_parent',
+                              label: 'Gộp vào hồ sơ chính',
+                              icon: 'merge',
+                              hidden: !(isAllowedToManage && onMergeIntoParent && !hasChildren),
+                              onClick: () => {
+                                setMergeModalSources([doc]);
+                                setMergeTargetId('');
+                              },
+                            },
+                            {
                               key: 'to_input',
                               label: 'Chuyển sang Đầu vào',
                               icon: 'south_west',
@@ -1016,14 +1394,288 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                         />
                       </td>
                     </tr>
+
+                    {/* Các dòng Đợt hồ sơ con khi mở rộng */}
+                    {isExpanded && children.map((child, cIdx) => {
+                      const cVal = child.approvedAmount ?? child.totalAmount ?? child.contractValue ?? 0;
+                      const cVatRate = child.vatRate ?? 10;
+                      const cBefore = child.beforeTaxAmount ?? (cVal > 0 ? Math.round(cVal / (1 + cVatRate / 100)) : 0);
+                      const cVat = child.vatAmount ?? Math.max(0, cVal - cBefore);
+                      const cPaid = child.paidAmount ?? child.prepayAmount ?? 0;
+                      const cActualRev = child.isSettled
+                        ? Number(child.actualRevenue ?? cPaid)
+                        : child.actualRevenue != null
+                        ? Number(child.actualRevenue)
+                        : child.acceptedAmount && child.acceptedAmount > 0
+                        ? Number(child.acceptedAmount)
+                        : cPaid;
+                      const cRemain = child.isSettled ? 0 : Math.max(0, cVal - cPaid);
+                      const cDueInfo = calculateDocumentDueInfo(child);
+
+                      return (
+                        <tr
+                          key={child.id}
+                          className={`bg-slate-50/70 transition-colors ${
+                            isDocHighlighted(child)
+                              ? 'bg-amber-50/80 ring-1 ring-inset ring-amber-300'
+                              : 'hover:bg-blue-50/30'
+                          }`}
+                        >
+                          {isAllowedToManage && onMergeIntoParent && <td className="py-1.5 px-1.5" />}
+                          <td className="py-1.5 px-1.5 text-center text-slate-400 font-sans tabular-nums text-[11px]">
+                            ↳ {child.batchNo ?? cIdx + 1}
+                          </td>
+                          <td className="py-1.5 px-2 text-center">
+                            <AuditInfoCell
+                              updatedBy={child.updatedBy || child.createdByName}
+                              updatedAt={child.updatedAt || child.createdAt}
+                              projectCode={child.projectCode}
+                              itemTitle={child.contractName}
+                            />
+                          </td>
+                          <td className="py-1.5 px-2 font-sans tabular-nums text-slate-700">
+                            <span className="text-[11px] font-semibold text-primary mr-1">Đợt {child.batchNo ?? cIdx + 1}</span>
+                            <span className="text-slate-600">{child.contractNo || '-'}</span>
+                          </td>
+                          <td className="py-1.5 px-2 text-slate-500 text-[11px] whitespace-nowrap">
+                            {child.subType || doc.subType || '-'}
+                          </td>
+                          <td className="py-1.5 px-2.5 pl-5 font-medium text-slate-800 max-w-[240px] truncate" title={child.contractName}>
+                            {child.contractName}
+                            {child.notes && (
+                              <div className="text-[11px] text-slate-500 font-normal leading-tight truncate" title={child.notes}>
+                                {child.notes}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-1.5 px-2 text-slate-600 max-w-[200px] truncate">
+                            {child.company || doc.company || '-'}
+                          </td>
+                          {!isLockedProject && (
+                            <td className="py-1.5 px-2 text-slate-500 text-[11px]">
+                              {child.projectCode === 'COMPANY' ? '🏢 Công ty' : ((useRealtimeStore.getState().projects || []).find((p: any) => p.code === child.projectCode || p.id === child.projectCode)?.name || child.projectCode || '-')}
+                            </td>
+                          )}
+                          <td className="py-1.5 px-2 font-sans tabular-nums text-slate-600">
+                            {child.invoiceNo || '-'}
+                          </td>
+                          <td className="py-1.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-600">
+                            {formatCurrency(cBefore)}
+                          </td>
+                          <td className="py-1.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-500 text-[11px]">
+                            <div>{formatCurrency(cVat)}</div>
+                            <div className="text-[11px] text-slate-400">({cVatRate}%)</div>
+                          </td>
+                          <td className="py-1.5 px-2 text-right font-sans tabular-nums whitespace-nowrap font-semibold text-slate-800">
+                            {formatCurrency(cVal)}
+                          </td>
+                          {flow !== 'input' && (
+                            <td className="py-1.5 px-2 text-right font-sans tabular-nums whitespace-nowrap font-semibold text-blue-700">
+                              {child.flowType === 'input' ? '-' : formatCurrency(cActualRev)}
+                            </td>
+                          )}
+                          <td className="py-1.5 px-2 text-right font-sans tabular-nums whitespace-nowrap font-semibold text-emerald-700">
+                            {formatCurrency(cPaid)}
+                          </td>
+                          <td className={`py-1.5 px-2 text-right font-sans tabular-nums whitespace-nowrap font-semibold ${cRemain > 0 ? 'text-amber-800' : 'text-slate-400'}`}>
+                            {formatCurrency(cRemain)}
+                          </td>
+                          <td className="py-1.5 px-2 text-center font-sans tabular-nums text-slate-600">
+                            {formatDateDisplay(child.sendDate)}
+                          </td>
+                          <td className="py-1.5 px-2 text-center">
+                            {cDueInfo.hasDueDate ? (
+                              <div className="flex flex-col items-center">
+                                <span className="font-sans tabular-nums text-[11px] text-slate-700 whitespace-nowrap">
+                                  {formatDateDisplay(child.dueDate)}
+                                </span>
+                                <span className={`whitespace-nowrap text-[11px] font-semibold ${
+                                  cDueInfo.status === 'overdue'
+                                    ? 'text-rose-700'
+                                    : cDueInfo.status === 'due_today' || cDueInfo.status === 'warning'
+                                      ? 'text-amber-700'
+                                      : cDueInfo.status === 'completed'
+                                        ? 'text-emerald-700'
+                                        : 'text-slate-500'
+                                }`}>
+                                  {cDueInfo.text}
+                                </span>
+                              </div>
+                            ) : (
+                              <span className="text-slate-300">-</span>
+                            )}
+                          </td>
+                          <td className="py-1.5 px-2 text-center font-sans tabular-nums text-slate-600">
+                            {formatDateDisplay(child.actualPaymentDate)}
+                          </td>
+                          <td className="py-1.5 px-2 text-center">
+                            <span className="text-xs font-medium text-slate-600 whitespace-nowrap">
+                              {child.docStatus || 'Nháp'}
+                            </span>
+                          </td>
+                          <td className="py-1.5 px-1.5 text-center w-[48px]" onClick={(e) => e.stopPropagation()}>
+                            <RowActionMenu
+                              items={[
+                                {
+                                  key: 'detail',
+                                  label: 'Xem chi tiết',
+                                  icon: 'visibility',
+                                  onClick: () => {
+                                    if (onViewDetail) onViewDetail(child);
+                                    else onEdit(child);
+                                  },
+                                },
+                                {
+                                  key: 'edit',
+                                  label: 'Chỉnh sửa đợt',
+                                  icon: 'edit',
+                                  hidden: !isAllowedToManage,
+                                  onClick: () => onEdit(child),
+                                },
+                                {
+                                  key: 'detach',
+                                  label: 'Tách ra hồ sơ độc lập',
+                                  icon: 'link_off',
+                                  hidden: !(isAllowedToManage && onDetachBatch),
+                                  onClick: () => onDetachBatch?.(child),
+                                },
+                                {
+                                  key: 'delete',
+                                  label: 'Xóa đợt',
+                                  icon: 'delete',
+                                  danger: true,
+                                  hidden: !isAllowedToManage,
+                                  onClick: () => onDelete(child),
+                                },
+                              ]}
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    </React.Fragment>
                   );
                 })
               )}
             </tbody>
           </table>
+          </div>
           )}
         </div>
       </div>
+
+      <Modal
+        isOpen={Boolean(mergeModalSources && mergeModalSources.length > 0)}
+        onClose={() => {
+          if (isMerging) return;
+          setMergeModalSources(null);
+          setMergeTargetId('');
+        }}
+        title="Gộp vào hồ sơ chính"
+        icon="merge"
+        size="md"
+      >
+        {mergeModalSources && mergeModalSources.length > 0 && (() => {
+          const sourceIdSet = new Set(mergeModalSources.map(s => s.id));
+          const candidateParents = topLevelDocs.filter(d => !sourceIdSet.has(d.id));
+          const selectedParent = candidateParents.find(d => d.id === mergeTargetId) || null;
+          return (
+            <div className="space-y-3 text-xs">
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                <div className="font-semibold text-slate-700">
+                  Hồ sơ sẽ chuyển thành đợt con ({mergeModalSources.length}):
+                </div>
+                <ul className="space-y-0.5 text-slate-600 max-h-28 overflow-y-auto">
+                  {mergeModalSources.map(s => (
+                    <li key={s.id} className="truncate">
+                      • <strong>[{s.contractNo || 'N/A'}]</strong> {s.contractName}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Chọn Hồ sơ chính đích *</label>
+                <CustomSelect
+                  searchable
+                  value={mergeTargetId}
+                  onChange={(e) => setMergeTargetId(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg text-xs"
+                >
+                  <option value="">-- Chọn hồ sơ chính --</option>
+                  {candidateParents.map(p => (
+                    <option key={p.id} value={p.id}>
+                      [{p.contractNo || 'N/A'}] {p.contractName}{p.company ? ` — ${p.company}` : ''}
+                    </option>
+                  ))}
+                </CustomSelect>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Chỉ cập nhật liên kết đợt con (giữ nguyên số tiền, tệp đính kèm và lịch sử thanh toán của từng đợt).
+                </p>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+                <button
+                  type="button"
+                  disabled={isMerging}
+                  onClick={() => {
+                    setMergeModalSources(null);
+                    setMergeTargetId('');
+                  }}
+                  className="h-8 px-3 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  disabled={isMerging || !selectedParent}
+                  onClick={async () => {
+                    if (!selectedParent || !onMergeIntoParent) return;
+                    const targetFlow = selectedParent.flowType || flow;
+                    const targetProj = (selectedParent.projectCode || 'COMPANY').trim().toUpperCase();
+                    const badFlow = mergeModalSources.find(s => (s.flowType || flow) !== targetFlow);
+                    if (badFlow) {
+                      triggerToast?.(`Không thể gộp "${badFlow.contractName}" vì khác luồng (Đầu vào / Đầu ra) với hồ sơ chính.`, 'warning');
+                      return;
+                    }
+                    const badProj = mergeModalSources.find(s => (s.projectCode || 'COMPANY').trim().toUpperCase() !== targetProj);
+                    if (badProj) {
+                      triggerToast?.(`Không thể gộp "${badProj.contractName}" vì khác dự án với hồ sơ chính.`, 'warning');
+                      return;
+                    }
+                    const diffPartner = mergeModalSources.find(s => {
+                      const sp = (s.company || '').trim().toLowerCase();
+                      const tp = (selectedParent.company || '').trim().toLowerCase();
+                      return sp && tp && sp !== tp;
+                    });
+                    if (diffPartner) {
+                      const ok = window.confirm(
+                        `Đối tác của "${diffPartner.contractName}" (${diffPartner.company}) khác với hồ sơ chính (${selectedParent.company}). Khi gộp, đợt con sẽ kế thừa đối tác từ hồ sơ chính. Tiếp tục?`
+                      );
+                      if (!ok) return;
+                    }
+                    setIsMerging(true);
+                    try {
+                      await onMergeIntoParent(mergeModalSources, selectedParent);
+                      setSelectedDocIds([]);
+                      setMergeModalSources(null);
+                      setMergeTargetId('');
+                      setExpandedParentIds(prev => ({ ...prev, [selectedParent.id]: true }));
+                    } catch (err: any) {
+                      triggerToast?.('Lỗi khi gộp hồ sơ: ' + (err?.message || 'Xin thử lại'), 'warning');
+                    } finally {
+                      setIsMerging(false);
+                    }
+                  }}
+                  className="h-8 px-3.5 rounded-lg bg-primary text-white font-semibold hover:opacity-95 disabled:opacity-50 cursor-pointer"
+                >
+                  {isMerging ? 'Đang gộp...' : 'Xác nhận gộp'}
+                </button>
+              </div>
+            </div>
+          );
+        })()}
+      </Modal>
 
       <Modal
         isOpen={!!filePreviewDoc}

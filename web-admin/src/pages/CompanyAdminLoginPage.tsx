@@ -46,9 +46,9 @@ export const CompanyAdminLoginPage: React.FC = () => {
             {/* Left Column: Branding */}
             <div className="md:col-span-5 p-6 sm:p-8 md:p-10 bg-slate-50/70 border-b md:border-b-0 md:border-r border-slate-200/80 flex flex-col justify-between">
               <div>
-                <img src="./logo.png" alt="WorkCore" className="w-11 h-11 object-contain mb-4" />
-                <h1 className="text-xl font-bold text-slate-900 tracking-tight">WORKCORE</h1>
-                <p className="text-xs font-medium text-slate-500 mt-0.5">Company App</p>
+                <img src="./logo.png" alt="XD SAAs" className="w-11 h-11 object-contain mb-4" />
+                <h1 className="text-xl font-bold text-slate-900 tracking-tight">XD SAAs</h1>
+                <p className="text-xs font-medium text-slate-500 mt-0.5">Hệ thống Quản lý Dự án &amp; Chi phí</p>
 
                 <h2 className="text-lg font-bold text-slate-900 mt-6">Đăng nhập hệ thống</h2>
                 <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">
@@ -117,6 +117,7 @@ export const CompanyAdminLoginPage: React.FC = () => {
                 {error && (
                   <div
                     role="alert"
+                    // allow-badge-border
                     className="rounded-lg bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-[13px] font-medium text-rose-700 flex items-start gap-2.5"
                   >
                     <AlertCircle size={17} strokeWidth={2} className="shrink-0 mt-0.5 text-rose-600" />
@@ -131,7 +132,7 @@ export const CompanyAdminLoginPage: React.FC = () => {
                 >
                   {loading ? (
                     <>
-                      <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      <span /* allow-badge-border */ className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                       <span>Đang đăng nhập...</span>
                     </>
                   ) : (
@@ -147,7 +148,7 @@ export const CompanyAdminLoginPage: React.FC = () => {
         </div>
 
         <p className="mt-6 text-center text-xs text-slate-500">
-          © {new Date().getFullYear()} WORKCORE — Company App.
+          © {new Date().getFullYear()} XD SAAs — Hệ thống Quản lý Dự án &amp; Chi phí.
         </p>
       </div>
     </div>

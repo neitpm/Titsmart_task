@@ -838,7 +838,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
   const selectedProjectObj = projects.find((p) => String(p.id) === filterProject || String(p.code) === filterProject);
 
   return (
-    <div className="flex-1 w-full max-w-full min-w-0 overflow-y-auto overflow-x-hidden bg-white text-slate-800 divide-y divide-slate-200 custom-scrollbar pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
+    <div className="flex-1 w-full max-w-full min-w-0 overflow-y-auto overflow-x-hidden p-[2px] bg-white text-slate-800 divide-y divide-slate-200 custom-scrollbar pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
       {/* MOBILE COMPACT FILTERS (3 Clean Tiers) */}
       <div className="md:hidden w-full bg-white select-none">
         {/* Tier 1: Period Underline Tabs */}
@@ -1042,14 +1042,14 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
 
       {loading ? (
         <div className="px-3 py-8 flex items-center justify-center gap-2 text-xs text-slate-500">
-          <span className="w-4 h-4 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+          <span /* allow-badge-border */ className="w-4 h-4 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
           <span>Đang tải dữ liệu...</span>
         </div>
       ) : (
         <>
           <div className="p-2 bg-[#F4F6F9]">
             <BentoPanel title="Chỉ số Điều hành Công & Lương (MES)" subtitle="Có mặt – Đúng giờ – Đi muộn – Tổng lượt" bodyClassName="p-2">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-[2px]">
                 <TelemetryRingGauge
                   label="Tỷ lệ có mặt"
                   valuePct={engineers.length > 0 ? Math.min(100, Math.round((attendanceMetrics.presentEmployees / engineers.length) * 100)) : 0}
@@ -1527,7 +1527,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
 
             {payrollLoading ? (
               <div className="px-3 py-6 flex items-center justify-center gap-2 text-xs text-slate-500">
-                <span className="w-4 h-4 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+          <span /* allow-badge-border */ className="w-4 h-4 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
                 <span>Đang tải kỳ lương...</span>
               </div>
             ) : payrollError ? (

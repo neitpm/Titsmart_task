@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { TelemetryRingGauge, BentoPanel } from '../dashboard/TelemetryRingGauge';
+import { StatusDot } from '@/components/common/StatusDot';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -449,7 +450,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
   };
 
   return (
-    <div className="flex-1 w-full max-w-full min-w-0 overflow-y-auto overflow-x-hidden bg-white text-slate-800 divide-y divide-slate-200 custom-scrollbar pb-16 md:pb-0">
+    <div className="flex-1 w-full max-w-full min-w-0 overflow-y-auto overflow-x-hidden p-[2px] bg-white text-slate-800 divide-y divide-slate-200 custom-scrollbar pb-16 md:pb-0">
       {/* 1. Header & Bộ lọc dùng chung */}
       <section className="px-3 py-2 bg-white flex flex-col md:flex-row md:flex-wrap items-stretch md:items-center gap-2 border-b border-slate-200">
         {/* Search Input FIRST */}
@@ -549,7 +550,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
         <>
           <div className="p-2 bg-[#F4F6F9]">
             <BentoPanel title="Chỉ số Điều hành Kho Vật tư (MES)" subtitle="Còn tồn – Sắp hết – Hết tồn – Tài sản" bodyClassName="p-2">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-[2px]">
                 <TelemetryRingGauge
                   label="Còn tồn an toàn"
                   valuePct={filteredMaterials.length > 0 ? Math.min(100, Math.round((stockSummary.inStockCount / filteredMaterials.length) * 100)) : 0}
@@ -646,9 +647,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-sans tabular-nums text-xs font-bold text-[#002060]">{r.code || '—'}</span>
-                      <span className="px-1.5 py-0.5 rounded-sm text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                        {r.status}
-                      </span>
+                      <StatusDot status={r.status} tone="danger" />
                     </div>
                     <div className="mt-1 text-xs font-bold text-slate-900 line-clamp-2">{r.name}</div>
                     <div className="flex items-center justify-between gap-2 mt-1 text-[11px] text-slate-500">
@@ -845,11 +844,10 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-sans tabular-nums text-xs font-bold text-[#002060]">{m.code || '—'}</span>
-                        <span className={`px-1.5 py-0.5 rounded-sm text-[11px] font-bold border ${
-                          stock < 0 ? 'bg-rose-50 text-rose-700 border-rose-200' : stock === 0 ? 'bg-rose-50 text-rose-600 border-rose-200' : min !== null && stock <= min ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        }`}>
-                          {stock < 0 ? 'Tồn âm' : stock === 0 ? 'Hết tồn' : min !== null && stock <= min ? 'Dưới ngưỡng' : 'Còn tồn'}
-                        </span>
+                        <StatusDot
+                          status={stock < 0 ? 'Tồn âm' : stock === 0 ? 'Hết tồn' : min !== null && stock <= min ? 'Dưới ngưỡng' : 'Còn tồn'}
+                          tone={stock < 0 || stock === 0 ? 'danger' : min !== null && stock <= min ? 'warning' : 'success'}
+                        />
                       </div>
                       <div className="mt-1 text-xs font-bold text-slate-900 line-clamp-2">{m.name}</div>
                       <div className="flex items-center justify-between gap-2 mt-1 text-[11px] text-slate-500">

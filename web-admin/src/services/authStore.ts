@@ -616,6 +616,10 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
         };
         saveSession(updatedUser, isRememberMePreferenceEnabled());
         set({ user: updatedUser });
+        try {
+          const { useUIStore } = await import('./uiStore');
+          await useUIStore.getState().fetchBrandingFromCloud();
+        } catch {}
       }
     } catch (e) {
       console.error('Failed to refresh user', e);
@@ -1055,8 +1059,9 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       resetRealtimeStoreMemory();
       clearDashboardCaches();
       const ui = useUIStore.getState();
+      ui.resetBranding();
       ui.resetTenantUIState();
-      ui.fetchBrandingFromCloud();
+      await ui.fetchBrandingFromCloud();
       void ui.fetchNavigationConfigFromCloud();
       await ui.fetchPlatformEntitlementsFromCloud(user.companyId, user.email);
     } catch {}
@@ -1080,6 +1085,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
         ]);
         resetRealtimeStoreMemory();
         clearDashboardCaches();
+        useUIStore.getState().resetBranding();
         useUIStore.getState().resetTenantUIState();
       } catch {}
       saveSession(null);

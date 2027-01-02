@@ -90,12 +90,12 @@ export const DepartmentHistoryModal: React.FC<DepartmentHistoryModalProps> = ({
                       <td className="py-1.5 px-2.5 font-bold text-slate-900">{r.engineerName}</td>
                     )}
                     <td className="py-1.5 px-2.5">
-                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                      <span className="text-slate-600 font-medium">
                         {r.fromDepartmentName || 'Chưa phân phòng'}
                       </span>
                     </td>
                     <td className="py-1.5 px-2.5">
-                      <span className="px-2 py-0.5 rounded bg-blue-50 text-primary font-bold border border-blue-200">
+                      <span className="font-bold text-primary">
                         {r.toDepartmentName}
                       </span>
                     </td>

@@ -2,10 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../services/authStore';
 import { useRealtimeStore } from '../services/realtimeStore';
-import { useUIStore } from '../services/uiStore';
 import { User, Lock, Eye, EyeOff, AlertCircle, CheckCircle2, ArrowRight } from 'lucide-react';
 
 const LAST_USERNAME_KEY = 'titsmart_last_username';
+const PLATFORM_NAME = 'XD SAAs';
+const PLATFORM_SLOGAN = 'Hệ thống Quản lý Dự án & Chi phí';
+const PLATFORM_LOGO = './logo.png';
 
 const getInitialRememberMe = (): boolean => {
   try {
@@ -18,9 +20,6 @@ const getInitialRememberMe = (): boolean => {
 export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = () => {
   const navigate = useNavigate();
   const login = useAuthStore((state) => state.login);
-  const companyName = useUIStore((state) => state.companyName) || 'TITSMART';
-  const companySlogan = useUIStore((state) => state.companySlogan) || 'Project Manager';
-  const companyLogo = useUIStore((state) => state.companyLogo) || './logo.png';
   const [rememberMe, setRememberMe] = useState<boolean>(getInitialRememberMe);
   const [username, setUsername] = useState<string>(() => {
     try {
@@ -38,7 +37,6 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = () => {
 
   useEffect(() => {
     useAuthStore.getState().setIsLoggingOut(false);
-    useUIStore.getState().fetchBrandingFromCloud();
 
     // Kiểm tra lý do chuyển hướng hoặc thông báo phiên làm việc
     try {
@@ -87,7 +85,7 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = () => {
     }, 300);
   };
 
-  const copyrightText = `© ${new Date().getFullYear()} ${companyName}${companySlogan ? ` — ${companySlogan}` : ' — Project Manager'}.`;
+  const copyrightText = `© ${new Date().getFullYear()} ${PLATFORM_NAME} — ${PLATFORM_SLOGAN}.`;
 
   const loginForm = (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -172,7 +170,7 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = () => {
       >
         {loading ? (
           <>
-            <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            <span /* allow-badge-border */ className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
             <span>Đang kết nối...</span>
           </>
         ) : isSuccess ? (
@@ -201,9 +199,9 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = () => {
       {/* MOBILE LOGIN SCREEN */}
       <div className="md:hidden w-full min-h-full flex flex-col justify-between px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <div className="flex flex-col items-center text-center pt-4 pb-6">
-          <img src={companyLogo} alt={companyName} className="w-11 h-11 object-contain mb-3" />
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">{companyName}</h1>
-          <p className="text-xs font-medium text-slate-500 mt-0.5">{companySlogan}</p>
+          <img src={PLATFORM_LOGO} alt={PLATFORM_NAME} className="w-11 h-11 object-contain mb-3" />
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">{PLATFORM_NAME}</h1>
+          <p className="text-xs font-medium text-slate-500 mt-0.5">{PLATFORM_SLOGAN}</p>
         </div>
 
         <div className="w-full max-w-md mx-auto bg-white rounded-xl border border-slate-200 p-6 space-y-5 my-auto">
@@ -231,9 +229,9 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = () => {
             {/* Left Column: Branding */}
             <div className="md:col-span-5 p-8 md:p-10 bg-slate-50/70 border-b md:border-b-0 md:border-r border-slate-200/80 flex flex-col justify-between">
               <div>
-                <img src={companyLogo} alt={companyName} className="w-11 h-11 object-contain mb-4" />
-                <h1 className="text-xl font-bold text-slate-900 tracking-tight">{companyName}</h1>
-                <p className="text-xs font-medium text-slate-500 mt-0.5">{companySlogan}</p>
+                <img src={PLATFORM_LOGO} alt={PLATFORM_NAME} className="w-11 h-11 object-contain mb-4" />
+                <h1 className="text-xl font-bold text-slate-900 tracking-tight">{PLATFORM_NAME}</h1>
+                <p className="text-xs font-medium text-slate-500 mt-0.5">{PLATFORM_SLOGAN}</p>
 
                 <h2 className="text-lg font-bold text-slate-900 mt-6">Đăng nhập hệ thống</h2>
                 <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">

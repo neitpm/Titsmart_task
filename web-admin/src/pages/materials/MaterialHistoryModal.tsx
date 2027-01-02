@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Modal } from '../../components/common/Modal';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import { StatusTransitionPill } from '../../components/common/EnterpriseModalBlocks';
 import { useUIStore } from '../../services/uiStore';
 import { Material, InventoryTransaction } from '../../types';
@@ -180,9 +181,7 @@ export const MaterialHistoryModal: React.FC<MaterialHistoryModalProps> = ({
                             isImport ? 'text-emerald-700' : 'text-amber-700'
                           }`}
                         >
-                          <span className="material-symbols-outlined text-[14px]">
-                            {isImport ? 'arrow_downward' : 'arrow_upward'}
-                          </span>
+                          {isImport ? <ArrowDown size={14} strokeWidth={2} /> : <ArrowUp size={14} strokeWidth={2} />}
                           {isImport ? 'Nhập kho' : 'Xuất kho'}
                         </span>
                       </td>

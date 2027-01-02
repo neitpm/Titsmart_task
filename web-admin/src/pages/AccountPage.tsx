@@ -138,7 +138,7 @@ export const AccountPage: React.FC = () => {
             <h3 className="text-lg font-extrabold text-slate-900 mb-2">
               {user?.name || engineer?.name || 'Admin'}
             </h3>
-            <span className="px-3.5 py-1 rounded-md bg-blue-50 text-primary border border-blue-100 text-xs font-bold">
+            <span className="text-xs font-bold text-primary">
               {user?.title || 'Quản trị viên'}
             </span>
           </div>
@@ -174,7 +174,7 @@ export const AccountPage: React.FC = () => {
                 className="flex items-center gap-2 px-4 py-2 rounded-md bg-red-600 text-white text-xs font-bold hover:bg-red-700 transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
               >
                 {isLoggingOut ? (
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                  <span /* allow-badge-border */ className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
                 ) : (
                   <span className="material-symbols-outlined text-lg">logout</span>
                 )}
@@ -238,7 +238,7 @@ export const AccountPage: React.FC = () => {
           {myAccountPayroll && (
             <div className="space-y-3.5">
               {/* BANNER TRẠNG THÁI KÝ */}
-              <div className={`p-3.5 rounded-none border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+              <div /* allow-badge-border */ className={`p-3.5 rounded-none border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                 myAccountPayroll.signatureStatus === 'signed'
                   ? 'bg-emerald-50/90 border-emerald-300 text-emerald-950'
                   : myAccountPayroll.signatureStatus === 'disputed'
@@ -334,7 +334,7 @@ export const AccountPage: React.FC = () => {
                     {myAccountPayroll.otHoursNormal + myAccountPayroll.otHoursSunday + myAccountPayroll.otHoursHoliday} <span className="text-xs text-slate-500 font-medium">giờ</span>
                   </div>
                 </div>
-                <div className="p-3 rounded-none border border-emerald-300 bg-emerald-50/50">
+                <div /* allow-badge-border */ className="p-3 rounded-none border border-emerald-300 bg-emerald-50/50">
                   <span className="text-[11px] uppercase font-bold text-emerald-700 block mb-1">THỰC LĨNH THÁNG</span>
                   <div className="text-xl font-black text-emerald-800">
                     {showSalaryAmounts ? formatVND(myAccountPayroll.netSalary) : '•••••••• đ'}

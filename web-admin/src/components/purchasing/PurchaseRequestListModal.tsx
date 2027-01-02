@@ -1,9 +1,78 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { Modal, MODAL_Z_INDEX } from '../common/Modal';
+import {
+  AlertTriangle,
+  Ban,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  FileEdit,
+  FileText,
+  Hourglass,
+  Info,
+  Landmark,
+  Package,
+  Paperclip,
+  PauseCircle,
+  PieChart,
+  Receipt,
+  RefreshCw,
+  RotateCcw,
+  ShieldCheck,
+  Truck,
+  Upload,
+  Wallet,
+  XCircle,
+} from 'lucide-react';
+
+const renderPurchaseIcon = (iconName: string, size = 13) => {
+  switch (iconName) {
+    case 'account_balance':
+      return <Landmark size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'check_circle':
+    case 'task_alt':
+      return <CheckCircle2 size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'verified':
+      return <ShieldCheck size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'pie_chart':
+      return <PieChart size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'payments':
+      return <Wallet size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'edit_note':
+      return <FileEdit size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'schedule':
+      return <Clock size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'hourglass_top':
+      return <Hourglass size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'local_shipping':
+      return <Truck size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'inventory':
+    case 'inventory_2':
+      return <Package size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'receipt_long':
+      return <Receipt size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'cancel':
+      return <XCircle size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'block':
+      return <Ban size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'pause_circle':
+      return <PauseCircle size={size} strokeWidth={1.85} className="shrink-0" />;
+    case 'warning':
+    case 'sync_problem':
+      return <AlertTriangle size={size} strokeWidth={2} className="shrink-0" />;
+    case 'assignment_return':
+    case 'restart_alt':
+      return <RotateCcw size={size} strokeWidth={1.85} className="shrink-0" />;
+    default:
+      return <Info size={size} strokeWidth={1.85} className="shrink-0" />;
+  }
+};
 import { CustomSelect } from '../common/CustomSelect';
 import { StandardFilterToolbar } from '../common/StandardFilterToolbar';
 import { RowActionMenu } from '../common/RowActionMenu';
 import { StatusTransitionPill } from '../common/EnterpriseModalBlocks';
+import { StatusDot } from '@/components/common/StatusDot';
 import { useUIStore } from '../../services/uiStore';
 import { AuditInfoCell } from '../common/AuditInfoCell';
 import { PurchaseRequest, PurchaseRequestStatus } from '../../types';
@@ -775,7 +844,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
               disabled={loading}
               className="px-2.5 py-1 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-1 cursor-pointer"
             >
-              <span className={`material-symbols-outlined text-[14px] ${loading ? 'animate-spin' : ''}`}>sync</span>
+              <RefreshCw size={14} strokeWidth={1.85} className={loading ? 'animate-spin' : ''} />
               <span>Làm mới</span>
             </button>
           )}
@@ -887,7 +956,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                       </td>
                       <td className="py-2 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
                         <span className={`inline-flex items-center gap-1 text-[11px] font-bold whitespace-nowrap ${cfg.badge}`}>
-                          <span className="material-symbols-outlined text-[13px]">{cfg.icon}</span>
+                          {renderPurchaseIcon(cfg.icon, 13)}
                           <span>{statusLabel}</span>
                         </span>
                       </td>
@@ -898,7 +967,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                           return (
                             <div className="inline-flex flex-col items-center gap-0.5">
                               <span className={`inline-flex items-center gap-1 text-[11px] font-bold whitespace-nowrap ${payMeta.badge}`}>
-                                <span className="material-symbols-outlined text-[12px]">{payMeta.icon}</span>
+                                {renderPurchaseIcon(payMeta.icon, 12)}
                                 <span>{payMeta.label}</span>
                               </span>
                               {paidAmt > 0 && (
@@ -1063,7 +1132,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                   return (
                     <>
                       <span className={`font-bold inline-flex items-center gap-1 ${payMeta.badge}`}>
-                        <span className="material-symbols-outlined text-[13px]">{payMeta.icon}</span>
+                        {renderPurchaseIcon(payMeta.icon, 13)}
                         <span>{payMeta.label}</span>
                         {totalOrder > 0 && (
                           <span className="ml-1 font-sans tabular-nums text-[11px]">
@@ -1081,7 +1150,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                         (isHighestLevelPerson(currentUser) ||
                           hasPermission(currentUser, 'PROCESS_FUND_TRANSFER')) && (
                           <label className="ml-1 px-2 py-0.5 rounded border border-[#002060] bg-white hover:bg-blue-50 text-[11px] font-bold text-[#002060] inline-flex items-center gap-1 cursor-pointer">
-                            <span className="material-symbols-outlined text-[13px]">upload_file</span>
+                            <Upload size={13} strokeWidth={1.85} />
                             <span>{isUploadingSuppUnc ? 'Đang tải...' : 'Bổ sung UNC'}</span>
                             <input
                               type="file"
@@ -1174,7 +1243,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
             </div>
 
             {isEditingPurchase && (
-              <div className="p-3 bg-amber-50/40 border border-amber-200 rounded-lg space-y-2.5 text-xs">
+              <div /* allow-badge-border */ className="p-3 bg-amber-50/40 border border-amber-200 rounded-lg space-y-2.5 text-xs">
                 <div className="font-bold text-slate-800">Chỉnh sửa thông tin phiếu mua hàng ({detailReq.code})</div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
@@ -1380,6 +1449,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                               setRejectItemTarget({ isBulk: true });
                               setRejectReason('');
                             }}
+                            // allow-badge-border
                             className="px-2.5 py-1 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer disabled:opacity-50"
                           >
                             Từ chối {selectedItemKeys.length} mục đã chọn
@@ -1490,7 +1560,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                               </span>
                               {(it as any).expectedDate && (
                                 <span className="inline-flex items-center gap-0.5 text-slate-500">
-                                  <span className="material-symbols-outlined text-[13px] text-slate-500">calendar_today</span>
+                                  <Calendar size={13} strokeWidth={1.85} className="text-slate-500" />
                                   <span>{formatDate((it as any).expectedDate)}</span>
                                 </span>
                               )}
@@ -1513,7 +1583,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                 )}
                                 {(it as any).attachmentUrl && (
                                   <div className="flex items-center gap-1 text-primary">
-                                    <span className="material-symbols-outlined text-xs">attach_file</span>
+                                    <Paperclip size={12} strokeWidth={1.85} />
                                     <a href={(it as any).attachmentUrl} target="_blank" rel="noreferrer" className="underline font-semibold">
                                       {(it as any).attachmentName || 'Xem hồ sơ đính kèm'}
                                     </a>
@@ -1581,6 +1651,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                     setRejectItemTarget({ item: it, index: i });
                                     setRejectReason('');
                                   }}
+                                  // allow-badge-border
                                   className="h-8 px-2.5 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer disabled:opacity-50"
                                 >
                                   Từ chối
@@ -1610,9 +1681,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                 if (isDeliveryStage && !canRecvItem) {
                                   if (isWaitingAccountant) {
                                     return (
-                                      <span className="h-8 px-2.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold inline-flex items-center">
-                                        Chờ KT chi tiền
-                                      </span>
+                                      <StatusDot status="Chờ KT chi tiền" tone="warning" />
                                     );
                                   }
                                   return (
@@ -1629,7 +1698,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                       }
                                       className="h-8 px-3 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1"
                                     >
-                                      <span className="material-symbols-outlined text-[13px]">payments</span>
+                                      <Wallet size={13} strokeWidth={1.85} />
                                       Yêu cầu thanh toán
                                     </button>
                                   );
@@ -1665,7 +1734,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                         }
                                         className="h-8 px-3 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1"
                                       >
-                                        <span className="material-symbols-outlined text-[13px]">payments</span>
+                                        <Wallet size={13} strokeWidth={1.85} />
                                         {isDeliveryStage ? 'Thanh toán' : 'Yêu cầu thanh toán'}
                                       </button>
                                     )}
@@ -1803,7 +1872,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                   className="inline-flex items-center gap-0.5 p-1 rounded hover:bg-blue-50 text-primary cursor-pointer"
                                   title={urls.length === 1 ? `${docPrefix}${names[0] || 'Xem hồ sơ'}` : `${urls.length} tệp đính kèm`}
                                 >
-                                  <span className="material-symbols-outlined text-[18px]">description</span>
+                                  <FileText size={16} strokeWidth={1.85} />
                                   {urls.length > 1 && (
                                     <span className="text-[11px] font-bold">({urls.length})</span>
                                   )}
@@ -1831,7 +1900,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                             }}
                                             className="w-full text-left px-2.5 py-1.5 text-[11px] text-slate-700 hover:bg-blue-50 hover:text-primary flex items-center gap-1.5 cursor-pointer"
                                           >
-                                            <span className="material-symbols-outlined text-[14px] shrink-0">description</span>
+                                            <FileText size={14} strokeWidth={1.85} className="shrink-0" />
                                             <span className="truncate">{fName}</span>
                                           </button>
                                         );
@@ -2112,7 +2181,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                             rel="noreferrer"
                             className="ml-1.5 inline-flex items-center gap-0.5 text-[#002060] hover:underline font-semibold"
                           >
-                            <span className="material-symbols-outlined text-[12px]">open_in_new</span>
+                            <ExternalLink size={12} strokeWidth={1.85} />
                             Xem chứng từ
                           </a>
                         )}
@@ -2128,7 +2197,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
             )}
 
             {actionError && (
-              <div className="px-3 py-2 rounded border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 flex items-center justify-between gap-2">
+              <div /* allow-badge-border */ className="px-3 py-2 rounded border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 flex items-center justify-between gap-2">
                 <span>{actionError}</span>
                 <button type="button" onClick={() => setActionError(null)} className="text-rose-500 hover:text-rose-700 font-bold cursor-pointer">×</button>
               </div>
@@ -2173,7 +2242,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
           {(processingId || isActionLoading) && (
         <div className={`fixed inset-0 ${MODAL_Z_INDEX.CONFIRM} bg-slate-900/40 flex items-center justify-center p-4`}>
           <div className="bg-white rounded-xl border border-slate-200 shadow-lg px-5 py-4 flex items-center gap-3">
-            <span className="w-5 h-5 border-2 border-primary/25 border-t-primary rounded-full animate-spin shrink-0" />
+            <span /* allow-badge-border */ className="w-5 h-5 border-2 border-primary/25 border-t-primary rounded-full animate-spin shrink-0" />
             <div className="text-xs font-bold text-slate-800">Đang xử lý và đồng bộ trạng thái lên Cloud...</div>
           </div>
         </div>
@@ -2183,7 +2252,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
       {(processingId || isActionLoading) && (
         <div className={`fixed inset-0 ${MODAL_Z_INDEX.CONFIRM} bg-slate-900/40 flex items-center justify-center p-4`}>
           <div className="bg-white rounded-xl border border-slate-200 shadow-lg px-5 py-4 flex items-center gap-3">
-            <span className="w-5 h-5 border-2 border-primary/25 border-t-primary rounded-full animate-spin shrink-0" />
+            <span /* allow-badge-border */ className="w-5 h-5 border-2 border-primary/25 border-t-primary rounded-full animate-spin shrink-0" />
             <div className="text-xs font-bold text-slate-800">Đang xử lý và đồng bộ trạng thái lên Cloud...</div>
           </div>
         </div>
@@ -2216,7 +2285,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
           {(processingId || isActionLoading) && (
         <div className={`fixed inset-0 ${MODAL_Z_INDEX.CONFIRM} bg-slate-900/40 flex items-center justify-center p-4`}>
           <div className="bg-white rounded-xl border border-slate-200 shadow-lg px-5 py-4 flex items-center gap-3">
-            <span className="w-5 h-5 border-2 border-primary/25 border-t-primary rounded-full animate-spin shrink-0" />
+            <span /* allow-badge-border */ className="w-5 h-5 border-2 border-primary/25 border-t-primary rounded-full animate-spin shrink-0" />
             <div className="text-xs font-bold text-slate-800">Đang xử lý và đồng bộ trạng thái lên Cloud...</div>
           </div>
         </div>
@@ -2283,7 +2352,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
           {(processingId || isActionLoading) && (
         <div className={`fixed inset-0 ${MODAL_Z_INDEX.CONFIRM} bg-slate-900/40 flex items-center justify-center p-4`}>
           <div className="bg-white rounded-xl border border-slate-200 shadow-lg px-5 py-4 flex items-center gap-3">
-            <span className="w-5 h-5 border-2 border-primary/25 border-t-primary rounded-full animate-spin shrink-0" />
+            <span /* allow-badge-border */ className="w-5 h-5 border-2 border-primary/25 border-t-primary rounded-full animate-spin shrink-0" />
             <div className="text-xs font-bold text-slate-800">Đang xử lý và đồng bộ trạng thái lên Cloud...</div>
           </div>
         </div>
@@ -2293,7 +2362,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
       {(processingId || isActionLoading) && (
         <div className={`fixed inset-0 ${MODAL_Z_INDEX.CONFIRM} bg-slate-900/40 flex items-center justify-center p-4`}>
           <div className="bg-white rounded-xl border border-slate-200 shadow-lg px-5 py-4 flex items-center gap-3">
-            <span className="w-5 h-5 border-2 border-primary/25 border-t-primary rounded-full animate-spin shrink-0" />
+            <span /* allow-badge-border */ className="w-5 h-5 border-2 border-primary/25 border-t-primary rounded-full animate-spin shrink-0" />
             <div className="text-xs font-bold text-slate-800">Đang xử lý và đồng bộ trạng thái lên Cloud...</div>
           </div>
         </div>

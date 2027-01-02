@@ -338,8 +338,8 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
 
   if (costOverviewLayoutMode !== 'modern') {
     return (
-      <div className="p-2 sm:p-2.5 space-y-2.5 overflow-y-auto bg-slate-50 flex-1 pb-14 custom-scrollbar">
-        <div className="grid grid-cols-2 gap-2">
+      <div className="p-[2px] space-y-[2px] overflow-y-auto bg-slate-50 flex-1 pb-14 custom-scrollbar">
+        <div className="grid grid-cols-2 gap-[2px]">
           <div
             onClick={() => onNavigateTab('EXPENSE')}
             className="bg-white border border-slate-200 rounded-none px-3 py-2.5 shadow-2xs flex flex-col justify-between min-h-[92px] cursor-pointer active:scale-98 transition-all"
@@ -450,15 +450,18 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
             </button>
           </div>
           <div className="grid grid-cols-3 gap-2">
-            <div onClick={() => onNavigateTab('DOCS')} className="p-2.5 rounded-none bg-rose-50 border border-rose-200 text-center cursor-pointer active:scale-95 transition-all">
+            {/* allow-badge-border */}
+            <div /* allow-badge-border */ onClick={() => onNavigateTab('DOCS')} className="p-2.5 rounded-none bg-rose-50 border border-rose-200 text-center cursor-pointer active:scale-95 transition-all">
               <span className="text-[11px] font-bold text-rose-700 block uppercase">Thiếu CO</span>
               <span className="text-lg font-black text-rose-700 font-sans tabular-nums">{missingCO}</span>
             </div>
-            <div onClick={() => onNavigateTab('DOCS')} className="p-2.5 rounded-none bg-amber-50 border border-amber-200 text-center cursor-pointer active:scale-95 transition-all">
+            {/* allow-badge-border */}
+            <div /* allow-badge-border */ onClick={() => onNavigateTab('DOCS')} className="p-2.5 rounded-none bg-amber-50 border border-amber-200 text-center cursor-pointer active:scale-95 transition-all">
               <span className="text-[11px] font-bold text-amber-700 block uppercase">Thiếu CQ</span>
               <span className="text-lg font-black text-amber-700 font-sans tabular-nums">{missingCQ}</span>
             </div>
-            <div onClick={() => onNavigateTab('DOCS')} className="p-2.5 rounded-none bg-blue-50 border border-blue-200 text-center cursor-pointer active:scale-95 transition-all">
+            {/* allow-badge-border */}
+            <div /* allow-badge-border */ onClick={() => onNavigateTab('DOCS')} className="p-2.5 rounded-none bg-blue-50 border border-blue-200 text-center cursor-pointer active:scale-95 transition-all">
               <span className="text-[11px] font-bold text-primary block uppercase">Thiếu PCCC</span>
               <span className="text-lg font-black text-primary font-sans tabular-nums">{missingPCCC}</span>
             </div>
@@ -507,7 +510,7 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
   }
 
   return (
-    <div className="p-2 sm:p-2.5 space-y-2.5 overflow-y-auto bg-[#F8FAFC] flex-1 pb-14 custom-scrollbar">
+    <div className="p-[2px] space-y-[2px] overflow-y-auto bg-[#F8FAFC] flex-1 pb-14 custom-scrollbar">
       {/* DOC WARNINGS (nếu thiếu chứng từ) */}
       {(missingCO > 0 || missingCQ > 0 || missingPCCC > 0) && (
         <div className="flex items-center justify-end">
@@ -525,7 +528,7 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
       )}
 
       {/* ROW 1: 4 KPI CARDS */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-[2px]">
         {/* Card 1: Tổng ngân sách phê duyệt */}
         <div className="bg-white border border-slate-200 rounded-xl px-3 py-2.5 shadow-2xs flex flex-col justify-between min-h-[96px]">
           <div className="text-xs font-semibold text-slate-500">Tổng ngân sách phê duyệt (HĐ / Dự toán)</div>

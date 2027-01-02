@@ -311,7 +311,7 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
               >
                 <span>{t.label}</span>
                 {typeof t.badge === 'number' && t.badge > 0 && (
-                  <span className="px-1.5 py-0.2 text-[11px] bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
+                  <span className="text-[11px] font-medium text-slate-500 tabular-nums shrink-0">
                     {t.badge}
                   </span>
                 )}

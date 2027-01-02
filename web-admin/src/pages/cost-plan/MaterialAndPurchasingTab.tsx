@@ -4,6 +4,7 @@ import { openExternalUrl } from '../../utils/nativeFileUtils';
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
+import { StatusDot, InfoText } from '@/components/common/StatusDot';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { pushToUsers } from '../../services/notificationDispatchService';
 import { ProjectMaterialPlan, ProjectPurchasing, getStatusColorStyle, getTextColorStyle, PURCHASE_STATUS_OPTIONS, CONSTRUCTION_STATUS_OPTIONS } from '../../types';
@@ -2541,6 +2542,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                         className={`flex items-center gap-1.5 h-8 px-2.5 rounded-none border text-xs font-bold transition-all shadow-xs shrink-0 whitespace-nowrap cursor-pointer ${
                           selectedIds.size > 0
                             ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700'
+                            // allow-badge-border
                             : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300'
                         }`}
                         title={selectedIds.size > 0 ? `Gửi yêu cầu mua hàng cho ${selectedIds.size} mục đã chọn` : 'Tích chọn các mục bên dưới rồi nhấn nút này để gửi yêu cầu'}
@@ -2594,19 +2596,19 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         {/* If subTab === 'DOCS', render Top Alert Chips Row */}
         {subTab === 'DOCS' && (
           <div className="grid grid-cols-3 gap-1.5 p-1 bg-white border border-slate-200 rounded-none shadow-2xs">
-            <div className="p-2 rounded-none bg-rose-50 border border-rose-200 text-center">
+            <div /* allow-badge-border */ className="p-2 rounded-none bg-rose-50 border border-rose-200 text-center">
               <span className="text-[11px] font-bold text-rose-700 block uppercase">Thiếu CO</span>
               <span className="text-sm font-black text-rose-700 font-sans tabular-nums">
                 {filteredData.filter(p => p.coStatus === 'Thiếu' || p.coStatus === 'Chưa có' || !p.coStatus).length}
               </span>
             </div>
-            <div className="p-2 rounded-none bg-amber-50 border border-amber-200 text-center">
+            <div /* allow-badge-border */ className="p-2 rounded-none bg-amber-50 border border-amber-200 text-center">
               <span className="text-[11px] font-bold text-amber-700 block uppercase">Thiếu CQ</span>
               <span className="text-sm font-black text-amber-700 font-sans tabular-nums">
                 {filteredData.filter(p => p.cqStatus === 'Thiếu' || p.cqStatus === 'Chưa có' || !p.cqStatus).length}
               </span>
             </div>
-            <div className="p-2 rounded-none bg-blue-50 border border-blue-200 text-center">
+            <div /* allow-badge-border */ className="p-2 rounded-none bg-blue-50 border border-blue-200 text-center">
               <span className="text-[11px] font-bold text-primary block uppercase">Thiếu PCCC</span>
               <span className="text-sm font-black text-primary font-sans tabular-nums">
                 {filteredData.filter(p => p.pcccStatus === 'Thiếu' || p.pcccStatus === 'Chưa có' || !p.pcccStatus).length}
@@ -2672,28 +2674,28 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                     <span className="truncate">NCC: <b>{p.supplier || '—'}</b></span>
                   </div>
 
-                  {/* Row 3: CO / CQ / PCCC Status Badges */}
-                  <div className="flex items-center gap-1.5 pt-0.5">
-                    <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${
-                      p.coStatus === 'Đủ' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-600 border-rose-200'
-                    }`}>
-                      CO: {p.coStatus || 'Thiếu'}
-                    </span>
-                    <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${
-                      p.cqStatus === 'Đủ' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'
-                    }`}>
-                      CQ: {p.cqStatus || 'Thiếu'}
-                    </span>
-                    <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${
-                      p.pcccStatus === 'Đủ' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-blue-50 text-primary border-blue-200'
-                    }`}>
-                      PCCC: {p.pcccStatus || 'Thiếu'}
-                    </span>
+                  {/* Row 3: CO / CQ / PCCC Status */}
+                  <div className="flex items-center flex-wrap gap-3 pt-0.5">
+                    <StatusDot
+                      status={p.coStatus === 'Đủ' ? 'Đủ' : 'Thiếu'}
+                      customText={`CO: ${p.coStatus || 'Thiếu'}`}
+                      tone={p.coStatus === 'Đủ' ? 'success' : 'danger'}
+                    />
+                    <StatusDot
+                      status={p.cqStatus === 'Đủ' ? 'Đủ' : 'Thiếu'}
+                      customText={`CQ: ${p.cqStatus || 'Thiếu'}`}
+                      tone={p.cqStatus === 'Đủ' ? 'success' : 'warning'}
+                    />
+                    <StatusDot
+                      status={p.pcccStatus === 'Đủ' ? 'Đủ' : 'Thiếu'}
+                      customText={`PCCC: ${p.pcccStatus || 'Thiếu'}`}
+                      tone={p.pcccStatus === 'Đủ' ? 'success' : 'info'}
+                    />
                   </div>
 
                   {/* Row 4: Action Buttons (Cập nhật CO/CQ) */}
                   <div className="flex items-center gap-2 pt-1 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
-                    <button
+                    <button /* allow-badge-border */
                       type="button"
                       onClick={() => handleDocBadgeClick(p, 'CO')}
                       className="flex-1 py-1.5 rounded-none bg-blue-50 border border-blue-200 text-primary font-bold text-[11px] hover:bg-blue-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
@@ -2701,7 +2703,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                       <span className="material-symbols-outlined text-sm">description</span>
                       <span>Hồ sơ CO</span>
                     </button>
-                    <button
+                    <button /* allow-badge-border */
                       type="button"
                       onClick={() => handleDocBadgeClick(p, 'CQ')}
                       className="flex-1 py-1.5 rounded-none bg-amber-50 border border-amber-200 text-amber-800 font-bold text-[11px] hover:bg-amber-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
@@ -2729,22 +2731,17 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                   {/* Row 1: Đợt & Tên HĐ/Vật tư */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2 min-w-0 flex-1">
-                      <span className="font-sans tabular-nums font-bold text-xs text-primary bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 shrink-0">
+                      <InfoText subtleBg className="font-bold text-primary shrink-0">
                         {p.stt || '1.1'}
-                      </span>
+                      </InfoText>
                       <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2" title={p.jobContent || (p as any).name}>
                         {p.jobContent || (p as any).name}
                       </h4>
                     </div>
-                    <span className={`px-2 py-0.5 rounded text-[11px] font-bold shrink-0 border ${
-                      isPaidFull
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : paidAmt > 0
-                          ? 'bg-amber-50 text-amber-700 border-amber-200'
-                          : 'bg-rose-50 text-rose-700 border-rose-200'
-                    }`}>
-                      {isPaidFull ? 'Đã TT' : paidAmt > 0 ? 'Thanh toán 1 phần' : 'Chưa TT'}
-                    </span>
+                    <StatusDot
+                      status={isPaidFull ? 'Đã TT' : paidAmt > 0 ? 'Thanh toán 1 phần' : 'Chưa TT'}
+                      tone={isPaidFull ? 'success' : paidAmt > 0 ? 'warning' : 'danger'}
+                    />
                   </div>
 
                   {/* Row 2: Giá trị & Đã thanh toán */}
@@ -2864,11 +2861,11 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                     <span>Dự kiến: {p.expectedDate ? p.expectedDate.split('-').reverse().join('/') : '—'}</span>
                   </div>
                   {p.coStatus && (
-                    <span className={`px-1.5 py-0.2 rounded text-[11px] font-bold border ${
-                      p.coStatus === 'Đủ' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-600 border-rose-200'
-                    }`}>
-                      CO: {p.coStatus}
-                    </span>
+                    <StatusDot
+                      status={p.coStatus}
+                      customText={`CO: ${p.coStatus}`}
+                      tone={p.coStatus === 'Đủ' ? 'success' : 'danger'}
+                    />
                   )}
                 </div>
               </div>
@@ -3060,7 +3057,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                           showToast(`Đã gán Tình trạng "${val}" thành công cho ${targetList.length} vật tư!`, 'success');
                           e.target.value = '';
                         }}
-                        className="h-6 w-full border border-emerald-400 rounded px-1 py-0 bg-emerald-50 text-emerald-800 text-[11px] font-bold shadow-xs hover:bg-emerald-100 transition-colors normal-case cursor-pointer"
+                        className="h-6 w-full border border-transparent rounded px-1 py-0 bg-transparent text-slate-600 text-[11px] font-semibold hover:bg-slate-100 transition-colors normal-case cursor-pointer"
                       >
                         <option value="" className="bg-white text-slate-700 font-normal">-- Gán nhanh --</option>
                         {['Chưa xác định', 'Đáp ứng', 'Chưa đáp ứng', 'Đang xem xét'].map(opt => (
@@ -3354,6 +3351,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                      const style = getStatusColorStyle(currentStatus);
                                      return (
                                        <CustomSelect
+                                         variant="toolbar"
                                          value={currentStatus}
                                          onChange={(e) => { 
                                            const val = e.target.value === 'Chưa xác định' ? '' : e.target.value;
@@ -3367,7 +3365,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                            const newNotes = (docNote ? `${currentTech} [DOC-NOTE]${docNote}` : currentTech) + orderTag;
                                            onUpdateMaterial(plan.id, { techSpecStatus: val, notes: newNotes.trim() });
                                          }}
-                                         className={`w-full min-w-0 rounded border px-1 py-0.5 text-[11px] font-bold focus:ring-2 focus:ring-primary focus:outline-none focus:bg-white transition-colors ${style}`}
+                                         className={`w-full min-w-0 text-[11px] font-bold ${style}`}
                                        >
                                          {['Chưa xác định', 'Đáp ứng', 'Chưa đáp ứng', 'Đang xem xét'].map(opt => (
                                            <option key={opt} value={opt} className={getStatusColorStyle(opt)}>{opt}</option>
@@ -3449,7 +3447,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                               }
                                             }}
                                             title="Xác nhận đã nhận đủ hàng (thủ công)"
-                                            className="px-1.5 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-bold shrink-0 cursor-pointer whitespace-nowrap"
+                                            className="text-emerald-700 hover:underline text-[11px] font-bold shrink-0 cursor-pointer whitespace-nowrap"
                                           >
                                             Nhận hàng
                                           </button>
@@ -3732,7 +3730,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                 <CustomSelect
                                   value={pRecord?.contractStatus || 'Chưa ký'}
                                   onChange={(e) => { if (pRecord) onUpdatePurchasing(pRecord.id, { ...pRecord, contractStatus: e.target.value }) }}
-                                  className={`w-full min-w-0 rounded border px-1 py-0.5 text-[11px] font-bold focus:ring-2 focus:ring-primary focus:outline-none focus:bg-white transition-colors ${getStatusColorStyle(pRecord?.contractStatus || 'Chưa ký')}`}
+                                  className={`w-full min-w-0 rounded border border-slate-200 bg-white px-1 py-0.5 text-[11px] font-bold focus:ring-2 focus:ring-primary focus:outline-none focus:bg-white transition-colors ${getStatusColorStyle(pRecord?.contractStatus || 'Chưa ký')}`}
                                 >
                                   <option value="Chưa ký" className={getStatusColorStyle('Chưa ký')}>Chưa ký</option>
                                   <option value="Đã ký" className={getStatusColorStyle('Đã ký')}>Đã ký</option>

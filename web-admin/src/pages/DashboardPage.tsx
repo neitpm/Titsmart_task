@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useRealtimeStore } from '../services/realtimeStore';
 import { supabase, isCloudSupabase } from '../lib/supabase';
 import { useAuthStore } from '../services/authStore';
+import { StatusDot } from '@/components/common/StatusDot';
 import { useUIStore } from '../services/uiStore';
 import { api } from '../services/apiSupabase';
 import { isUserMemberOfProject } from '../utils/projectMemberUtils';
@@ -1655,7 +1656,7 @@ export const DashboardPage: React.FC = () => {
       </section>
 
       {/* MAIN CONTENT AREA */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden p-0 md:p-1.5 md:bg-[#f1f5f9] space-y-0 md:space-y-2 w-full min-w-0 max-w-full">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden p-[2px] md:bg-[#f1f5f9] space-y-0 w-full min-w-0 max-w-full">
 
         {/* MOBILE DASHBOARD SCREEN (Master Spec Redesign) */}
         <div className="md:hidden w-full overflow-x-hidden bg-white text-[#1E293B] font-sans pb-[calc(7rem+env(safe-area-inset-bottom,0px))] divide-y divide-slate-200">
@@ -2025,15 +2026,10 @@ export const DashboardPage: React.FC = () => {
                                   {projects.find(p => p.code === t.projectCode || p.id === t.projectCode)?.name || t.projectCode || 'Dự án'}
                                 </div>
                               </div>
-                              <span
-                                className={`px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0 border ${
-                                  isDone
-                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                    : 'bg-blue-50 text-blue-700 border-blue-200'
-                                }`}
-                              >
-                                {isDone ? 'Đã hoàn thành' : t.status || 'Đang làm'}
-                              </span>
+                              <StatusDot
+                                status={isDone ? 'Đã hoàn thành' : t.status || 'Đang làm'}
+                                tone={isDone ? 'success' : 'info'}
+                              />
                             </div>
                             <div className="flex items-center gap-2">
                               <span className="font-sans tabular-nums text-[11px] font-bold text-slate-700 w-9">{pct}%</span>
@@ -2261,7 +2257,7 @@ export const DashboardPage: React.FC = () => {
                 <div className="space-y-3">
                   {/* Profile Card */}
                   <div className="bg-white border border-slate-200 rounded-xl p-3.5 flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-full bg-blue-50 text-[#002060] font-bold flex items-center justify-center border border-slate-200 shrink-0">
+                    <div /* allow-badge-border */ className="w-11 h-11 rounded-full bg-blue-50 text-[#002060] font-bold flex items-center justify-center border border-slate-200 shrink-0">
                       {(user?.name || user?.username || 'U').charAt(0).toUpperCase()}
                     </div>
                     <div className="min-w-0">
@@ -2404,7 +2400,7 @@ export const DashboardPage: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0 pr-2">
-                    <div className="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
+                    <div /* allow-badge-border */ className="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
                       <div className="h-full bg-[#002060] rounded-full transition-all" style={{ width: `${p.progress}%` }} />
                     </div>
                     <span className="text-xs font-bold tabular-nums text-slate-900 w-9 text-right">{p.progress}%</span>
@@ -2457,9 +2453,9 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* TOP FIXED DESKTOP AREA: 4 Core KPIs + 4-Item Operational Bar */}
-        <div className="hidden md:block space-y-2 w-full min-w-0">
+        <div className="hidden md:block space-y-[2px] w-full min-w-0">
           {/* Hàng 1: 4 Khối KPI cốt lõi — cùng kiểu thẻ với hàng KPI bên dưới */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 w-full min-w-0">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-[2px] w-full min-w-0">
             {/* Khối 1: Doanh thu thực tế */}
             <div
               onClick={() => {
@@ -2853,7 +2849,7 @@ export const DashboardPage: React.FC = () => {
             <div ref={tablesSectionRef} id="profit-summary-table" className="bg-white border border-slate-200 rounded-none p-0 space-y-0">
               {tablesLoading && (
                 <div className="px-4 py-2 flex items-center gap-2 text-xs text-slate-500 border-b border-slate-100">
-                  <span className="w-3.5 h-3.5 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+                  <span /* allow-badge-border */ className="w-3.5 h-3.5 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
                   <span>Đang tải dữ liệu bảng tổng hợp...</span>
                 </div>
               )}
@@ -3162,9 +3158,9 @@ export const DashboardPage: React.FC = () => {
           ].slice(0, 4);
 
           const operationalHeroDesktop = (
-            <div className="space-y-2">
+            <div className="space-y-[2px]">
               {/* Row 1: 4 KPI cards — cùng kiểu thẻ với hàng KPI phía trên */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-[2px]">
                 <div onClick={() => navigate('/projects')} className={kpiCardBase}>
                   <div className="flex items-center justify-between gap-2 mb-1.5">
                     <h3 className={kpiCardTitle}>Tổng ngân sách (HĐ)</h3>
@@ -3226,7 +3222,7 @@ export const DashboardPage: React.FC = () => {
               </div>
 
               {/* Row 2: Task Tree / List View (Left 8 cols) + Cost Breakdown & Notifications (Right 4 cols) */}
-              <div className="grid grid-cols-12 gap-2 items-start">
+              <div className="grid grid-cols-12 gap-[2px] items-start">
                 <div className="col-span-8 bg-white border border-slate-200 rounded-xl overflow-hidden">
                   <div className="px-3 py-2 border-b border-slate-200 flex items-center justify-between gap-2">
                     <div>
@@ -3320,7 +3316,7 @@ export const DashboardPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="col-span-4 space-y-2">
+                <div className="col-span-4 space-y-[2px]">
                   {/* Phân bổ chi phí dự án */}
                   <div className={`bg-white border ${isOpsErp ? 'border-[#D4D4D8]' : 'border-slate-200'} rounded-xl p-3 pr-12 space-y-2`}>
                     <div className={`${isOpsErp ? 'font-headline' : 'font-display'} text-sm font-bold text-slate-900`}>Phân bổ chi phí dự án</div>
@@ -3388,12 +3384,12 @@ export const DashboardPage: React.FC = () => {
           );
 
           return (
-          <div className="space-y-0 md:space-y-2.5 pb-20 w-full min-w-0">
+          <div className="space-y-0 md:space-y-[2px] pb-20 w-full min-w-0">
 
             {/* ======================================================== */}
             {/* DESKTOP VIEW (Gom hết lại — Nổi bật — Không màu AI) */}
             {/* ======================================================== */}
-            <div className="hidden md:block space-y-2">
+            <div className="hidden md:block space-y-[2px]">
               {dashboardLayoutMode === 'operational' && operationalHeroDesktop}
               {mesTelemetryStrip}
               {/* Tầng 2A: Hàng biểu đồ chính 6/6 (Tiến độ & Tài chính Lãi/Lỗ) */}
@@ -3418,7 +3414,7 @@ export const DashboardPage: React.FC = () => {
               </div>
 
               {/* Tầng 2B: Hàng 3 cột 4/4/4 (Cơ cấu chi phí + Khối lượng việc + Cảnh báo rủi ro) */}
-              <div className="grid grid-cols-1 xl:grid-cols-12 gap-2 items-stretch">
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-[2px] items-stretch">
                 <ExecutiveChartsSection
                   projects={displayEnhancedProjects}
                   tasks={tasks}
@@ -3504,7 +3500,7 @@ export const DashboardPage: React.FC = () => {
 
                 {tablesLoading && (
                   <div className="px-3 py-1.5 flex items-center gap-2 text-xs text-slate-500 border-b border-slate-100">
-                    <span className="w-3.5 h-3.5 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+                    <span /* allow-badge-border */ className="w-3.5 h-3.5 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
                     <span>Đang tải dữ liệu tài chính...</span>
                   </div>
                 )}

@@ -649,7 +649,8 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-                <div className="border border-blue-200 rounded-none p-3 bg-blue-50/30">
+                {/* allow-badge-border */}
+                <div /* allow-badge-border */ className="border border-blue-200 rounded-none p-3 bg-blue-50/30">
                   <h4 className="font-bold text-xs text-blue-900 mb-2 flex items-center gap-1.5">
                     <span className="material-symbols-outlined text-blue-600 text-[18px]">file_download</span>
                     CHIỀU ĐẦU RA (VỚI CHỦ ĐẦU TƯ / KHÁCH HÀNG)

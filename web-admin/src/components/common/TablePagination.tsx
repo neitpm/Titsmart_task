@@ -201,7 +201,7 @@ export const TablePaginationFooter: React.FC<TablePaginationFooterProps> = ({
 
   const loadingBanner = (
     <div className="px-3 py-2.5 flex items-center justify-center gap-2 text-xs text-slate-500 border-t border-slate-200 bg-white">
-      <span className="w-4 h-4 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+      <span /* allow-badge-border */ className="w-4 h-4 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
       <span>Đang tải dữ liệu...</span>
     </div>
   );

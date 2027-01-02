@@ -1546,7 +1546,7 @@ export const ProjectManagementPage: React.FC = () => {
         </div>
 
         {/* Filter Trigger Button */}
-        <button
+        <button /* allow-badge-border */
           type="button"
           onClick={() => setIsMobileFilterSheetOpen(true)}
           className={`h-8 px-2.5 rounded-none border text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer ${
@@ -1889,7 +1889,7 @@ export const ProjectManagementPage: React.FC = () => {
       >
         {(isFetchingProjects && projects.length === 0 && tasks.length === 0) ? (
           <div className="text-center py-16 m-2 bg-white border border-dashed border-slate-300 rounded-none flex flex-col items-center justify-center">
-            <div className="w-10 h-10 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
+            <div /* allow-badge-border */ className="w-10 h-10 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
             <h3 className="mt-3 font-bold text-slate-700">Đang tải dữ liệu...</h3>
             <p className="text-slate-500 text-sm mt-1">Vui lòng chờ trong giây lát</p>
           </div>
@@ -1967,7 +1967,7 @@ export const ProjectManagementPage: React.FC = () => {
 
                       {/* Dòng 3: Progress bar full-width + % + Chevron */}
                       <div className="flex items-center justify-between gap-2.5 mt-2 pl-1">
-                        <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
+                        <div /* allow-badge-border */ className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
                           <div
                             className="h-full bg-[#002060] rounded-full transition-all"
                             style={{ width: `${project.progress}%` }}
@@ -2046,13 +2046,13 @@ export const ProjectManagementPage: React.FC = () => {
                               {project.name}
                             </p>
                             {Boolean((project as any).unreadNotifCount && (project as any).unreadNotifCount > 0) && (
-                              <div 
-                                className="inline-flex items-center gap-1 bg-rose-50 text-rose-600 border border-rose-200/80 font-extrabold text-[11px] px-2 py-0.5 rounded-full shadow-2xs shrink-0 self-start mt-0.5 group-hover:hidden"
+                              <span
+                                className="inline-flex items-center gap-1 text-rose-600 font-bold text-[11px] tabular-nums shrink-0 self-start mt-0.5 group-hover:hidden"
                                 title={`Có ${(project as any).unreadNotifCount} cập nhật mới trong dự án`}
                               >
                                 <span className="material-symbols-outlined text-[13px] text-rose-500">notifications</span>
                                 <span>{(project as any).unreadNotifCount}</span>
-                              </div>
+                              </span>
                             )}
                           </div>
                         </div>
@@ -2924,7 +2924,7 @@ export const ProjectManagementPage: React.FC = () => {
               Có thể nhập file phụ lục (Excel, PDF, DOCX, Ảnh) để cập nhật thông tin dự án và đồng bộ các đầu mục công việc, vật tư, mua sắm vào dự án.
             </p>
             {editPendingProjectTasks.length > 0 && (
-              <div className="mt-2 rounded-none bg-blue-50 px-3 py-2 text-xs text-primary border border-blue-200 font-semibold space-y-2">
+              <div /* allow-badge-border */ className="mt-2 rounded-none bg-blue-50 px-3 py-2 text-xs text-primary border border-blue-200 font-semibold space-y-2">
                 <div className="flex items-center justify-between">
                   <span>✓ Đã trích xuất {editPendingProjectTasks.length} đầu mục từ phụ lục. Nhấn "Lưu thay đổi" để đồng bộ ngay.</span>
                   <button
@@ -2935,7 +2935,7 @@ export const ProjectManagementPage: React.FC = () => {
                     Hủy
                   </button>
                 </div>
-                <label className="flex items-center gap-2 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1.5 cursor-pointer">
+                <label /* allow-badge-border */ className="flex items-center gap-2 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1.5 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={replaceAllTasksOnEdit}
@@ -3153,7 +3153,7 @@ export const ProjectManagementPage: React.FC = () => {
             <div className="flex justify-between items-center mb-1.5">
               <label className="block font-bold text-slate-700">Nhân sự tham gia dự án</label>
               {engineers.filter(eng => !isTechnicalAdminUser(eng)).length > 0 && (
-                <label className="flex items-center gap-1.5 text-xs font-bold text-primary hover:text-blue-700 cursor-pointer select-none bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded transition-colors border border-blue-200">
+                <label /* allow-badge-border */ className="flex items-center gap-1.5 text-xs font-bold text-primary hover:text-blue-700 cursor-pointer select-none bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded transition-colors border border-blue-200">
                   <input
                     type="checkbox"
                     checked={
@@ -3409,7 +3409,7 @@ export const ProjectManagementPage: React.FC = () => {
             <div className="flex justify-between items-center mb-1.5">
               <label className="block font-bold text-slate-700">Nhân sự tham gia dự án</label>
               {engineers.filter(eng => !isTechnicalAdminUser(eng)).length > 0 && (
-                <label className="flex items-center gap-1.5 text-xs font-bold text-primary hover:text-blue-700 cursor-pointer select-none bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded transition-colors border border-blue-200">
+                <label /* allow-badge-border */ className="flex items-center gap-1.5 text-xs font-bold text-primary hover:text-blue-700 cursor-pointer select-none bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded transition-colors border border-blue-200">
                   <input
                     type="checkbox"
                     checked={
@@ -3441,7 +3441,7 @@ export const ProjectManagementPage: React.FC = () => {
               ))}
             </div>
           </div>
-          <div className="flex items-center justify-between p-2.5 bg-blue-50/70 border border-blue-200 rounded-none text-xs text-slate-700">
+          <div /* allow-badge-border */ className="flex items-center justify-between p-2.5 bg-blue-50/70 border border-blue-200 rounded-none text-xs text-slate-700">
             <span>Nên dùng <strong>Mẫu phụ lục chuẩn</strong> để hệ thống bóc tách đúng 100% đầu mục.</span>
             <button
               type="button"
@@ -3452,7 +3452,7 @@ export const ProjectManagementPage: React.FC = () => {
             </button>
           </div>
           {pendingProjectTasks.length > 0 && (
-            <div className="flex items-center justify-between p-2.5 bg-emerald-50 border border-emerald-200 rounded-none text-xs text-emerald-800 font-semibold">
+            <div /* allow-badge-border */ className="flex items-center justify-between p-2.5 bg-emerald-50 border border-emerald-200 rounded-none text-xs text-emerald-800 font-semibold">
               <span>Hệ thống đã đọc {pendingProjectTasks.length} công việc từ file đính kèm.</span>
               <button
                 type="button"

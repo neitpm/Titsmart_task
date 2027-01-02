@@ -166,7 +166,7 @@ export const LoginPageVariant: React.FC<{ onSwitchStyle?: () => void }> = ({ onS
               >
                 {loading ? (
                   <>
-                    <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+                    <span /* allow-badge-border */ className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
                     Đang đăng nhập...
                   </>
                 ) : (
@@ -190,6 +190,7 @@ export const LoginPageVariant: React.FC<{ onSwitchStyle?: () => void }> = ({ onS
           <button
             type="button"
             onClick={onSwitchStyle}
+            // allow-badge-border
             className="mx-auto mt-4 flex items-center gap-2.5 px-3 py-1.5 rounded-full border border-slate-200 bg-white text-[11px] font-bold text-slate-500 hover:bg-blue-50 hover:text-primary hover:border-blue-200 transition-colors"
           >
             <span className="material-symbols-outlined text-sm">style</span>

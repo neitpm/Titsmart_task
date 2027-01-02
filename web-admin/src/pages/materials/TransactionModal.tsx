@@ -97,7 +97,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({ isOpen, type
           </div>
         )}
         {type === 'EXPORT' && selectedMaterial && Number(quantity || 0) > materialCurrentStock(selectedMaterial) && (
-          <div className="px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 font-semibold flex items-center gap-1.5">
+          <div /* allow-badge-border */ className="px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 font-semibold flex items-center gap-1.5">
             <span className="material-symbols-outlined text-[16px]">warning</span>
             <span>
               Cảnh báo âm kho: {selectedMaterial.name} chỉ còn {formatNumber(materialCurrentStock(selectedMaterial))} {selectedMaterial.unit}, không đủ xuất {formatNumber(Number(quantity || 0))} {selectedMaterial.unit}.

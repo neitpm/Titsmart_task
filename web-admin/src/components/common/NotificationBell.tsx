@@ -2,7 +2,9 @@ import { openExternalUrl } from '../../utils/nativeFileUtils';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Modal } from './Modal';
+import { AlertTriangle, Bell, BellOff, CheckCheck, CheckCircle2, ShieldCheck, Trash2, X } from 'lucide-react';
 import { useRealtimeStore, generateTaskDueNotifications } from '../../services/realtimeStore';
+import { InfoText } from './StatusDot';
 import { useAuthStore, isSystemAdmin, isDirector } from '../../services/authStore';
 import { useUIStore } from '../../services/uiStore';
 import { sendSystemNotification, requestSystemNotificationPermission } from '../../services/systemNotificationService';
@@ -1651,7 +1653,8 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
               <div className="py-10 flex items-center justify-center gap-2.5 text-xs text-slate-500">
                 <span
                   style={{ borderRadius: '9999px' }}
-                  className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin shrink-0"
+                // allow-badge-border
+                className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin shrink-0"
                 />
                 <span className="font-semibold">Đang tải dữ liệu cảnh báo...</span>
               </div>
@@ -1757,7 +1760,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
                 className="text-[11px] text-primary font-bold hover:underline cursor-pointer flex items-center gap-0.5 transition-colors whitespace-nowrap"
                 title="Đánh dấu tất cả là đã đọc"
               >
-                <span className="material-symbols-outlined text-[14px]">done_all</span>
+                <CheckCheck size={14} strokeWidth={2} />
                 <span>Đã đọc</span>
               </button>
             )
@@ -1769,7 +1772,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
                 className="text-[11px] text-rose-600 font-bold hover:underline cursor-pointer flex items-center gap-0.5 transition-colors whitespace-nowrap"
                 title="Dọn dẹp các thông báo đã đọc"
               >
-                <span className="material-symbols-outlined text-[14px]">delete_sweep</span>
+                <Trash2 size={14} strokeWidth={2} />
                 <span>Dọn dẹp</span>
               </button>
             )
@@ -1789,9 +1792,9 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
           >
             <span>Thông báo</span>
             {unreadDirectCount > 0 && (
-              <span className="px-1.5 py-0.2 bg-slate-100 text-slate-700 border border-slate-300 rounded-full text-[11px] font-bold">
+              <InfoText subtleBg className="font-bold text-slate-700">
                 {unreadDirectCount}
-              </span>
+              </InfoText>
             )}
           </button>
 
@@ -1806,9 +1809,9 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
           >
             <span>Cảnh báo</span>
             {unreadAlertCount > 0 && (
-              <span className="px-1.5 py-0.2 bg-amber-100 text-amber-800 border border-amber-300 rounded-full text-[11px] font-bold">
+              <InfoText subtleBg className="font-bold text-amber-700">
                 {unreadAlertCount}
-              </span>
+              </InfoText>
             )}
           </button>
         </div>
@@ -1838,9 +1841,13 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
       <div className="max-h-[60vh] overflow-y-auto custom-scrollbar divide-y divide-slate-100">
         {activeNotifications.length === 0 ? (
           <div className="p-8 text-center flex flex-col items-center justify-center gap-2">
-            <span className="material-symbols-outlined text-slate-300 text-3xl">
-              {activeTab === 'unread' ? 'task_alt' : (categoryTab === 'alerts' ? 'verified' : 'notifications_off')}
-            </span>
+            {activeTab === 'unread' ? (
+              <CheckCircle2 size={28} strokeWidth={1.6} className="text-slate-300" />
+            ) : categoryTab === 'alerts' ? (
+              <ShieldCheck size={28} strokeWidth={1.6} className="text-slate-300" />
+            ) : (
+              <BellOff size={28} strokeWidth={1.6} className="text-slate-300" />
+            )}
             <span className="text-slate-500 text-xs font-medium">
               {activeTab === 'unread'
                 ? (categoryTab === 'alerts' ? 'Không có cảnh báo mới nào' : 'Tất cả thông báo đã được đọc')
@@ -1859,8 +1866,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
             } catch (e) {}
 
             const isOverdue = notification.title.includes('quá hạn');
-            const iconName = isOverdue ? 'warning' : (notification.icon || 'notifications');
-            const iconColorClass = isOverdue ? 'text-amber-700' : (!notification.read ? 'text-primary' : 'text-slate-500');
+            const iconColorClass = isOverdue ? 'text-amber-600' : (!notification.read ? 'text-primary' : 'text-slate-500');
 
             return (
               <div
@@ -1868,9 +1874,11 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
                 onClick={() => handleNotificationClick(notification)}
                 className={`group relative p-3 text-xs hover:bg-blue-50/50 cursor-pointer flex gap-2.5 transition-colors ${!notification.read ? 'bg-blue-50/35 font-medium' : 'opacity-80'}`}
               >
-                <span className={`material-symbols-outlined text-lg flex-shrink-0 mt-0.5 ${iconColorClass}`}>
-                  {iconName}
-                </span>
+                {isOverdue ? (
+                  <AlertTriangle size={16} strokeWidth={2} className={`flex-shrink-0 mt-0.5 ${iconColorClass}`} />
+                ) : (
+                  <Bell size={16} strokeWidth={1.85} className={`flex-shrink-0 mt-0.5 ${iconColorClass}`} />
+                )}
                 <div className="flex-1 min-w-0 pr-2">
                   <div className="flex justify-between items-start gap-2 mb-1">
                     <span className={`font-bold truncate ${!notification.read ? 'text-slate-900' : 'text-slate-700'}`}>
@@ -1890,7 +1898,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
                     className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded transition-all cursor-pointer"
                     title="Xóa thông báo này"
                   >
-                    <span className="material-symbols-outlined text-[15px] block">close</span>
+                    <X size={15} strokeWidth={2} />
                   </button>
                 </div>
               </div>
@@ -1921,10 +1929,10 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
             isExpanded ? 'w-full px-2.5 py-2 gap-2.5 h-auto' : 'w-10 justify-center gap-0'
           } ${showPopover ? 'bg-blue-50 text-primary' : 'text-slate-700'}`}
         >
-          <div className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-slate-600 bg-slate-100 shadow-xs border border-slate-200 relative">
-            <span className="material-symbols-outlined text-[20px]">notifications</span>
+          <div className="w-8 h-8 flex-shrink-0 flex items-center justify-center text-slate-600 relative">
+            <Bell size={19} strokeWidth={1.85} />
             {unreadCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-red-500 text-white rounded-full text-[11px] font-black flex items-center justify-center border-2 border-white">
+              <span /* allow-badge-border */ className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-red-500 text-white rounded-full text-[11px] font-black flex items-center justify-center border-2 border-white">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}
@@ -2001,9 +2009,9 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
               : `w-[36px] h-[36px] rounded-none shadow-xs ${showPopover ? 'bg-blue-50 text-primary' : 'bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-800'}`
           } flex items-center justify-center transition-all relative cursor-grab active:cursor-grabbing touch-none select-none`}
         >
-          <span className="material-symbols-outlined text-[20px] pointer-events-none">notifications</span>
+          <Bell size={19} strokeWidth={1.85} className="pointer-events-none" />
           {unreadCount > 0 && (
-            <span className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 ${isOpsErp ? 'bg-[#932616] font-sans tabular-nums font-bold' : 'bg-red-500 font-black'} text-white rounded-full text-[11px] flex items-center justify-center border-2 border-white pointer-events-none shadow-xs`}>
+            <span /* allow-badge-border */ className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 ${isOpsErp ? 'bg-[#932616] font-sans tabular-nums font-bold' : 'bg-red-500 font-black'} text-white rounded-full text-[11px] flex items-center justify-center border-2 border-white pointer-events-none shadow-xs`}>
               {unreadCount > 99 ? '99+' : unreadCount}
             </span>
           )}

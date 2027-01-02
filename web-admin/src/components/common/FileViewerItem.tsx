@@ -543,7 +543,7 @@ export const FileViewerItem: React.FC<FileViewerItemProps> = ({ url, index }) =>
           >
             {pdfLoading ? (
               <div className="flex flex-col items-center justify-center gap-2 text-slate-300 p-6">
-                <span className="w-8 h-8 border-3 border-blue-400 border-t-transparent rounded-full animate-spin" />
+                <span /* allow-badge-border */ className="w-8 h-8 border-3 border-blue-400 border-t-transparent rounded-full animate-spin" />
                 <span className="text-xs font-semibold text-slate-300">Đang nạp sơ đồ PDF...</span>
               </div>
             ) : pdfError ? (
@@ -659,7 +659,7 @@ export const FileViewerItem: React.FC<FileViewerItemProps> = ({ url, index }) =>
               <div className="w-full h-full relative flex flex-col bg-white overflow-hidden border border-slate-200 rounded">
                 {excelLoading ? (
                   <div className="flex flex-col items-center justify-center h-full gap-3 text-slate-600">
-                    <span className="w-8 h-8 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+                    <span /* allow-badge-border */ className="w-8 h-8 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin" />
                     <div className="text-center">
                       <span className="text-sm font-bold text-slate-800 block">Đang nạp bảng tính Excel...</span>
                       <span className="text-xs text-slate-500">Đang tối ưu dữ liệu để hiển thị siêu mượt</span>

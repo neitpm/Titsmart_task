@@ -346,7 +346,7 @@ export const UpdateNotifier: React.FC = () => {
               : 'Cập nhật ngay'}
           </button>
           {(androidPromptMsg || state.loopDetected) && (
-            <div className="max-w-xs bg-amber-50 text-amber-900 border border-amber-200 rounded-lg px-3 py-2 text-[11px] font-medium text-center leading-relaxed shadow-lg">
+            <div /* allow-badge-border */ className="max-w-xs bg-amber-50 text-amber-900 border border-amber-200 rounded-lg px-3 py-2 text-[11px] font-medium text-center leading-relaxed shadow-lg">
               {androidPromptMsg ||
                 'Nếu chưa lên bản mới, vui lòng mở Safari tải lại trang hoặc xóa icon cũ và Thêm lại vào Màn hình chính.'}
             </div>

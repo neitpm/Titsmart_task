@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { StatusDot, StatusTone } from '@/components/common/StatusDot';
 import {
   AlertTriangle,
   AppWindow,
@@ -70,16 +71,16 @@ interface PersonalTabsProps {
   triggerToast: (msg: string, type?: 'success' | 'info' | 'warning' | 'error') => void;
 }
 
-const permStatusLabel = (state: BrowserPermState) => {
+const permStatusLabel = (state: BrowserPermState): { text: string; tone: StatusTone } => {
   switch (state) {
     case 'granted':
-      return { text: 'Đã cấp quyền', cls: 'border-emerald-200 bg-emerald-50 text-emerald-700' };
+      return { text: 'Đã cấp quyền', tone: 'success' };
     case 'denied':
-      return { text: 'Đã chặn', cls: 'border-rose-200 bg-rose-50 text-rose-700' };
+      return { text: 'Đã chặn', tone: 'danger' };
     case 'prompt':
-      return { text: 'Chưa hỏi / Mặc định', cls: 'border-slate-200 bg-slate-50 text-slate-600' };
+      return { text: 'Chưa hỏi / Mặc định', tone: 'neutral' };
     default:
-      return { text: 'Không hỗ trợ', cls: 'border-slate-200 bg-slate-50 text-slate-500' };
+      return { text: 'Không hỗ trợ', tone: 'neutral' };
   }
 };
 
@@ -271,18 +272,19 @@ export const AppSettingsPersonalTabs: React.FC<PersonalTabsProps> = ({
           <FlatSettingRow
             icon={<LayoutGrid size={16} />}
             title="Kiểu hiển thị danh sách mặc định"
-            description="Áp dụng cho các màn hình có hỗ trợ chuyển đổi dạng bảng, thẻ hoặc Kanban."
+            description="Hệ thống đang dùng thống nhất giao diện Bảng chi tiết. Các chế độ khác đang được phát triển."
             control={
               <CustomSelect
-                value={appViewMode}
-                onChange={(e) => setAppViewMode(e.target.value as typeof appViewMode)}
-                className="h-8 w-44 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700"
+                value="table_detailed"
+                disabled={true}
+                onChange={() => setAppViewMode('table_detailed')}
+                className="h-8 w-44 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-500 cursor-not-allowed"
               >
                 <option value="table_detailed">Bảng chi tiết</option>
-                <option value="table">Bảng gọn</option>
-                <option value="grid">Dạng thẻ</option>
-                <option value="compact_grid">Thẻ thu gọn</option>
-                <option value="kanban">Bảng Kanban</option>
+                <option value="table" disabled>Bảng gọn (Đang phát triển)</option>
+                <option value="grid" disabled>Dạng thẻ (Đang phát triển)</option>
+                <option value="compact_grid" disabled>Thẻ thu gọn (Đang phát triển)</option>
+                <option value="kanban" disabled>Bảng Kanban (Đang phát triển)</option>
               </CustomSelect>
             }
           />
@@ -425,9 +427,11 @@ export const AppSettingsPersonalTabs: React.FC<PersonalTabsProps> = ({
         <SettingsGroupTitle
           title="Kênh thông báo & thiết bị"
           right={
-            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-md border ${notifPerm.cls}`}>
-              Quyền thiết bị: {notifPerm.text}
-            </span>
+            <StatusDot
+              status={notifPerm.text}
+              customText={`Quyền thiết bị: ${notifPerm.text}`}
+              tone={notifPerm.tone}
+            />
           }
         />
         <div className="divide-y divide-slate-100 border-b border-slate-200">
@@ -622,7 +626,7 @@ export const AppSettingsPersonalTabs: React.FC<PersonalTabsProps> = ({
             icon={<Coins size={16} />}
             title="Đơn vị tiền tệ"
             description="Đơn vị tiền tệ chuẩn dùng trong tài chính, quỹ và hồ sơ."
-            control={<span className="text-xs font-semibold text-slate-700 px-2.5 py-1 bg-slate-100 border border-slate-200 rounded-md">VND (₫)</span>}
+            control={<span className="text-xs font-semibold text-slate-700">VND (₫)</span>}
           />
           <FlatSettingRow
             icon={<Hash size={16} />}
@@ -692,9 +696,10 @@ export const AppSettingsPersonalTabs: React.FC<PersonalTabsProps> = ({
           title="Trạng thái nhận Push trên thiết bị này"
           description={isPushRegistered ? 'Thiết bị đã đăng ký nhận thông báo đẩy.' : 'Chưa bật nhận thông báo đẩy trên thiết bị này.'}
           control={
-            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-md border ${isPushRegistered ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-slate-50 text-slate-600'}`}>
-              {isPushRegistered ? 'Đã bật' : 'Chưa bật'}
-            </span>
+            <StatusDot
+              status={isPushRegistered ? 'Đã bật' : 'Chưa bật'}
+              tone={isPushRegistered ? 'success' : 'neutral'}
+            />
           }
         />
         <FlatSettingRow
@@ -711,19 +716,19 @@ export const AppSettingsPersonalTabs: React.FC<PersonalTabsProps> = ({
           icon={<Camera size={16} />}
           title="Quyền Camera"
           description="Dùng cho chụp ảnh chấm công và nhật ký hiện trường."
-          control={<span className={`text-[11px] font-semibold px-2 py-0.5 rounded-md border ${camPerm.cls}`}>{camPerm.text}</span>}
+          control={<StatusDot status={camPerm.text} tone={camPerm.tone} />}
         />
         <FlatSettingRow
           icon={<MapPin size={16} />}
           title="Quyền Vị trí (GPS)"
           description="Dùng để đối soát bán kính vị trí khi check-in/check-out."
-          control={<span className={`text-[11px] font-semibold px-2 py-0.5 rounded-md border ${geoPerm.cls}`}>{geoPerm.text}</span>}
+          control={<StatusDot status={geoPerm.text} tone={geoPerm.tone} />}
         />
         <FlatSettingRow
           icon={<Bell size={16} />}
           title="Quyền Thông báo hệ thống"
           description="Cho phép hiển thị cảnh báo công việc và phê duyệt từ hệ điều hành."
-          control={<span className={`text-[11px] font-semibold px-2 py-0.5 rounded-md border ${notifPerm.cls}`}>{notifPerm.text}</span>}
+          control={<StatusDot status={notifPerm.text} tone={notifPerm.tone} />}
         />
       </div>
 
@@ -748,7 +753,7 @@ export const AppSettingsPersonalTabs: React.FC<PersonalTabsProps> = ({
           title="Đăng xuất phiên hiện tại"
           description="Kết thúc phiên làm việc trên thiết bị này."
           control={
-            <button
+            <button /* allow-badge-border */
               type="button"
               onClick={onLogout}
               className="h-8 px-3 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-600 whitespace-nowrap cursor-pointer"

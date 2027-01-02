@@ -2,6 +2,7 @@ import { supabase, supabaseAnonKey, supabaseUrl } from '../lib/supabase';
 import {
   CleanupLogsResult,
   CompanyAdminAccount,
+  CompanyBrandingInfo,
   CompanyModuleItem,
   CompanySubscriptionItem,
   PaymentWebhookLogItem,
@@ -51,6 +52,7 @@ export const platformApi = {
   getCompanyDetail: (id: string) =>
     request<{
       company: PlatformCompany;
+      branding?: CompanyBrandingInfo | null;
       modules: CompanyModuleItem[];
       subscriptions: CompanySubscriptionItem[];
       company_admins: CompanyAdminAccount[];
@@ -62,6 +64,10 @@ export const platformApi = {
     code: string;
     name: string;
     slogan?: string;
+    logo_url?: string;
+    hotline?: string;
+    address?: string;
+    email?: string;
     tax_code?: string;
     plan: string;
     max_users: number;
@@ -103,6 +109,10 @@ export const platformApi = {
       status?: string;
       name?: string;
       slogan?: string;
+      logo_url?: string | null;
+      hotline?: string | null;
+      address?: string | null;
+      email?: string | null;
       plan?: string;
       max_users?: number;
       expires_at?: string | null;

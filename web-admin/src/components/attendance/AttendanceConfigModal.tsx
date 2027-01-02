@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Modal } from '../common/Modal';
 import { StatusTransitionPill } from '../common/EnterpriseModalBlocks';
 import { useUIStore } from '../../services/uiStore';
+import { InfoText } from '@/components/common/StatusDot';
 import { 
   AttendanceConfig, 
   AttendanceMode, 
@@ -234,7 +235,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
                   onChange={(e) => setFormConfig({ ...formConfig, requirePhoto: e.target.checked })}
                   className="sr-only peer"
                 />
-                <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                <div /* allow-badge-border */ className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
               </label>
             </div>
 
@@ -252,7 +253,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
                   onChange={(e) => setFormConfig({ ...formConfig, allowFieldWork: e.target.checked })}
                   className="sr-only peer"
                 />
-                <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                <div /* allow-badge-border */ className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
               </label>
             </div>
           </div>
@@ -299,12 +300,12 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
                         <span className={`font-bold text-xs sm:text-sm ${shift.isActive ? 'text-slate-800' : 'text-slate-500 line-through'}`}>
                           {shift.name}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-blue-50 text-blue-700 border border-blue-200">
+                        <InfoText subtleBg className="font-semibold text-blue-700">
                           {shift.startTime} - {shift.endTime}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">
+                        </InfoText>
+                        <InfoText>
                           {shift.workWeight} công
-                        </span>
+                        </InfoText>
                       </div>
                       <div className="text-[11px] text-slate-500 mt-0.5 truncate">
                         {shift.description || `Cho phép trễ tối đa: ${shift.lateGraceMinutes} phút`}
@@ -373,6 +374,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
             disabled={isSaving}
             className="h-9 px-3.5 rounded-lg bg-primary hover:opacity-95 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50 cursor-pointer"
           >
+            {/* allow-badge-border */}
             {isSaving && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
             Lưu cài đặt
           </button>

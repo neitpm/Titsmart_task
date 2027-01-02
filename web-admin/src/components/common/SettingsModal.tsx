@@ -275,7 +275,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
           {/* Blocking Overlay khi đang lưu cài đặt */}
           {isSaving && (
             <div className="absolute inset-0 bg-white/85 rounded-xl z-50 flex flex-col items-center justify-center gap-3 animate-in fade-in duration-200 select-none">
-              <div className="w-9 h-9 border-2 border-primary/20 border-t-primary rounded-full animate-spin" />
+              <div /* allow-badge-border */ className="w-9 h-9 border-2 border-primary/20 border-t-primary rounded-full animate-spin" />
               <div className="text-center">
                 <p className="text-xs font-bold text-slate-800">Đang lưu cài đặt...</p>
                 <p className="text-[11px] text-slate-500">Vui lòng chờ trong giây lát</p>
@@ -362,6 +362,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                             if (inputCompanyLogo) deleteStorageFiles([inputCompanyLogo]);
                             setInputCompanyLogo(null);
                           }}
+                          // allow-badge-border
                           className="h-9 px-3.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer disabled:opacity-50"
                           title="Dùng lại logo mặc định"
                         >
@@ -418,7 +419,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                     className="h-9 px-3.5 rounded-lg bg-primary hover:opacity-95 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-opacity cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isSaving ? (
-                      <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      <span /* allow-badge-border */ className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                     ) : (
                       <Check size={14} strokeWidth={2.4} />
                     )}
@@ -635,6 +636,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               <button
                 type="button"
                 onClick={() => setIsConfirmLogoutOpen(true)}
+                // allow-badge-border
                 className="h-9 px-3.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
               >
                 <LogOut size={14} strokeWidth={2} />

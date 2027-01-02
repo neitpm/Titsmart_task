@@ -1143,6 +1143,8 @@ export interface DocumentTrack {
   title?: string;
   totalValue?: number;
   id: string;
+  parentId?: string | null;
+  batchNo?: number | null;
   projectId?: string;
   stt: string;
   contractNo: string;
@@ -1245,22 +1247,22 @@ export const getTextColorStyle = (status?: string) => {
 };
 
 export const getStatusColorStyle = (status?: string) => {
-  if (!status) return "border-slate-200 bg-white text-slate-600";
+  if (!status) return "text-slate-600";
   const s = status.toLowerCase();
-  if (s.includes("chờ nghiệm thu")) return "border-slate-300 bg-slate-50 text-slate-800 font-bold";
-  if (s.includes("nhân công")) return "border-slate-200 bg-slate-50 text-slate-800";
-  if (s.includes("ko có") || s.includes("không có") || s.includes("vướng mắc") || s.includes("hủy") || s.includes("chưa đáp ứng") || s.includes("chưa ký") || s.includes("chưa xuất") || s.includes("không cần")) return "border-rose-200 bg-rose-50/70 text-rose-700";
-  if (s.includes("đã có hàng") || s.includes("đã nhận") || s.includes("đã thi công") || s.includes("hoàn thành") || s.includes("đã ký") || s.includes("đã xuất") || (s.includes("đáp ứng") && !s.includes("chưa"))) return "border-emerald-300 bg-white text-emerald-700";
-  if (s.includes("đang giao")) return "border-slate-200 bg-slate-50 text-blue-700";
-  if (s.includes("đang đặt")) return "border-slate-200 bg-slate-50 text-indigo-700";
-  if (s.includes("chờ duyệt")) return "border-slate-200 bg-slate-50 text-amber-700";
-  if (s.includes("đang trình") || s.includes("đang kiểm") || s.includes("ete") || s.includes("xem xét") || s.includes("đang thương thảo")) return "border-slate-200 bg-slate-50 text-amber-700";
-  if (s.includes("đã đặt hàng") || s.includes("đang thi công")) return "border-slate-200 bg-slate-50 text-blue-700";
-  if (s.includes("gia công")) return "border-slate-200 bg-slate-50 text-slate-800";
-  if (s.includes("kéo dây") && !s.includes("lắp")) return "border-slate-200 bg-slate-50 text-slate-800";
-  if (s.includes("lắp thiết bị")) return "border-slate-200 bg-slate-50 text-teal-700";
-  if (s.includes("tb + kéo dây")) return "border-slate-200 bg-slate-50 text-slate-800";
-  return "border-slate-200 bg-slate-50 text-slate-600";
+  if (s.includes("chờ nghiệm thu")) return "text-amber-700 font-bold";
+  if (s.includes("nhân công")) return "text-slate-800";
+  if (s.includes("ko có") || s.includes("không có") || s.includes("vướng mắc") || s.includes("hủy") || s.includes("chưa đáp ứng") || s.includes("chưa ký") || s.includes("chưa xuất") || s.includes("không cần")) return "text-rose-700";
+  if (s.includes("đã có hàng") || s.includes("đã nhận") || s.includes("đã thi công") || s.includes("hoàn thành") || s.includes("đã ký") || s.includes("đã xuất") || (s.includes("đáp ứng") && !s.includes("chưa"))) return "text-emerald-700";
+  if (s.includes("đang giao")) return "text-amber-700";
+  if (s.includes("đang đặt")) return "text-indigo-700";
+  if (s.includes("chờ duyệt")) return "text-amber-700";
+  if (s.includes("đang trình") || s.includes("đang kiểm") || s.includes("ete") || s.includes("xem xét") || s.includes("đang thương thảo")) return "text-amber-700";
+  if (s.includes("đã đặt hàng") || s.includes("đang thi công")) return "text-blue-700";
+  if (s.includes("gia công")) return "text-slate-800";
+  if (s.includes("kéo dây") && !s.includes("lắp")) return "text-slate-800";
+  if (s.includes("lắp thiết bị")) return "text-teal-700";
+  if (s.includes("tb + kéo dây")) return "text-slate-800";
+  return "text-slate-600";
 };
 
 export const normalizeStatusText = (value?: string) => (value || "")

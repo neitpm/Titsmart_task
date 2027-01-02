@@ -113,7 +113,7 @@ export const DepartmentTransferModal: React.FC<DepartmentTransferModalProps> = (
           />
         )}
         {error && (
-          <div className="p-2 rounded bg-rose-50 border border-rose-200 text-rose-700 font-bold flex items-center gap-1.5">
+          <div /* allow-badge-border */ className="p-2 rounded bg-rose-50 border border-rose-200 text-rose-700 font-bold flex items-center gap-1.5">
             <span className="material-symbols-outlined text-sm">error</span>
             <span>{error}</span>
           </div>
@@ -131,7 +131,7 @@ export const DepartmentTransferModal: React.FC<DepartmentTransferModalProps> = (
           </div>
           <div className="flex items-center justify-between">
             <span className="text-slate-500 font-medium">Phòng ban hiện tại:</span>
-            <span className="font-bold text-primary px-2 py-0.5 rounded bg-blue-50 border border-blue-200">
+            <span className="font-bold text-primary">
               {currentDept?.name || engineer.departmentName || (engineer as any).department || 'Chưa phân phòng'}
             </span>
           </div>

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ProjectExpense, Project } from '../../types';
 import { useTableDisplay, TablePaginationFooter } from '../common/TablePagination';
 import { RowActionMenu } from '../common/RowActionMenu';
+import { AlertTriangle, Check } from 'lucide-react';
 
 interface PersonnelCostSummaryProps {
   expenses: ProjectExpense[];
@@ -562,7 +563,17 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
                 {money(summaryData.grandBalance)} đ
               </td>
               <td colSpan={2} className="py-2 px-3 text-center text-[11px] font-semibold text-slate-600">
-                {summaryData.grandBalance < 0 ? '⚠️ Toàn hệ thống đang âm quỹ' : '✓ Toàn hệ thống còn tồn quỹ'}
+                {summaryData.grandBalance < 0 ? (
+                  <span className="inline-flex items-center justify-center gap-1 text-rose-600">
+                    <AlertTriangle size={14} strokeWidth={2} className="shrink-0" />
+                    <span>Toàn hệ thống đang âm quỹ</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center justify-center gap-1 text-emerald-700">
+                    <Check size={14} strokeWidth={2} className="shrink-0" />
+                    <span>Toàn hệ thống còn tồn quỹ</span>
+                  </span>
+                )}
               </td>
             </tr>
           </tfoot>
@@ -615,6 +626,7 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
                   <div className="font-bold text-sm text-slate-900">{money(item.totalSpent)} đ</div>
                 </div>
                 <div className={`p-2.5 rounded-lg border shadow-2xs ${
+                  // allow-badge-border
                   item.balance < 0 ? 'bg-red-50/80 border-red-200 text-red-700' : 'bg-slate-50 border-slate-200 text-slate-900'
                 }`}>
                   <div className="text-[11px] opacity-80">Tổng tồn quỹ</div>

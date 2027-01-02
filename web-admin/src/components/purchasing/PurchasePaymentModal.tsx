@@ -190,7 +190,7 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
           </div>
         )}
         {itemName && (
-          <div className="px-3.5 py-2.5 rounded-lg bg-blue-50/70 border border-blue-200 text-primary font-semibold flex items-center gap-2">
+          <div /* allow-badge-border */ className="px-3.5 py-2.5 rounded-lg bg-blue-50/70 border border-blue-200 text-primary font-semibold flex items-center gap-2">
             <span className="material-symbols-outlined text-[16px] shrink-0">inventory_2</span>
             <span className="truncate">Hạng mục: {itemName}</span>
           </div>
@@ -223,13 +223,13 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
             className="w-full h-9 px-3 border border-slate-200 rounded-lg bg-white text-sm font-bold text-slate-900 text-right tabular-nums focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
           />
           {isOverRemaining && (
-            <div className="mt-1.5 px-2.5 py-1.5 rounded bg-rose-50 border border-rose-200 text-[11px] font-semibold text-rose-700">
+            <div /* allow-badge-border */ className="mt-1.5 px-2.5 py-1.5 rounded bg-rose-50 border border-rose-200 text-[11px] font-semibold text-rose-700">
               Số tiền thanh toán không được vượt quá phần còn phải trả ({computedRemaining.toLocaleString('vi-VN')} đ).
             </div>
           )}
           {parsedAmount > 0 && (
             isUnderThreshold ? (
-              <div className="mt-2 px-3 py-2 rounded-lg border flex items-center gap-2 font-bold bg-emerald-50 border-emerald-200 text-emerald-800">
+              <div /* allow-badge-border */ className="mt-2 px-3 py-2 rounded-lg border flex items-center gap-2 font-bold bg-emerald-50 border-emerald-200 text-emerald-800">
                 <span className="material-symbols-outlined text-[18px] shrink-0">check_circle</span>
                 <span>Dưới 5 triệu — Cho phép tự thanh toán (Không cần Kế toán)</span>
               </div>
@@ -263,7 +263,7 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="mt-2 px-3 py-2 rounded-lg border flex items-center gap-2 font-bold bg-amber-50 border-amber-300 text-amber-900">
+              <div /* allow-badge-border */ className="mt-2 px-3 py-2 rounded-lg border flex items-center gap-2 font-bold bg-amber-50 border-amber-300 text-amber-900">
                 <span className="material-symbols-outlined text-[18px] shrink-0">account_balance</span>
                 <span>Từ 5 triệu trở lên — Bắt buộc gửi Kế toán duyệt & chi</span>
               </div>
@@ -363,7 +363,7 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
         </div>
 
         {errorMsg && (
-          <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
+          <div /* allow-badge-border */ className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
             {errorMsg}
           </div>
         )}

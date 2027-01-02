@@ -4,12 +4,14 @@ import { useAuthStore, isCompanyAdmin, isDirector } from '../../services/authSto
 import { useRoleLevelStore } from '../../services/roleLevelStore';
 import { isHighestLevelPerson } from '../../utils/taskPermission';
 import { DirectFundTransferTab } from './DirectFundTransferTab';
+import { StatusDot } from '@/components/common/StatusDot';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { useUIStore } from '../../services/uiStore';
 import { Modal } from '../../components/common/Modal';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { ProjectExpense, LaborPayroll } from '../../types';
 import { RowActionMenu } from '../../components/common/RowActionMenu';
+import { AlertTriangle, Check } from 'lucide-react';
 
 interface CostPlanSummaryTableProps {
   expenses: ProjectExpense[];
@@ -58,6 +60,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
   const activeTabTextCls = isOpsErp ? 'bg-white text-[#932616] shadow-xs' : 'bg-white text-[#002060] shadow-xs';
   const expandBtnCls = isOpsErp
     ? 'border-[#D4D4D8] bg-white text-[#932616] hover:bg-[#F9FAFB]'
+    // allow-badge-border
     : 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100';
   const [showAddFundModal, setShowAddFundModal] = useState(false);
   const [fundAmountInput, setFundAmountInput] = useState('');
@@ -406,6 +409,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                   : 'Chờ kiểm tra';
                 const stBadge =
                   st === 'COMPLETED' || st === 'APPROVED' ? 'bg-white text-emerald-700 border-emerald-300'
+                  // allow-badge-border
                   : st === 'REJECTED' || st === 'REJECTED_BY_CHECKER' ? 'bg-rose-50 text-rose-700 border-rose-200'
                   : 'bg-slate-50 text-slate-800 border-slate-200';
                 return {
@@ -813,7 +817,17 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                     {money(summary.tonCuoiKy)} đ
                   </td>
                   <td colSpan={2} className="py-1.5 px-2.5 text-center text-[11px] font-semibold text-slate-600">
-                    {summary.tonCuoiKy < 0 ? '⚠️ Toàn DA đang âm quỹ' : '✓ Toàn DA còn tồn quỹ'}
+                    {summary.tonCuoiKy < 0 ? (
+                      <span className="inline-flex items-center justify-center gap-1 text-rose-600">
+                        <AlertTriangle size={14} strokeWidth={2} className="shrink-0" />
+                        <span>Toàn DA đang âm quỹ</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center justify-center gap-1 text-emerald-700">
+                        <Check size={14} strokeWidth={2} className="shrink-0" />
+                        <span>Toàn DA còn tồn quỹ</span>
+                      </span>
+                    )}
                   </td>
                 </tr>
               </tfoot>
@@ -825,7 +839,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
       {/* MODAL TỔNG HỢP CHI TIẾT TẤT CẢ NHÂN SỰ (FULL DIALOG KHI CẦN XEM TOÀN MÀN HÌNH) */}
       <Modal isOpen={showPersonalModal} onClose={() => setShowPersonalModal(false)} title="DASHBOARD CHI PHÍ & TỒN QUỸ THEO TỪNG NHÂN SỰ" size="xl">
         <div className="space-y-4 p-1 md:p-3 max-h-[75vh] overflow-y-auto custom-scrollbar">
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-blue-50/60 p-3 rounded-none border border-blue-100 text-xs text-slate-700">
+          <div /* allow-badge-border */ className="flex flex-wrap items-center justify-between gap-2 bg-blue-50/60 p-3 rounded-none border border-blue-100 text-xs text-slate-700">
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-blue-600 text-base">info</span>
               <span>Bảng tổng hợp phản ánh số tiền được cấp (Quỹ nhận), số tiền đã chi tiêu và số dư tồn quỹ của từng nhân sự phụ trách.</span>
@@ -885,15 +899,10 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                           {money(ton)}
                         </td>
                         <td className="py-1.5 px-2 text-center">
-                          <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                            isOver 
-                              ? 'bg-rose-50 text-rose-700 border border-rose-200' 
-                              : ton === 0 
-                                ? 'bg-slate-50 text-slate-600 border border-slate-200' 
-                                : 'bg-white text-emerald-700 border border-emerald-300'
-                          }`}>
-                            {isOver ? 'Âm quỹ' : ton === 0 ? 'Đã hết quỹ' : 'Còn giữ quỹ'}
-                          </span>
+                          <StatusDot
+                            status={isOver ? 'Âm quỹ' : ton === 0 ? 'Đã hết quỹ' : 'Còn giữ quỹ'}
+                            tone={isOver ? 'danger' : ton === 0 ? 'neutral' : 'success'}
+                          />
                         </td>
                         <td className="py-1.5 px-1.5 text-center w-[48px]" onClick={(e) => e.stopPropagation()}>
                           <RowActionMenu
@@ -963,7 +972,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
       {/* MODAL THÊM / NẠP QUỸ CÔNG TRÌNH */}
       <Modal isOpen={showAddFundModal} onClose={() => setShowAddFundModal(false)} title="THÊM / NẠP QUỸ CÔNG TRÌNH" size="md">
         <form onSubmit={handleSaveFundModal} className="p-4 space-y-4">
-          <div className="bg-blue-50/60 p-3.5 rounded-none border border-blue-100 space-y-2 text-xs">
+          <div /* allow-badge-border */ className="bg-blue-50/60 p-3.5 rounded-none border border-blue-100 space-y-2 text-xs">
             <div className="flex justify-between items-center text-slate-600">
               <span className="font-medium">Quỹ ban đầu / hiện tại:</span>
               <span className="font-bold text-slate-800 text-sm">{money(summary.totalProjectFund)} VNĐ</span>
@@ -1038,7 +1047,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
       {/* MODAL CHUYỂN QUỸ */}
       <Modal isOpen={showTransferFundModal} onClose={() => setShowTransferFundModal(false)} title="CHUYỂN QUỸ DỰ ÁN" size="md">
         <form onSubmit={handleSaveTransferModal} className="p-4 space-y-4">
-          <div className="bg-amber-50/70 p-3.5 rounded-none border border-amber-200 space-y-1.5 text-xs text-amber-900">
+          <div /* allow-badge-border */ className="bg-amber-50/70 p-3.5 rounded-none border border-amber-200 space-y-1.5 text-xs text-amber-900">
             <div className="flex justify-between items-center font-bold">
               <span>Dự án nguồn:</span>
               <span className="text-primary font-black">{currentProjectCode || 'Dự án hiện tại'}</span>

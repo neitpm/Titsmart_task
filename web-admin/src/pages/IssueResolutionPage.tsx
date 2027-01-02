@@ -5,6 +5,7 @@ import { useRealtimeStore } from '../services/realtimeStore';
 import { useAuthStore } from '../services/authStore';
 import { useUIStore } from '../services/uiStore';
 import { CustomSelect } from '@/components/common/CustomSelect';
+import { StatusDot } from '@/components/common/StatusDot';
 
 const cleanText = (value?: string) => {
   if (!value) return '';
@@ -226,7 +227,7 @@ export const IssueResolutionPage: React.FC = () => {
         ) : (
           filteredIssues.map((issue) => {
             const priorityColor = issue.priority === 'CRITICAL' ? 'text-rose-600' : issue.priority === 'WARNING' ? 'text-amber-600' : 'text-blue-600';
-            const statusColor = issue.status === 'OPEN' ? 'bg-rose-50 text-rose-700 border-rose-200' : issue.status === 'PROCESSING' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+            const statusTone = issue.status === 'OPEN' ? 'danger' : issue.status === 'PROCESSING' ? 'warning' : 'success';
 
             return (
               <div
@@ -245,9 +246,7 @@ export const IssueResolutionPage: React.FC = () => {
                       {cleanText(issue.title)}
                     </h4>
                   </div>
-                  <span className={`px-2 py-0.5 rounded text-[11px] font-bold border shrink-0 ${statusColor}`}>
-                    {statusLabel(issue.status)}
-                  </span>
+                  <StatusDot status={statusLabel(issue.status)} tone={statusTone} />
                 </div>
 
                 {/* Row 2: Location & ReportedBy */}
@@ -313,6 +312,7 @@ export const IssueResolutionPage: React.FC = () => {
                     updateIssueStatus(selectedIssue.id, 'PROCESSING');
                     setIsMobileDetailOpen(false);
                   }}
+                  // allow-badge-border
                   className="flex-1 py-2 bg-amber-50 border border-amber-200 text-amber-800 font-bold text-xs rounded-none active:scale-95 transition-all"
                 >
                   Đang xử lý

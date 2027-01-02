@@ -527,6 +527,7 @@ export const EmailPage: React.FC = () => {
                 type="button"
                 onClick={() => setFilterUnread(false)}
                 className={`px-2.5 py-1 rounded-md border font-bold text-xs transition-colors cursor-pointer ${
+                  // allow-badge-border
                   !filterUnread ? 'bg-blue-50 text-[#002060] border-blue-200' : 'bg-white text-slate-600 border-slate-200'
                 }`}
               >
@@ -536,6 +537,7 @@ export const EmailPage: React.FC = () => {
                 type="button"
                 onClick={() => setFilterUnread(true)}
                 className={`px-2.5 py-1 rounded-md border font-bold text-xs transition-colors cursor-pointer ${
+                  // allow-badge-border
                   filterUnread ? 'bg-blue-50 text-[#002060] border-blue-200' : 'bg-white text-slate-600 border-slate-200'
                 }`}
               >
@@ -616,6 +618,7 @@ export const EmailPage: React.FC = () => {
                     setSelectedEmail(null);
                     await loadAccountAndEmails(activeFolder);
                   }}
+                  // allow-badge-border
                   className="h-8 px-2.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer active:opacity-90 shadow-2xs"
                 >
                   <span className="material-symbols-outlined text-sm">delete</span>
@@ -1162,7 +1165,7 @@ export const EmailPage: React.FC = () => {
                 </div>
               </div>
               {statusMsg && (
-                <div className={`p-2 rounded text-[11px] font-semibold ${statusMsg.type === 'ok' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
+                <div /* allow-badge-border */ className={`p-2 rounded text-[11px] font-semibold ${statusMsg.type === 'ok' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
                   {statusMsg.text}
                 </div>
               )}

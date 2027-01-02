@@ -35,7 +35,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ materials, onEdit, onD
   const pagination = useTableDisplay(filtered, `${searchTerm}|${JSON.stringify(columnFilters)}`, 'project-mat-overview');
 
   return (
-    <div>
+    <div className="p-[2px]">
       <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-100 bg-white">
         <input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Tìm vật tư..." className="px-3 py-1.5 border border-slate-200 rounded-none text-xs focus:ring-2 focus:ring-primary focus:outline-none bg-white" />
         {(searchTerm || Object.values(columnFilters).some(v => v)) && (

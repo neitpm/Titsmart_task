@@ -508,10 +508,10 @@ export const TaskOverviewPage: React.FC = () => {
         </CustomSelect>
       </div>
 
-      <div className="flex-1 w-full max-w-full min-w-0 overflow-y-auto overflow-x-hidden p-0 space-y-0 divide-y divide-slate-200 bg-white custom-scrollbar pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:pb-0">
+      <div className="flex-1 w-full max-w-full min-w-0 overflow-y-auto overflow-x-hidden p-[2px] space-y-0 divide-y divide-slate-200 bg-white custom-scrollbar pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:pb-0">
         {isInitialLoading && scopedTasks.length === 0 ? (
           <div className="bg-white p-4 text-center space-y-2">
-            <div className="w-6 h-6 mx-auto border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+            <div /* allow-badge-border */ className="w-6 h-6 mx-auto border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
             <div className="text-xs text-slate-500">Đang tải dữ liệu công việc...</div>
           </div>
         ) : (
@@ -775,7 +775,7 @@ export const TaskOverviewPage: React.FC = () => {
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        <div className="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
+                        <div /* allow-badge-border */ className="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
                           <div className="h-full bg-[#002060] rounded-full transition-all" style={{ width: `${row.progress}%` }} />
                         </div>
                         <span className="text-xs font-bold tabular-nums text-slate-900 w-9 text-right">{row.progress}%</span>
@@ -917,7 +917,7 @@ export const TaskOverviewPage: React.FC = () => {
                 <h2 className="text-xs font-bold text-rose-700 uppercase tracking-wider mb-2.5">
                   Rủi ro và phụ thuộc
                 </h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-[2px]">
                   {risks.map((g) => (
                     <button
                       key={g.key}

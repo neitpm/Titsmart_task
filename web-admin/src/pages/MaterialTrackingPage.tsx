@@ -4,6 +4,7 @@ import { resolveProjectCode } from '../utils/projectRef';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { createPortal } from 'react-dom';
 import { useParams, useSearchParams } from 'react-router-dom';
+import { StatusDot } from '@/components/common/StatusDot';
 import * as XLSX from 'xlsx';
 import { exportToStyledExcel } from '../utils/excelExportUtils';
 import { useRealtimeStore } from '../services/realtimeStore';
@@ -84,17 +85,17 @@ const normalizeConstructionStatus = (status?: string) => {
 };
 
 const purchaseBadgeClass = (status: string) => {
-  if (status === 'Đã có hàng') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-  if (status === 'Đã đặt hàng') return 'bg-blue-50 text-blue-700 border-blue-200';
-  if (status === 'Hàng gia công') return 'bg-amber-50 text-amber-700 border-amber-200';
-  return 'bg-red-50 text-red-700 border-red-200';
+  if (status === 'Đã có hàng') return 'text-emerald-700';
+  if (status === 'Đã đặt hàng') return 'text-blue-700';
+  if (status === 'Hàng gia công') return 'text-amber-700';
+  return 'text-red-700';
 };
 
 const constructionBadgeClass = (status: string) => {
-  if (status === 'Đã thi công') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-  if (status === 'Đang thi công') return 'bg-blue-50 text-blue-700 border-blue-200';
-  if (status === 'VƯỚNG MẮC') return 'bg-red-50 text-red-700 border-red-200';
-  return 'bg-slate-100 text-slate-600 border-slate-200';
+  if (status === 'Đã thi công') return 'text-emerald-700';
+  if (status === 'Đang thi công') return 'text-blue-700';
+  if (status === 'VƯỚNG MẮC') return 'text-red-700';
+  return 'text-slate-600';
 };
 
 export const MaterialTrackingPage: React.FC = () => {
@@ -2074,9 +2075,9 @@ export const MaterialTrackingPage: React.FC = () => {
                           <td className="py-2 px-2.5 text-center font-bold">{(s.goodsItems?.length || 0) + (s.equipmentItems?.length || 0)}</td>
                           <td className="py-2 px-2.5 text-center">
                             {s.receiverSignature && s.keeperSignature ? (
-                              <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">Đã ký đủ</span>
+                              <StatusDot status="Đã ký đủ" tone="success" />
                             ) : (
-                              <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-bold">Chờ ký</span>
+                              <StatusDot status="Chờ ký" tone="warning" />
                             )}
                           </td>
                           <td className="py-2 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
@@ -2918,6 +2919,7 @@ export const MaterialTrackingPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleOpenTransactionForMaterial(mat, 'IMPORT')}
+                          // allow-badge-border
                           className="h-8 px-3 rounded-md bg-blue-50 border border-blue-200 text-[#002060] text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
                         >
                           <span className="material-symbols-outlined text-sm">login</span>
@@ -2926,6 +2928,7 @@ export const MaterialTrackingPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleOpenTransactionForMaterial(mat, 'EXPORT')}
+                          // allow-badge-border
                           className="h-8 px-3 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
                         >
                           <span className="material-symbols-outlined text-sm">logout</span>
@@ -2962,6 +2965,7 @@ export const MaterialTrackingPage: React.FC = () => {
                                   },
                                 });
                               }}
+                              // allow-badge-border
                               className="h-8 px-2.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer"
                               title="Xóa vật tư"
                             >
@@ -3079,6 +3083,7 @@ export const MaterialTrackingPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleDeleteTransactionAndRevertStock(tx)}
+                            // allow-badge-border
                             className="h-8 px-2.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold inline-flex items-center gap-1 cursor-pointer ml-auto"
                             title="Xóa phiếu & hoàn trả tồn kho"
                           >
@@ -3109,6 +3114,7 @@ export const MaterialTrackingPage: React.FC = () => {
                           </h4>
                         </div>
                         <span className={`px-1.5 py-0.5 rounded-sm text-[11px] font-bold border shrink-0 ${
+                          // allow-badge-border
                           tx.type === 'IMPORT' ? 'bg-blue-50 text-[#002060] border-blue-200' : 'bg-amber-50 text-amber-800 border-amber-200'
                         }`}>
                           {tx.type === 'IMPORT' ? 'Phiếu Nhập' : 'Phiếu Xuất'}
@@ -3147,6 +3153,7 @@ export const MaterialTrackingPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleDeleteTransactionAndRevertStock(tx)}
+                            // allow-badge-border
                             className="h-7 px-2.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                             title="Xóa phiếu & hoàn trả tồn kho"
                           >
@@ -3815,13 +3822,13 @@ export const MaterialTrackingPage: React.FC = () => {
                             </td>
                             <td className="py-2 px-3 text-center">
                               {req.status === 'APPROVED' ? (
-                                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white text-emerald-700 border border-emerald-300">Đã cấp phát</span>
+                                <StatusDot status="Đã cấp phát" tone="success" />
                               ) : req.status === 'REJECTED' ? (
-                                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">Từ chối</span>
+                                <StatusDot status="Từ chối" tone="danger" />
                               ) : isApproveStep ? (
-                                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-50 text-blue-700 border border-slate-200">Chờ duyệt</span>
+                                <StatusDot status="Chờ duyệt" tone="warning" />
                               ) : (
-                                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-50 text-amber-700 border border-slate-200">Chờ kiểm tra</span>
+                                <StatusDot status="Chờ kiểm tra" tone="warning" />
                               )}
                             </td>
                             <td className="py-2 px-2 text-center w-[56px] whitespace-nowrap">
@@ -4357,7 +4364,7 @@ export const MaterialTrackingPage: React.FC = () => {
           )}
           {/* CẢNH BÁO VẬT TƯ ĐÃ TỒN TẠI TRONG KHO */}
           {duplicateMaterialMatches.length > 0 && (
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded-none space-y-2">
+            <div /* allow-badge-border */ className="p-3 bg-amber-50 border border-amber-200 rounded-none space-y-2">
               <div className="flex items-start gap-2">
                 <span className="material-symbols-outlined text-amber-600 text-lg flex-shrink-0 mt-0.5">warning</span>
                 <div className="flex-1">
@@ -4418,6 +4425,7 @@ export const MaterialTrackingPage: React.FC = () => {
                 setIsPlaceOrderModalOpen(false);
                 setIsTransactionModalOpen(true);
               }}
+              // allow-badge-border
               className="px-3 py-1.5 border border-blue-200 bg-blue-50 text-primary rounded-none font-bold hover:bg-blue-100 flex items-center gap-1 transition-colors"
             >
               <span className="material-symbols-outlined text-base">arrow_back</span>
@@ -4676,7 +4684,7 @@ export const MaterialTrackingPage: React.FC = () => {
             {/* MODAL CHUYỂN KHO */}
       <Modal isOpen={isTransferModalOpen} onClose={() => setIsTransferModalOpen(false)} title="Chuyển Kho Dự Án">
         <form onSubmit={handleTransfer} className="space-y-3 text-xs">
-          <div className="p-3 bg-blue-50 border border-blue-100 rounded-none text-blue-800 mb-2">
+          <div /* allow-badge-border */ className="p-3 bg-blue-50 border border-blue-100 rounded-none text-blue-800 mb-2">
             <div className="font-bold mb-1">Vật tư: [{transferMaterial?.code}] {transferMaterial?.name}</div>
             <div className="grid grid-cols-2 gap-2 mt-2">
               <div>Kho hiện tại: <span className="font-bold">{transferMaterial?.projectName || 'Kho Tổng'}</span></div>

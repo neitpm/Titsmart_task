@@ -15,6 +15,7 @@ import {
   toCamelCase,
   UUID_RE,
 } from './sharedHelpers';
+import { translateDbError } from '../../utils/formValidation';
 
 let notifInsertStartIdx = 1;
 
@@ -122,6 +123,8 @@ export const documentTracksApi = {
 
         return {
           id: row.id,
+          parentId: row.parent_id ?? null,
+          batchNo: row.batch_no != null ? Number(row.batch_no) : null,
           stt: row.stt || '',
           contractNo:
             row.contract_no ||
@@ -272,6 +275,11 @@ export const documentTracksApi = {
         if (!error) return { data: res, error: null };
 
         const missingCol = recordMissingCol('document_tracks', error);
+        if (missingCol === 'parent_id' || missingCol === 'batch_no') {
+          throw new Error(
+            'Cơ sở dữ liệu chưa cập nhật cột phân đợt hồ sơ (parent_id / batch_no). Vui lòng chạy migration mới nhất.'
+          );
+        }
         if (missingCol && currentPayload[missingCol] !== undefined) {
           delete currentPayload[missingCol];
           continue;
@@ -330,6 +338,8 @@ export const documentTracksApi = {
         : [],
       updated_by: data.updatedBy || data.createdByName || '',
       ...(data.installments ? { installments: data.installments } : {}),
+      ...(data.parentId !== undefined ? { parent_id: data.parentId || null } : {}),
+      ...(data.batchNo !== undefined ? { batch_no: data.batchNo != null ? Number(data.batchNo) : null } : {}),
     };
 
     if (data.projectCode && data.projectCode.trim() && data.projectCode !== 'COMPANY') {
@@ -360,7 +370,7 @@ export const documentTracksApi = {
 
     if (result.error) {
       console.error('[DocumentTrack] Insert failed in Supabase:', result.error);
-      throw new Error(result.error.message || 'Không thể lưu hồ sơ vào cơ sở dữ liệu');
+      throw new Error(translateDbError(result.error, 'Không thể lưu hồ sơ vào cơ sở dữ liệu'));
     }
 
     const finalRow = result.data;
@@ -370,6 +380,8 @@ export const documentTracksApi = {
       ...data,
       ...toCamelCase(finalRow),
       id: finalRow.id,
+      parentId: finalRow.parent_id ?? data.parentId ?? null,
+      batchNo: finalRow.batch_no != null ? Number(finalRow.batch_no) : (data.batchNo ?? null),
       contractNo: finalRow.contract_no || data.contractNo || contractNoVal,
       contractName: finalRow.contract_name || data.contractName || contractNameVal,
       projectCode: finalRow.project_code || data.projectCode || '',
@@ -550,6 +562,10 @@ export const documentTracksApi = {
       fullPayload.notes = combinedNotes;
     }
     if (data.installments !== undefined) fullPayload.installments = data.installments;
+    if (data.parentId !== undefined) fullPayload.parent_id = data.parentId || null;
+    if (data.batchNo !== undefined) {
+      fullPayload.batch_no = data.batchNo != null ? Number(data.batchNo) : null;
+    }
     if (data.dueDate !== undefined) fullPayload.due_date = cleanDate(data.dueDate);
     if (data.remindDays !== undefined) fullPayload.remind_days = data.remindDays;
     if (data.flowType !== undefined)
@@ -583,6 +599,11 @@ export const documentTracksApi = {
         if (!error) return { data: res, error: null };
 
         const missingMatch = (error.message || '').match(/Could not find the '([^']+)' column/i);
+        if (missingMatch && (missingMatch[1] === 'parent_id' || missingMatch[1] === 'batch_no')) {
+          throw new Error(
+            'Cơ sở dữ liệu chưa cập nhật cột phân đợt hồ sơ (parent_id / batch_no). Vui lòng chạy migration mới nhất.'
+          );
+        }
         if (missingMatch && missingMatch[1] && currentPayload[missingMatch[1]] !== undefined) {
           delete currentPayload[missingMatch[1]];
           continue;
@@ -621,7 +642,7 @@ export const documentTracksApi = {
 
     if (result.error) {
       console.error('[DocumentTrack] update failed in Supabase:', result.error);
-      throw new Error(result.error.message || 'Không thể cập nhật hồ sơ vào cơ sở dữ liệu');
+      throw new Error(translateDbError(result.error, 'Không thể cập nhật hồ sơ vào cơ sở dữ liệu'));
     }
 
     const res = result.data;
@@ -642,6 +663,11 @@ export const documentTracksApi = {
       ...data,
       ...resCamel,
       id,
+      parentId: res?.parent_id !== undefined ? res.parent_id : (data.parentId ?? null),
+      batchNo:
+        res?.batch_no !== undefined
+          ? (res.batch_no != null ? Number(res.batch_no) : null)
+          : (data.batchNo ?? null),
       contractValue: finalUpdateContractVal,
       totalAmount: finalUpdateContractVal,
       prepayAmount: finalUpdatePrepayAmt,

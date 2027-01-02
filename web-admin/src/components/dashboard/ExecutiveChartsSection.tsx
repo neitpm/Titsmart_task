@@ -182,7 +182,7 @@ const ExecutivePanel: React.FC<PanelProps> = ({
       </div>
     ) : isLoading ? (
       <div className="px-3 py-6 flex items-center justify-center gap-2 text-xs text-slate-500">
-        <span className="w-4 h-4 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+        <span /* allow-badge-border */ className="w-4 h-4 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
         <span>Đang tải dữ liệu...</span>
       </div>
     ) : isEmpty ? (

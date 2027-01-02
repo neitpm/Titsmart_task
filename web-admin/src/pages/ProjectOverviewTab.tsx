@@ -398,7 +398,7 @@ export const ProjectOverviewTab: React.FC = () => {
   }
 
   return (
-    <div className="p-0 m-0 space-y-0 overflow-y-auto bg-slate-50 flex-1 pb-32 w-full">
+    <div className="p-[2px] m-0 space-y-0 overflow-y-auto bg-slate-50 flex-1 pb-32 w-full">
 
       {/* MOBILE (No-Slop) */}
       <div className="md:hidden bg-white pb-24 divide-y divide-slate-200 border-b border-slate-200">
@@ -439,7 +439,7 @@ export const ProjectOverviewTab: React.FC = () => {
         {/* MES TELEMETRY GAUGES (MOBILE) */}
         <div className="p-2 bg-[#F4F6F9]">
           <BentoPanel title="Chỉ số Điều hành Dự án (MES)" subtitle="4 trụ cột tiến độ – tài chính – hồ sơ – kho" bodyClassName="p-2">
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-[2px]">
               <TelemetryRingGauge
                 label="Tiến độ công việc"
                 valuePct={progressPercent}
@@ -564,9 +564,9 @@ export const ProjectOverviewTab: React.FC = () => {
       </div>
 
       {/* DESKTOP */}
-      <div className="hidden md:block w-full bg-[#F4F6F9] p-2 space-y-2">
+      <div className="hidden md:block w-full bg-[#F4F6F9] p-[2px] space-y-[2px]">
         <BentoPanel title="Chỉ số Điều hành Dự án (MES)" subtitle="4 trụ cột tiến độ – tài chính – hồ sơ – kho" bodyClassName="p-2">
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-4 gap-[2px]">
             <TelemetryRingGauge
               label="Tiến độ công việc"
               valuePct={progressPercent}

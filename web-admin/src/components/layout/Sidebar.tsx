@@ -1045,7 +1045,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
               title={!isExpanded ? (isSystemAdminUser ? "Tổng quan Admin Console" : "Cài đặt & Tài khoản") : undefined}
               className="flex items-center rounded-none transition-colors overflow-hidden h-10 w-full px-1 gap-2 hover:bg-slate-100 cursor-pointer"
             >
-              <div className="w-8 h-8 flex-shrink-0 flex items-center justify-center text-slate-500 rounded-full overflow-hidden border border-slate-200 bg-slate-50">
+          <div /* allow-badge-border */ className="w-8 h-8 flex-shrink-0 flex items-center justify-center text-slate-500 rounded-full overflow-hidden border border-slate-200 bg-slate-50">
                 {userAvatarUrl && !avatarLoadFailed ? (
                   <img 
                     src={userAvatarUrl} 
@@ -1147,7 +1147,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                                           ? 'border-l-[#932616] bg-[#F9FAFB] text-[#932616]'
                                           : item.label === 'Công việc'
                                             ? 'bg-blue-50/90 text-[#002060]'
-                                            : 'bg-blue-50 text-primary border border-blue-200/80 shadow-2xs'
+                                            // allow-badge-border
+                      : 'bg-blue-50 text-primary border border-blue-200/80 shadow-2xs'
                                         : isSystemAdminUser || appThemeMode === 'ops_erp'
                                           ? 'border-l-transparent text-[#52525B] hover:bg-[#F3F4F6] hover:text-[#18181B] font-medium'
                                           : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
@@ -1161,7 +1162,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                                           ? 'border-l-[#932616] bg-[#F9FAFB] text-[#932616]'
                                           : item.label === 'Công việc'
                                             ? 'bg-blue-50/90 text-[#002060]'
-                                            : 'bg-blue-50 text-primary border border-blue-200/80 shadow-2xs'
+                                            // allow-badge-border
+                      : 'bg-blue-50 text-primary border border-blue-200/80 shadow-2xs'
                                         : isSystemAdminUser || appThemeMode === 'ops_erp'
                                           ? 'border-l-transparent text-[#52525B] hover:bg-[#F3F4F6] hover:text-[#18181B] font-medium'
                                           : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
@@ -1231,7 +1233,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
             {user && (
               <div className="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-2.5 overflow-hidden min-w-0 flex-1">
-                  <div className="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
+        <div /* allow-badge-border */ className="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
                     {userAvatarUrl && !avatarLoadFailed ? (
                       <img
                         src={userAvatarUrl}

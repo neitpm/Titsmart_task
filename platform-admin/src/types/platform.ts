@@ -54,6 +54,17 @@ export interface CompanySubscriptionItem {
   };
 }
 
+export interface CompanyBrandingInfo {
+  company_id?: string;
+  company_name?: string | null;
+  company_slogan?: string | null;
+  company_logo?: string | null;
+  hotline?: string | null;
+  address?: string | null;
+  email?: string | null;
+  updated_at?: string | null;
+}
+
 export interface PlatformCompany {
   id: string;
   code: string;

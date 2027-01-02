@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom';
 import { useAuthStore, hasPermission, isDirector } from '../../services/authStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
+import { StatusDot, InfoText } from '@/components/common/StatusDot';
 import {
   FundRequest,
   subscribeFundRequestUpdated,
@@ -580,37 +581,22 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
           {/* BANNER TRẠNG THÁI KÝ XÁC NHẬN */}
           <div className="px-4 py-2.5 bg-white border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span
-                className={`px-2 py-1 rounded text-xs font-bold border inline-flex items-center justify-center gap-1 shrink-0 ${
-                  myPayrollItem.signatureStatus === 'signed'
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                    : myPayrollItem.signatureStatus === 'disputed'
-                    ? 'bg-amber-50 text-amber-800 border-amber-200'
-                    : 'bg-blue-50 text-blue-800 border-blue-200'
-                }`}
-                title={
+              <StatusDot
+                status={
                   myPayrollItem.signatureStatus === 'signed'
                     ? 'Đã ký xác nhận'
                     : myPayrollItem.signatureStatus === 'disputed'
                     ? 'Đang phản hồi'
                     : 'Chờ ký xác nhận'
                 }
-              >
-                <span className="material-symbols-outlined text-[18px]">
-                  {myPayrollItem.signatureStatus === 'signed'
-                    ? 'verified'
+                tone={
+                  myPayrollItem.signatureStatus === 'signed'
+                    ? 'success'
                     : myPayrollItem.signatureStatus === 'disputed'
-                    ? 'help_outline'
-                    : 'edit_note'}
-                </span>
-                <span className="hidden sm:inline">
-                  {myPayrollItem.signatureStatus === 'signed'
-                    ? 'Đã ký xác nhận'
-                    : myPayrollItem.signatureStatus === 'disputed'
-                    ? 'Đang phản hồi'
-                    : 'Chờ ký xác nhận'}
-                </span>
-              </span>
+                    ? 'warning'
+                    : 'info'
+                }
+              />
 
               <div>
                 <p className="text-xs text-slate-700 leading-normal">
@@ -769,7 +755,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
             </div>
 
             {/* 4. Thực lĩnh (Net Salary) - Nổi bật sang trọng theo chuẩn tài chính */}
-            <div className="bg-blue-50/60 p-3.5 rounded-none border border-blue-200/90 shadow-2xs flex flex-col justify-between">
+            <div /* allow-badge-border */ className="bg-blue-50/60 p-3.5 rounded-none border border-blue-200/90 shadow-2xs flex flex-col justify-between">
               <div className="flex items-center justify-between text-blue-900 mb-1">
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-blue-900">Thực lĩnh tháng</span>
                 <span className="material-symbols-outlined text-primary text-[18px]">payments</span>
@@ -814,8 +800,8 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                     >
                       {/* Left: Date + Location */}
                       <div className="flex items-center gap-2 min-w-0 flex-1">
-                        <span className={`px-2 py-0.5 rounded-sm text-xs font-bold border shrink-0 ${
-                          d.isSunday ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-800 border-slate-200'
+                        <span className={`text-xs font-bold shrink-0 tabular-nums ${
+                          d.isSunday ? 'text-rose-700' : 'text-slate-800'
                         }`}>
                           {String(d.dayNumber).padStart(2, '0')}/{String(selectedMonth).padStart(2, '0')} ({d.dayOfWeek})
                         </span>
@@ -830,9 +816,9 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                           Vào {d.checkInTime ? new Date(d.checkInTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—'} • Ra {d.checkOutTime ? new Date(d.checkOutTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—'}
                         </span>
                         {d.otHours > 0 && (
-                          <span className="px-1.5 py-0.5 rounded-sm bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold shrink-0">
+                          <InfoText subtleBg className="font-bold text-amber-700">
                             OT: {d.otHours}h
-                          </span>
+                          </InfoText>
                         )}
                       </div>
                     </div>

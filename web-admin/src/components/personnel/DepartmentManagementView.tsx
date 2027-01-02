@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Department, Engineer } from '../../types';
 import { useDepartmentStore } from '../../services/departmentStore';
 import { Modal } from '../common/Modal';
+import { InfoText } from '@/components/common/StatusDot';
 import { CustomSelect } from '../common/CustomSelect';
 import { ViewModeToolbar, resolveViewMode, AppViewMode } from '../common/ViewModeToolbar';
 import { useUIStore } from '../../services/uiStore';
@@ -474,6 +475,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                   <button
                     type="button"
                     onClick={() => setViewingMembersDept(dept)}
+                    // allow-badge-border
                     className="h-8 px-2.5 rounded-md border border-blue-200 bg-blue-50 text-[#002060] text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
                   >
                     <span className="material-symbols-outlined text-sm">group</span>
@@ -493,6 +495,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                     <button
                       type="button"
                       onClick={() => handleDelete(dept)}
+                      // allow-badge-border
                       className="h-8 px-2.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
                     >
                       <span className="material-symbols-outlined text-sm">delete</span>
@@ -528,7 +531,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                       <div>
                         <div className="flex items-start justify-between gap-2 mb-2.5">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-10 h-10 rounded-none bg-blue-50 border border-blue-100 flex items-center justify-center text-primary shrink-0">
+                            <div /* allow-badge-border */ className="w-10 h-10 rounded-none bg-blue-50 border border-blue-100 flex items-center justify-center text-primary shrink-0">
                               <span className="material-symbols-outlined text-xl">corporate_fare</span>
                             </div>
                             <div className="min-w-0">
@@ -829,9 +832,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                           <span className="material-symbols-outlined text-primary text-base">corporate_fare</span>
                           <span className="font-bold text-xs text-slate-800 truncate" title={dept.name}>{dept.name}</span>
                         </div>
-                        <span className="px-2 py-0.5 rounded-full bg-white text-slate-700 font-bold text-[11px] border border-slate-200 shrink-0">
-                          {members.length}
-                        </span>
+                        <InfoText>{members.length}</InfoText>
                       </div>
 
                       <div className="flex-1 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
@@ -883,7 +884,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
         >
           <form onSubmit={handleSaveForm} className="space-y-3 p-1">
             {formError && (
-              <div className="p-2 rounded bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-1.5">
+              <div /* allow-badge-border */ className="p-2 rounded bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-sm">error</span>
                 <span>{formError}</span>
               </div>

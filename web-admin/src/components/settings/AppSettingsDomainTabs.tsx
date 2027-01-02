@@ -287,7 +287,7 @@ export const AppSettingsDomainTabs: React.FC<DomainTabsProps> = ({
             title="Kế toán phụ trách chuyển khoản mặc định"
             description="Đang áp dụng cho các phiếu yêu cầu cấp quỹ mới."
             control={
-              <span className="text-xs font-bold text-slate-800 px-2.5 py-1 bg-slate-100 border border-slate-200 rounded">
+              <span className="text-xs font-bold text-slate-800">
                 {companySettings.defaultAccountantName || 'Chưa cố định (Chọn khi duyệt)'}
               </span>
             }

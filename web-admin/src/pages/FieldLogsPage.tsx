@@ -118,7 +118,7 @@ const UploadModal: React.FC<{
     <Modal isOpen={true} onClose={onClose} title={editLog ? (isAllowedToManage ? 'Sửa ảnh hiện trường' : 'Chi tiết ảnh hiện trường (Chỉ xem)') : 'Upload ảnh hiện trường'} icon="add_a_photo" size="md">
       <form onSubmit={handleSubmit} className="flex flex-col gap-4 py-2">
         {!isAllowedToManage && (
-          <div className="p-2.5 rounded-none bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
+          <div /* allow-badge-border */ className="p-2.5 rounded-none bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
             <span className="material-symbols-outlined text-base text-amber-600">lock</span>
             <span>Bạn đang xem ở chế độ chỉ đọc. Chỉ người tạo ({editLog?.createdByName || editLog?.updatedBy || 'Chính chủ'}) hoặc Quản trị viên mới có quyền chỉnh sửa/xóa nhật ký này.</span>
           </div>
@@ -248,7 +248,7 @@ const UploadModal: React.FC<{
               className="px-4 py-2 bg-primary text-white font-bold rounded-none hover:bg-blue-800 disabled:opacity-50 transition-colors flex items-center gap-2 cursor-pointer">
               {isUploading ? (
                 <>
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                  <span /* allow-badge-border */ className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
                   Đang lưu...
                 </>
               ) : (
@@ -433,6 +433,7 @@ export const FieldLogsPage: React.FC = () => {
               </CustomSelect>
 
               <button onClick={handleExportExcel}
+                // allow-badge-border
                 className="ui-btn-toolbar rounded-md border border-emerald-300 bg-emerald-50 font-bold text-emerald-700 shadow-2xs hover:bg-emerald-100 transition-all cursor-pointer">
                 <span className="material-symbols-outlined text-[16px]">download</span>
                 <span>Xuất Excel</span>

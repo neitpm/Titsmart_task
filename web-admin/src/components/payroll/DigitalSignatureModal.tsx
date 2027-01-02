@@ -385,7 +385,7 @@ export const DigitalSignatureModal: React.FC<DigitalSignatureModalProps> = ({
             className="flex items-center gap-1.5 px-5 py-2 bg-primary hover:bg-blue-800 disabled:opacity-50 text-white font-bold rounded-md text-xs shadow-xs transition cursor-pointer"
           >
             {isSubmitting ? (
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+              <span /* allow-badge-border */ className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
             ) : (
               <span className="material-symbols-outlined text-[16px]">verified</span>
             )}

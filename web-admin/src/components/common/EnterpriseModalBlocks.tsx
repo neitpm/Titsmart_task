@@ -50,6 +50,7 @@ export const BeforeAfterDiffCard: React.FC<{
   tone = 'emerald',
 }) => {
   const isOpsErp = useUIStore((s) => s.appThemeMode) === 'ops_erp';
+  // allow-badge-border
   const afterCardCls =
     tone === 'emerald'
       ? isOpsErp
@@ -104,7 +105,7 @@ export const ApprovalWorkflowStepper: React.FC<{
         {steps.map((step, idx) => (
           <React.Fragment key={step.label + idx}>
             <div className="flex items-center gap-2 shrink-0">
-              <div
+              <div /* allow-badge-border */
                 className={`w-6 h-6 rounded-full flex items-center justify-center text-[12px] font-bold border ${
                   step.state === 'done'
                     ? 'bg-emerald-50 text-emerald-700 border-emerald-300'

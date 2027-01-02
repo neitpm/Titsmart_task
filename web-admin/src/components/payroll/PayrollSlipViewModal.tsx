@@ -1,8 +1,10 @@
 import { printCurrentView } from '../../utils/nativeFileUtils';
 import React, { useState } from 'react';
 import { Modal } from '../common/Modal';
+import { Calendar, MessageSquare, PenLine, Printer, Wallet } from 'lucide-react';
 import { MonthlyPayrollItem } from '../../types';
 import { formatVND } from '../../utils/payrollCalculator';
+import { StatusDot } from '@/components/common/StatusDot';
 import { DigitalSignatureModal } from './DigitalSignatureModal';
 import { PayrollDisputeModal } from './PayrollDisputeModal';
 import { useUIStore } from '../../services/uiStore';
@@ -60,18 +62,10 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
           {/* Print Styles helper */}
           <div className="flex items-center justify-between no-print border-b border-slate-200 pb-2.5">
             <div className="flex items-center gap-2">
-              <span className={`px-2.5 py-1 rounded text-xs font-bold border flex items-center gap-1 ${
-                isSigned
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                  : isDisputed
-                  ? 'bg-amber-50 text-amber-700 border-amber-300'
-                  : 'bg-blue-50 text-blue-700 border-blue-300'
-              }`}>
-                <span className="material-symbols-outlined text-[15px]">
-                  {isSigned ? 'verified' : isDisputed ? 'warning' : 'hourglass_top'}
-                </span>
-                {isSigned ? 'Đã ký xác nhận' : isDisputed ? 'Có khiếu nại' : 'Chờ ký xác nhận'}
-              </span>
+              <StatusDot
+                status={isSigned ? 'Đã ký xác nhận' : isDisputed ? 'Có khiếu nại' : 'Chờ ký xác nhận'}
+                tone={isSigned ? 'success' : isDisputed ? 'warning' : 'info'}
+              />
 
               {isSigned && payrollItem.signedAt && (
                 <span className="text-[11px] text-slate-500">
@@ -86,7 +80,7 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
                 onClick={handlePrint}
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md text-xs font-bold transition cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[16px]">print</span>
+                <Printer size={15} strokeWidth={1.85} />
                 In phiếu A4
               </button>
 
@@ -95,9 +89,10 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsDisputeModalOpen(true)}
+                    // allow-badge-border
                     className="flex items-center gap-1 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-md text-xs font-bold transition cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[16px]">chat_bubble</span>
+                    <MessageSquare size={15} strokeWidth={1.85} />
                     Phản hồi
                   </button>
                   <button
@@ -105,7 +100,7 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
                     onClick={() => setIsSignModalOpen(true)}
                     className="flex items-center gap-1.5 px-3.5 py-1.5 bg-primary hover:bg-blue-800 text-white rounded-md text-xs font-bold transition cursor-pointer shadow-xs"
                   >
-                    <span className="material-symbols-outlined text-[16px]">draw</span>
+                    <PenLine size={15} strokeWidth={1.85} />
                     Ký xác nhận
                   </button>
                 </>
@@ -155,7 +150,7 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
             {/* PHẦN 1: BẢNG TỔNG HỢP CHẤM CÔNG (CHUẨN KẾ TOÁN) */}
             <div className="mb-4">
               <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wide mb-2 flex items-center gap-1.5 border-b border-slate-200 pb-1">
-                <span className="material-symbols-outlined text-[16px] text-primary">calendar_month</span>
+                <Calendar size={15} strokeWidth={1.85} className="text-primary" />
                 I. TỔNG HỢP CHẤM CÔNG TRONG THÁNG
               </h4>
               <div className="border border-slate-200 rounded overflow-hidden">
@@ -197,7 +192,7 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
             {/* PHẦN 2: BẢNG KÊ TIỀN LƯƠNG & THU NHẬP */}
             <div className="mb-4">
               <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wide mb-2 flex items-center gap-1.5 border-b border-slate-200 pb-1">
-                <span className="material-symbols-outlined text-[16px] text-primary">payments</span>
+                <Wallet size={15} strokeWidth={1.85} className="text-primary" />
                 II. CHI TIẾT TIỀN LƯƠNG, PHỤ CẤP & KHẤU TRỪ
               </h4>
 
@@ -327,9 +322,10 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
                           alt="Chữ ký người lao động"
                           className="max-h-16 max-w-[160px] object-contain drop-shadow-xs"
                         />
-                        <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 mt-1">
-                          Đã ký số: {payrollItem.signedAt ? new Date(payrollItem.signedAt).toLocaleDateString('vi-VN') : ''}
-                        </span>
+                        <StatusDot
+                          status={`Đã ký số: ${payrollItem.signedAt ? new Date(payrollItem.signedAt).toLocaleDateString('vi-VN') : ''}`}
+                          tone="success"
+                        />
                       </div>
                     ) : (
                       <div className="text-center">
@@ -361,9 +357,7 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
 
                   <div className="my-2 flex flex-col items-center justify-center min-h-[70px]">
                     <span className="text-sm font-serif italic text-blue-900 font-bold">Kế toán tiền lương</span>
-                    <span className="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200 mt-1">
-                      Đã đối soát số liệu
-                    </span>
+                    <StatusDot status="Đã đối soát số liệu" tone="info" />
                   </div>
 
                   <span className="text-xs font-extrabold text-slate-800">Bộ phận Kế toán</span>
@@ -377,7 +371,7 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
                   </div>
 
                   <div className="my-2 flex flex-col items-center justify-center min-h-[70px]">
-                    <div className="w-12 h-12 rounded-full border-2 border-red-500/80 text-red-600 flex items-center justify-center text-[11px] font-black uppercase text-center leading-tight rotate-[-12deg] shadow-xs">
+                    <div /* allow-badge-border */ className="w-12 h-12 rounded-full border-2 border-red-500/80 text-red-600 flex items-center justify-center text-[11px] font-black uppercase text-center leading-tight rotate-[-12deg] shadow-xs">
                       TITSMART<br/>ĐÃ DUYỆT
                     </div>
                   </div>

@@ -401,10 +401,13 @@ const resolveAlertProjectPrefix = (pCode?: string, fallbackName?: string, projec
 const generateDocumentDueNotifications = (tracks: DocumentTrack[], existingNotifications: NotificationItem[], projectsList?: Project[]) => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const todayIso = today.toISOString();
   const newNotifs: NotificationItem[] = [];
+  const parentMap = new Map(tracks.map((t) => [t.id, t]));
+  const parentIdsWithChildren = new Set(tracks.map((t) => t.parentId).filter(Boolean) as string[]);
 
   tracks.forEach(track => {
+    // Nếu là hồ sơ chính có đợt con: cảnh báo hạn sẽ phát sinh theo từng đợt con cụ thể
+    if (!track.parentId && parentIdsWithChildren.has(track.id)) return;
     // Nếu hồ sơ đã hoàn thành, hoặc đã ký/nhận đủ/đã duyệt/đã nộp, hoặc đã thanh toán -> không tạo thông báo
     const isSigned = track.docStatus === 'Đã ký' || 
       track.docStatus === 'Đã nhận đủ' || 
@@ -426,7 +429,11 @@ const generateDocumentDueNotifications = (tracks: DocumentTrack[], existingNotif
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     const remind = track.remindDays || 3;
 
-    const docName = track.contractNo || track.contractName || 'Hồ sơ';
+    const baseName = track.contractNo || track.contractName || 'Hồ sơ';
+    const parentDoc = track.parentId ? parentMap.get(track.parentId) : undefined;
+    const docLabel = parentDoc
+      ? `Đợt ${track.batchNo ?? '?'} – ${parentDoc.contractName || parentDoc.contractNo || baseName}`
+      : baseName;
     const pCode = track.projectCode || 'COMPANY';
     const projPrefix = resolveAlertProjectPrefix(pCode, (track as any).projectName, projectsList);
 
@@ -437,27 +444,27 @@ const generateDocumentDueNotifications = (tracks: DocumentTrack[], existingNotif
       const notifKey = `overdue-doc-${track.id}-${absDays}-${effectiveDueDate}`;
       newNotifs.push({
         id: notifKey,
-        title: 'Hồ sơ quá hạn nộp',
-        message: `${projPrefix}Hồ sơ "${docName}" đã quá hạn ${absDays} ngày (Hạn: ${effectiveDueDate}).`,
+        title: parentDoc ? `Hồ sơ quá hạn nộp (Đợt ${track.batchNo ?? '?'})` : 'Hồ sơ quá hạn nộp',
+        message: `${projPrefix}${docLabel} đã quá hạn ${absDays} ngày (Hạn: ${effectiveDueDate}).`,
         timestamp: nowIso,
         read: false,
         type: `document_due:::${pCode}`,
         icon: 'warning',
-        link: `/document-tracking?project=${encodeURIComponent(pCode)}&highlight=${encodeURIComponent(docName)}`
+        link: `/document-tracking?project=${encodeURIComponent(pCode)}&highlight=${encodeURIComponent(parentDoc?.contractNo || baseName)}`
       });
     } else if (diffDays <= remind) {
       const notifKey = `due-doc-${track.id}-${diffDays}-${effectiveDueDate}`;
       newNotifs.push({
         id: notifKey,
-        title: 'Nhắc hạn nộp hồ sơ',
+        title: parentDoc ? `Nhắc hạn nộp hồ sơ (Đợt ${track.batchNo ?? '?'})` : 'Nhắc hạn nộp hồ sơ',
         message: diffDays === 0 
-          ? `${projPrefix}Hồ sơ "${docName}" đến hạn nộp hôm nay!` 
-          : `${projPrefix}Hồ sơ "${docName}" sắp đến hạn nộp (Còn ${diffDays} ngày).`,
+          ? `${projPrefix}${docLabel} đến hạn nộp hôm nay!` 
+          : `${projPrefix}${docLabel} sắp đến hạn nộp (Còn ${diffDays} ngày).`,
         timestamp: nowIso,
         read: false,
         type: `document_due:::${pCode}`,
         icon: 'notifications',
-        link: `/document-tracking?project=${encodeURIComponent(pCode)}&highlight=${encodeURIComponent(docName)}`
+        link: `/document-tracking?project=${encodeURIComponent(pCode)}&highlight=${encodeURIComponent(parentDoc?.contractNo || baseName)}`
       });
     }
   });
@@ -687,9 +694,9 @@ interface RealtimeStoreState {
   updateLaborPayroll: (id: string, fields: Partial<LaborPayroll>) => void;
   deleteLaborPayroll: (id: string) => void;
 
-  addDocumentTrack: (track: Omit<DocumentTrack, 'id'>) => void;
-  updateDocumentTrack: (id: string, fields: Partial<DocumentTrack>) => void;
-  deleteDocumentTrack: (id: string) => void;
+  addDocumentTrack: (track: Omit<DocumentTrack, 'id'>) => Promise<DocumentTrack | void>;
+  updateDocumentTrack: (id: string, fields: Partial<DocumentTrack>) => Promise<void>;
+  deleteDocumentTrack: (id: string, options?: { deleteChildren?: boolean }) => Promise<void>;
   
   addFieldLog: (input: { projectCode: string; note?: string; images: string[]; taskId?: string; timestamp?: string; createdById?: string; createdByName?: string }) => Promise<void>;
   deleteFieldLog: (id: string) => Promise<void>;
@@ -960,6 +967,117 @@ let directMessagesFetchInFlight: Promise<void> | null = null;
 let engineersFetchInFlight: Promise<void> | null = null;
 let lastEngineersSyncAt = 0;
 
+export const getDocumentChildren = (tracks: DocumentTrack[], parentId: string): DocumentTrack[] =>
+  (tracks || [])
+    .filter((t) => t.parentId === parentId)
+    .sort((a, b) => {
+      const ba = a.batchNo != null ? Number(a.batchNo) : Number.MAX_SAFE_INTEGER;
+      const bb = b.batchNo != null ? Number(b.batchNo) : Number.MAX_SAFE_INTEGER;
+      if (ba !== bb) return ba - bb;
+      return new Date(a.createdAt || a.sendDate || 0).getTime() - new Date(b.createdAt || b.sendDate || 0).getTime();
+    });
+
+export const getDocumentRollup = (
+  parent: DocumentTrack,
+  tracks: DocumentTrack[]
+): {
+  childCount: number;
+  contractAmount: number;
+  issued: number;
+  paid: number;
+  remaining: number;
+  beforeTax: number;
+  vat: number;
+  actualRevenue: number;
+  effectiveDueDate: string | null;
+} => {
+  const children = getDocumentChildren(tracks, parent.id);
+  const contractAmount = Number(parent.approvedAmount ?? parent.totalAmount ?? parent.contractValue ?? 0) || 0;
+  const parentVatRate = parent.vatRate ?? 10;
+  const parentBeforeTax =
+    parent.beforeTaxAmount ?? (contractAmount > 0 ? Math.round(contractAmount / (1 + parentVatRate / 100)) : 0);
+  const parentVat = parent.vatAmount ?? Math.max(0, contractAmount - parentBeforeTax);
+
+  if (children.length === 0) {
+    const paid = Number(parent.paidAmount ?? parent.prepayAmount ?? 0) || 0;
+    const actualRevenue = parent.isSettled
+      ? Number(parent.actualRevenue ?? paid)
+      : parent.actualRevenue != null
+      ? Number(parent.actualRevenue)
+      : parent.acceptedAmount && parent.acceptedAmount > 0
+      ? Number(parent.acceptedAmount)
+      : paid;
+    const remaining = parent.isSettled ? 0 : Math.max(0, contractAmount - paid);
+    return {
+      childCount: 0,
+      contractAmount,
+      issued: contractAmount,
+      paid,
+      remaining,
+      beforeTax: parentBeforeTax,
+      vat: parentVat,
+      actualRevenue,
+      effectiveDueDate: parent.dueDate || null,
+    };
+  }
+
+  let issued = 0;
+  let paid = 0;
+  let beforeTax = 0;
+  let vat = 0;
+  let actualRevenue = 0;
+  let nearestDue: string | null = null;
+
+  children.forEach((c) => {
+    const cVal = Number(c.approvedAmount ?? c.totalAmount ?? c.contractValue ?? 0) || 0;
+    const cVatRate = c.vatRate ?? 10;
+    const cBefore = c.beforeTaxAmount ?? (cVal > 0 ? Math.round(cVal / (1 + cVatRate / 100)) : 0);
+    const cVat = c.vatAmount ?? Math.max(0, cVal - cBefore);
+    const cPaid = Number(c.paidAmount ?? c.prepayAmount ?? 0) || 0;
+    const cRev = c.isSettled
+      ? Number(c.actualRevenue ?? cPaid)
+      : c.actualRevenue != null
+      ? Number(c.actualRevenue)
+      : c.acceptedAmount && c.acceptedAmount > 0
+      ? Number(c.acceptedAmount)
+      : cPaid;
+
+    issued += cVal;
+    paid += cPaid;
+    beforeTax += cBefore;
+    vat += cVat;
+    actualRevenue += cRev;
+
+    const cDone =
+      c.isCompleted ||
+      c.isSettled ||
+      c.docStatus === 'Hủy' ||
+      c.docStatus === 'Đã hoàn thành' ||
+      c.docStatus === 'Hoàn thành';
+    if (!cDone && c.dueDate && c.dueDate.trim()) {
+      const dStr = c.dueDate.trim().slice(0, 10);
+      if (!nearestDue || dStr < nearestDue) {
+        nearestDue = dStr;
+      }
+    }
+  });
+
+  const baseForRemaining = contractAmount > 0 ? contractAmount : issued;
+  const remaining = parent.isSettled ? 0 : Math.max(0, baseForRemaining - paid);
+
+  return {
+    childCount: children.length,
+    contractAmount,
+    issued,
+    paid,
+    remaining,
+    beforeTax,
+    vat,
+    actualRevenue,
+    effectiveDueDate: nearestDue || parent.dueDate || null,
+  };
+};
+
 const stripDocMetaNotes = (raw?: string) =>
   String(raw || '')
     .replace(/\[STATUS:[^\]]+\]/g, '')
@@ -1150,6 +1268,8 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         prepayAmount: fetched.prepayAmount ?? fetched.paidAmount ?? local.prepayAmount ?? 0,
         totalAmount: fetched.totalAmount ?? fetched.contractValue ?? local.totalAmount ?? local.contractValue ?? 0,
         paidAmount: fetched.paidAmount ?? fetched.prepayAmount ?? local.paidAmount ?? local.prepayAmount ?? 0,
+        parentId: fetched.parentId !== undefined ? fetched.parentId : (local.parentId ?? null),
+        batchNo: fetched.batchNo !== undefined ? fetched.batchNo : (local.batchNo ?? null),
         vatRate: fetched.vatRate ?? local.vatRate,
         beforeTaxAmount: fetched.beforeTaxAmount ?? local.beforeTaxAmount,
         vatAmount: fetched.vatAmount ?? local.vatAmount,
@@ -1197,6 +1317,8 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
           doc.prepayAmount === other.prepayAmount &&
           doc.totalAmount === other.totalAmount &&
           doc.paidAmount === other.paidAmount &&
+          (doc.parentId ?? null) === (other.parentId ?? null) &&
+          (doc.batchNo ?? null) === (other.batchNo ?? null) &&
           doc.docType === other.docType &&
           doc.side === other.side &&
           doc.isCompleted === other.isCompleted &&
@@ -3284,27 +3406,51 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
       await ensureWriteAuthSession();
       const tempId = `doc-${Date.now()}`;
       const audit = getAuditFields();
-      const optimisticDoc: DocumentTrack = {
+      const existingTracks = get().documentTracks || [];
+      const parentDoc = trackData.parentId ? existingTracks.find((d) => d.id === trackData.parentId) : undefined;
+      const siblingBatches = trackData.parentId ? getDocumentChildren(existingTracks, trackData.parentId) : [];
+      const nextBatchNo = trackData.parentId
+        ? trackData.batchNo ??
+          (siblingBatches.reduce((max, b) => Math.max(max, Number(b.batchNo || 0)), 0) + 1)
+        : (trackData.batchNo ?? null);
+
+      const normalizedTrackData: any = {
         ...trackData,
+        ...(parentDoc
+          ? {
+              parentId: parentDoc.id,
+              batchNo: nextBatchNo,
+              flowType: parentDoc.flowType || trackData.flowType,
+              projectCode: parentDoc.projectCode || trackData.projectCode,
+              company: parentDoc.company || trackData.company,
+              subType: parentDoc.subType || trackData.subType,
+            }
+          : trackData.parentId
+          ? { parentId: trackData.parentId, batchNo: nextBatchNo }
+          : {}),
+      };
+
+      const optimisticDoc: DocumentTrack = {
+        ...(normalizedTrackData as DocumentTrack),
         ...audit,
         createdAt: new Date().toISOString(),
         id: tempId,
-        stt: trackData.stt || '',
-        contractNo: trackData.contractNo || '',
-        contractName: trackData.contractName || '',
-        projectCode: trackData.projectCode || '',
-        company: trackData.company || '',
-        receiverName: trackData.receiverName || '',
-        phone: trackData.phone || '',
-        address: trackData.address || '',
-        sendDate: trackData.sendDate || '',
-        docStatus: trackData.docStatus || 'Chưa ký',
-        contractValue: trackData.contractValue || 0,
-        prepayPercent: trackData.prepayPercent || 0,
-        prepayAmount: trackData.prepayAmount || 0,
-        paymentStatus: trackData.paymentStatus || 'Chưa thanh toán',
-        isCompleted: !!trackData.isCompleted,
-        projectId: get().projects.find(p => p.code === trackData.projectCode)?.id
+        stt: normalizedTrackData.stt || '',
+        contractNo: normalizedTrackData.contractNo || '',
+        contractName: normalizedTrackData.contractName || '',
+        projectCode: normalizedTrackData.projectCode || '',
+        company: normalizedTrackData.company || '',
+        receiverName: normalizedTrackData.receiverName || '',
+        phone: normalizedTrackData.phone || '',
+        address: normalizedTrackData.address || '',
+        sendDate: normalizedTrackData.sendDate || '',
+        docStatus: normalizedTrackData.docStatus || 'Chưa ký',
+        contractValue: normalizedTrackData.contractValue || 0,
+        prepayPercent: normalizedTrackData.prepayPercent || 0,
+        prepayAmount: normalizedTrackData.prepayAmount || 0,
+        paymentStatus: normalizedTrackData.paymentStatus || 'Chưa thanh toán',
+        isCompleted: !!normalizedTrackData.isCompleted,
+        projectId: get().projects.find(p => p.code === normalizedTrackData.projectCode)?.id
       };
 
       set((state) => {
@@ -3316,31 +3462,33 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
       });
 
       try {
-        const created = await api.accounting.createDocumentTrack({ ...trackData, ...audit });
+        const created = await api.accounting.createDocumentTrack({ ...normalizedTrackData, ...audit });
+        let savedFinalDoc: DocumentTrack | undefined;
         set((state) => {
           const finalDoc: DocumentTrack = {
             ...optimisticDoc,
             ...(created || {}),
             id: (created && created.id) ? created.id : tempId,
-            notes: stripDocMetaNotes((created && created.notes) || trackData.notes || ''),
+            notes: stripDocMetaNotes((created && created.notes) || normalizedTrackData.notes || ''),
             createdById: (created && created.createdById) || optimisticDoc.createdById || '',
             createdByName: (created && created.createdByName) || optimisticDoc.createdByName || '',
             updatedBy: (created && created.updatedBy) || optimisticDoc.updatedBy || '',
             updatedAt: (created && created.updatedAt) || optimisticDoc.updatedAt || new Date().toISOString()
           };
+          savedFinalDoc = finalDoc;
           const nextTracks = state.documentTracks.map(d => d.id === tempId ? finalDoc : d);
           const freshNotifs = generateDocumentDueNotifications(nextTracks, state.notifications);
           const nextNotifs = freshNotifs.length > 0 ? [...freshNotifs, ...state.notifications] : state.notifications;
-          get().logActivity('Thêm mới hồ sơ gửi đi: ' + (finalDoc.contractName || trackData.contractName || ''), 'COMPANY');
+          get().logActivity('Thêm mới hồ sơ: ' + (finalDoc.contractName || normalizedTrackData.contractName || ''), normalizedTrackData.projectCode || 'COMPANY');
           persistAndNotify({ documentTracks: nextTracks, notifications: nextNotifs });
           return { documentTracks: nextTracks, notifications: nextNotifs };
         });
 
         // Broadcast realtime notification
         const currentUser = useAuthStore.getState().user;
-        const pCode = trackData.projectCode || 'COMPANY';
+        const pCode = normalizedTrackData.projectCode || 'COMPANY';
         const targetScope = pCode;
-        const docName = trackData.contractName || trackData.contractNo || 'hồ sơ';
+        const docName = normalizedTrackData.contractName || normalizedTrackData.contractNo || 'hồ sơ';
         const actorName = audit.updatedBy || currentUser?.name || currentUser?.username || 'Thành viên';
         const projPrefix = resolveAlertProjectPrefix(pCode, undefined, get().projects);
 
@@ -3351,6 +3499,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
           icon: 'description',
           link: `/document-tracking?project=${encodeURIComponent(pCode)}&highlight=${encodeURIComponent(docName)}`
         }).catch(() => {});
+        return savedFinalDoc;
       } catch (e) {
         console.error('Failed to persist document track to DB:', e);
         set((state) => {
@@ -3365,23 +3514,48 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     updateDocumentTrack: async (id, fields) => {
       await ensureWriteAuthSession();
       const audit = getAuditFields();
-      const existingDoc = get().documentTracks.find(d => d.id === id);
-      const previousDocSnapshot = existingDoc ? { ...existingDoc } : null;
+      const allTracks = get().documentTracks || [];
+      const existingDoc = allTracks.find(d => d.id === id);
+      const previousTracksSnapshot = allTracks.map(d => ({ ...d }));
       const originalCreatorId = fields.createdById || existingDoc?.createdById || '';
       const originalCreatorName = fields.createdByName || existingDoc?.createdByName || '';
 
+      const isParentDoc = existingDoc && !existingDoc.parentId && fields.parentId === undefined;
+      const childDocs = isParentDoc ? allTracks.filter((d) => d.parentId === id) : [];
+      const cascadeFields: Partial<DocumentTrack> = {};
+      if (isParentDoc && childDocs.length > 0) {
+        if (fields.projectCode !== undefined && fields.projectCode !== existingDoc.projectCode) {
+          cascadeFields.projectCode = fields.projectCode;
+        }
+        if (fields.company !== undefined && fields.company !== existingDoc.company) {
+          cascadeFields.company = fields.company;
+        }
+        if (fields.flowType !== undefined && fields.flowType !== existingDoc.flowType) {
+          cascadeFields.flowType = fields.flowType;
+        }
+        if (fields.subType !== undefined && fields.subType !== existingDoc.subType) {
+          cascadeFields.subType = fields.subType;
+        }
+      }
+      const hasCascade = Object.keys(cascadeFields).length > 0;
+
       set((state) => {
         const nextTracks = state.documentTracks.map((d) => {
-          if (d.id !== id) return d;
-          const merged = {
-            ...d,
-            ...fields,
-            ...audit,
-            notes: stripDocMetaNotes(fields.notes !== undefined ? fields.notes : d.notes || '')
-          };
-          merged.createdById = originalCreatorId || d.createdById || '';
-          merged.createdByName = originalCreatorName || d.createdByName || '';
-          return merged;
+          if (d.id === id) {
+            const merged = {
+              ...d,
+              ...fields,
+              ...audit,
+              notes: stripDocMetaNotes(fields.notes !== undefined ? fields.notes : d.notes || '')
+            };
+            merged.createdById = originalCreatorId || d.createdById || '';
+            merged.createdByName = originalCreatorName || d.createdByName || '';
+            return merged;
+          }
+          if (hasCascade && d.parentId === id) {
+            return { ...d, ...cascadeFields, ...audit };
+          }
+          return d;
         });
         const freshNotifs = generateDocumentDueNotifications(nextTracks, state.notifications);
         const nextNotifs = freshNotifs.length > 0 ? [...freshNotifs, ...state.notifications] : state.notifications;
@@ -3396,6 +3570,18 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
           createdByName: originalCreatorName
         };
         const updated = await api.accounting.updateDocumentTrack(id, payload);
+        if (hasCascade && childDocs.length > 0) {
+          await Promise.all(
+            childDocs.map((child) =>
+              api.accounting.updateDocumentTrack(child.id, {
+                ...cascadeFields,
+                ...audit,
+                createdById: child.createdById || '',
+                createdByName: child.createdByName || '',
+              })
+            )
+          );
+        }
         set((state) => {
           const nextTracks = state.documentTracks.map((d) => {
             if (d.id !== id) return d;
@@ -3411,7 +3597,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
           persistAndNotify({ documentTracks: nextTracks });
           return { documentTracks: nextTracks };
         });
-        get().logActivity('Cập nhật hồ sơ gửi đi: ' + (updated?.contractName || id), 'COMPANY');
+        get().logActivity('Cập nhật hồ sơ: ' + (updated?.contractName || id), fields.projectCode || existingDoc?.projectCode || 'COMPANY');
 
         // Broadcast realtime notification
         const currentUser = useAuthStore.getState().user;
@@ -3431,25 +3617,44 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         }).catch(() => {});
       } catch (e) {
         console.error('Failed to update document track in DB:', e);
-        if (previousDocSnapshot) {
-          set((state) => {
-            const restoredTracks = state.documentTracks.map((d) => (d.id === id ? previousDocSnapshot : d));
-            persistAndNotify({ documentTracks: restoredTracks });
-            return { documentTracks: restoredTracks };
-          });
-        }
+        set(() => {
+          persistAndNotify({ documentTracks: previousTracksSnapshot });
+          return { documentTracks: previousTracksSnapshot };
+        });
         throw e;
       }
     },
 
-    deleteDocumentTrack: async (id) => {
+    deleteDocumentTrack: async (id, options) => {
       await ensureWriteAuthSession();
       try {
-        const doc = get().documentTracks.find((d) => d.id === id);
+        const allTracks = get().documentTracks || [];
+        const doc = allTracks.find((d) => d.id === id);
+        const children = allTracks.filter((d) => d.parentId === id);
+
+        if (children.length > 0 && !options?.deleteChildren) {
+          throw new Error(
+            `Hồ sơ chính này còn ${children.length} đợt con. Vui lòng xác nhận xóa cả ${children.length} đợt.`
+          );
+        }
+
+        const deletedIds = new Set<string>([id]);
+        if (children.length > 0) {
+          for (const child of children) {
+            await api.accounting.deleteDocumentTrack(child.id, child.fileUrls);
+            deletedIds.add(child.id);
+          }
+        }
+
         await api.accounting.deleteDocumentTrack(id, doc?.fileUrls);
         set((state) => {
-          const nextTracks = state.documentTracks.filter((d) => d.id !== id);
-          get().logActivity('Xóa hồ sơ gửi đi: ' + (doc?.contractName || id), 'COMPANY');
+          const nextTracks = state.documentTracks.filter((d) => !deletedIds.has(d.id));
+          get().logActivity(
+            children.length > 0
+              ? `Xóa hồ sơ chính và ${children.length} đợt con: ${doc?.contractName || id}`
+              : `Xóa hồ sơ: ${doc?.contractName || id}`,
+            doc?.projectCode || 'COMPANY'
+          );
           persistAndNotify({ documentTracks: nextTracks });
           return { documentTracks: nextTracks };
         });

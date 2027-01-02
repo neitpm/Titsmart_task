@@ -1,4 +1,28 @@
 import React, { useState, useMemo } from 'react';
+import {
+  AlertTriangle,
+  BarChart3,
+  Check,
+  CheckCircle2,
+  CheckSquare,
+  Clock,
+  CreditCard,
+  Eye,
+  History,
+  Hourglass,
+  Layers,
+  Paperclip,
+  PenLine,
+  Plus,
+  Pencil,
+  Receipt,
+  Save,
+  SlidersHorizontal,
+  Trash2,
+  Unlink,
+  Upload,
+  Wallet,
+} from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { BeforeAfterDiffCard, StatusTransitionPill } from '@/components/common/EnterpriseModalBlocks';
@@ -13,8 +37,9 @@ import {
 } from '@/types';
 import { useAuthStore, isDirector, isCompanyAdmin } from '@/services/authStore';
 import { getUserRankLevel } from '@/utils/taskPermission';
-import { useRealtimeStore } from '@/services/realtimeStore';
+import { useRealtimeStore, getDocumentChildren, getDocumentRollup } from '@/services/realtimeStore';
 import { pushToUsers } from '@/services/notificationDispatchService';
+import { DocumentFormModal } from './DocumentFormModal';
 import {
   DocumentFlow,
   formatCurrency,
@@ -39,7 +64,24 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
   triggerToast
 }) => {
   const { user } = useAuthStore();
-  const [activeTab, setActiveTab] = useState<'overview' | 'installments' | 'checklist' | 'versions'>('overview');
+  const documentTracks = useRealtimeStore(s => s.documentTracks);
+  const addDocumentTrack = useRealtimeStore(s => s.addDocumentTrack);
+  const updateDocumentTrack = useRealtimeStore(s => s.updateDocumentTrack);
+  const deleteDocumentTrack = useRealtimeStore(s => s.deleteDocumentTrack);
+
+  const [activeTab, setActiveTab] = useState<'overview' | 'batches' | 'installments' | 'checklist' | 'versions'>('overview');
+  const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
+  const [editingBatch, setEditingBatch] = useState<DocumentTrack | null>(null);
+
+  const isTopLevel = !documentData.parentId;
+  const batches = useMemo(
+    () => (isTopLevel ? getDocumentChildren(documentTracks, documentData.id) : []),
+    [isTopLevel, documentTracks, documentData.id]
+  );
+  const rollup = useMemo(
+    () => getDocumentRollup(documentData, documentTracks),
+    [documentData, documentTracks]
+  );
 
   // Dữ liệu nghĩa vụ tiền
   // V1 - Giá trị ban đầu KHÔNG BAO GIỜ bị ghi đè
@@ -440,9 +482,24 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <span className="material-symbols-outlined text-[15px]">analytics</span>
+            <BarChart3 size={15} strokeWidth={1.85} />
             <span>Tổng quan & Đối chiếu tiền</span>
           </button>
+          {isTopLevel && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('batches')}
+              className={`px-3 py-2 font-bold flex items-center gap-1.5 cursor-pointer transition border-b-2 whitespace-nowrap shrink-0 ${
+                activeTab === 'batches'
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Các đợt hồ sơ ({batches.length})</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setActiveTab('installments')}
@@ -452,7 +509,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <span className="material-symbols-outlined text-[15px]">payments</span>
+            <Wallet size={15} strokeWidth={1.85} />
             <span>Đợt thanh toán ({installments.length})</span>
             {installments.some(i => i.confirmationStatus === 'CHO_XAC_NHAN') && (
               <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
@@ -467,7 +524,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <span className="material-symbols-outlined text-[15px]">checklist</span>
+            <CheckSquare size={15} strokeWidth={1.85} />
             <span>Chứng từ & Chữ ký</span>
             {checklist.some(c => c.isRequired && c.status !== 'HOP_LE' && c.status !== 'DA_TAI_LEN') && (
               <span className="px-1.5 py-0.2 rounded-full text-[11px] bg-rose-100 text-rose-700">
@@ -484,7 +541,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <span className="material-symbols-outlined text-[15px]">history</span>
+            <History size={15} strokeWidth={1.85} />
             <span>Lịch sử & Phiên bản (V{versions.length + 1})</span>
           </button>
         </div>
@@ -502,9 +559,24 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <span className="material-symbols-outlined text-[16px]">analytics</span>
+            <BarChart3 size={15} strokeWidth={1.85} />
             <span>Tổng quan & Đối chiếu tiền</span>
           </button>
+
+          {isTopLevel && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('batches')}
+              className={`px-3 py-2 font-bold flex items-center gap-1.5 cursor-pointer transition border-b-2 whitespace-nowrap shrink-0 ${
+                activeTab === 'batches'
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Các đợt hồ sơ ({batches.length})</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -515,7 +587,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <span className="material-symbols-outlined text-[16px]">payments</span>
+            <Wallet size={15} strokeWidth={1.85} />
             <span>Đợt thanh toán ({installments.length})</span>
             {installments.some(i => i.confirmationStatus === 'CHO_XAC_NHAN') && (
               <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
@@ -531,7 +603,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <span className="material-symbols-outlined text-[16px]">checklist</span>
+            <CheckSquare size={15} strokeWidth={1.85} />
             <span>Chứng từ & Chữ ký</span>
             {checklist.some(c => c.isRequired && c.status !== 'HOP_LE' && c.status !== 'DA_TAI_LEN') && (
               <span className="px-1.5 py-0.2 rounded-full text-[11px] bg-rose-100 text-rose-700">
@@ -549,10 +621,167 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <span className="material-symbols-outlined text-[16px]">history</span>
+            <History size={15} strokeWidth={1.85} />
             <span>Lịch sử & Phiên bản (V{documentData.currentVersion ?? (versions.length || 1)})</span>
           </button>
         </div>
+
+        {/* ==================== TAB: CÁC ĐỢT HỒ SƠ ==================== */}
+        {activeTab === 'batches' && isTopLevel && (
+          <div className="space-y-3">
+            {/* Thanh tóm tắt cộng dồn */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+              <div>
+                <div className="text-[11px] text-slate-500">Giá trị hợp đồng</div>
+                <div className="font-bold text-slate-900 font-sans tabular-nums">{formatCurrency(rollup.contractAmount)}</div>
+              </div>
+              <div>
+                <div className="text-[11px] text-slate-500">Đã lập cộng dồn ({batches.length} đợt)</div>
+                <div className="font-bold text-primary font-sans tabular-nums">{formatCurrency(rollup.issued)}</div>
+              </div>
+              <div>
+                <div className="text-[11px] text-slate-500">
+                  {documentData.flowType === 'output' ? 'Đã thu cộng dồn' : 'Đã thanh toán cộng dồn'}
+                </div>
+                <div className="font-bold text-emerald-700 font-sans tabular-nums">{formatCurrency(rollup.paid)}</div>
+              </div>
+              <div>
+                <div className="text-[11px] text-slate-500">Còn lại</div>
+                <div className={`font-bold font-sans tabular-nums ${rollup.remaining > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
+                  {formatCurrency(rollup.remaining)}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-[11px] text-slate-500">
+                Các đợt kế thừa Dự án, Loại chứng từ và Đối tác từ hồ sơ chính.
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingBatch(null);
+                  setIsBatchModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-primary text-white text-xs font-semibold hover:opacity-95 cursor-pointer shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Thêm đợt</span>
+              </button>
+            </div>
+
+            {batches.length === 0 ? (
+              <div className="p-6 text-center rounded-lg border border-dashed border-slate-200 text-slate-500 text-xs">
+                Chưa có đợt hồ sơ nào. Bấm <strong>+ Thêm đợt</strong> để tách hoặc cập nhật từng đợt thanh toán / nghiệm thu ngay trong hồ sơ chính.
+              </div>
+            ) : (
+              <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-600">
+                      <th className="py-1.5 px-2.5 whitespace-nowrap">Đợt</th>
+                      <th className="py-1.5 px-2.5">Tên đợt / Trích yếu</th>
+                      <th className="py-1.5 px-2.5 whitespace-nowrap">Ngày lập</th>
+                      <th className="py-1.5 px-2.5 whitespace-nowrap">Số HĐ / CT</th>
+                      <th className="py-1.5 px-2.5 text-right whitespace-nowrap">Trước VAT</th>
+                      <th className="py-1.5 px-2.5 text-right whitespace-nowrap">VAT</th>
+                      <th className="py-1.5 px-2.5 text-right whitespace-nowrap">Sau VAT</th>
+                      <th className="py-1.5 px-2.5 text-right whitespace-nowrap">Đã TT</th>
+                      <th className="py-1.5 px-2.5 whitespace-nowrap">Trạng thái</th>
+                      <th className="py-1.5 px-2.5 text-right whitespace-nowrap">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {batches.map((b, bIdx) => {
+                      const bTotal = Number(b.totalAmount ?? b.contractValue ?? 0);
+                      const bBefore = Number(b.beforeTaxAmount ?? 0);
+                      const bVat = Number(b.vatAmount ?? Math.max(0, bTotal - bBefore));
+                      const bPaid = Number(b.paidAmount ?? b.prepayAmount ?? 0);
+                      return (
+                        <tr key={b.id} className="hover:bg-slate-50/70">
+                          <td className="py-1.5 px-2.5 font-semibold text-slate-700 whitespace-nowrap font-sans tabular-nums">
+                            Đợt {b.batchNo ?? bIdx + 1}
+                          </td>
+                          <td className="py-1.5 px-2.5 text-slate-900 font-medium min-w-[160px]">
+                            {b.contractName}
+                          </td>
+                          <td className="py-1.5 px-2.5 text-slate-600 whitespace-nowrap font-sans tabular-nums">
+                            {formatDateDisplay(b.sendDate)}
+                          </td>
+                          <td className="py-1.5 px-2.5 text-slate-600 whitespace-nowrap font-sans tabular-nums">
+                            {b.invoiceNo || b.contractNo || '-'}
+                          </td>
+                          <td className="py-1.5 px-2.5 text-right text-slate-700 whitespace-nowrap font-sans tabular-nums">
+                            {formatCurrency(bBefore)}
+                          </td>
+                          <td className="py-1.5 px-2.5 text-right text-slate-600 whitespace-nowrap font-sans tabular-nums">
+                            {formatCurrency(bVat)}
+                          </td>
+                          <td className="py-1.5 px-2.5 text-right font-semibold text-slate-900 whitespace-nowrap font-sans tabular-nums">
+                            {formatCurrency(bTotal)}
+                          </td>
+                          <td className="py-1.5 px-2.5 text-right font-semibold text-emerald-700 whitespace-nowrap font-sans tabular-nums">
+                            {formatCurrency(bPaid)}
+                          </td>
+                          <td className="py-1.5 px-2.5 whitespace-nowrap text-slate-700">
+                            {b.paymentStatus || b.docStatus || 'Nháp'}
+                          </td>
+                          <td className="py-1.5 px-2.5 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                title="Sửa đợt"
+                                onClick={() => {
+                                  setEditingBatch(b);
+                                  setIsBatchModalOpen(true);
+                                }}
+                                className="p-1 rounded hover:bg-slate-100 text-slate-600 hover:text-primary cursor-pointer"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                title="Tách ra hồ sơ độc lập"
+                                onClick={async () => {
+                                  if (!window.confirm(`Tách "Đợt ${b.batchNo ?? bIdx + 1} - ${b.contractName}" ra thành hồ sơ độc lập?`)) return;
+                                  try {
+                                    await updateDocumentTrack(b.id, { parentId: null, batchNo: null });
+                                    triggerToast?.('Đã tách đợt ra thành hồ sơ độc lập.', 'success');
+                                  } catch (err: any) {
+                                    triggerToast?.('Lỗi khi tách đợt: ' + (err?.message || 'Xin thử lại'), 'warning');
+                                  }
+                                }}
+                                className="p-1 rounded hover:bg-slate-100 text-slate-600 hover:text-amber-700 cursor-pointer"
+                              >
+                                <Unlink className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                title="Xóa đợt"
+                                onClick={async () => {
+                                  if (!window.confirm(`Xóa vĩnh viễn "Đợt ${b.batchNo ?? bIdx + 1} - ${b.contractName}"?`)) return;
+                                  try {
+                                    await deleteDocumentTrack(b.id);
+                                    triggerToast?.('Đã xóa đợt hồ sơ.', 'success');
+                                  } catch (err: any) {
+                                    triggerToast?.('Lỗi khi xóa đợt: ' + (err?.message || 'Xin thử lại'), 'warning');
+                                  }
+                                }}
+                                className="p-1 rounded hover:bg-rose-50 text-slate-600 hover:text-rose-700 cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* ==================== TAB 1: TỔNG QUAN & ĐỐI CHIẾU NGHĨA VỤ TIỀN ==================== */}
         {activeTab === 'overview' && (
@@ -625,14 +854,14 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                   onClick={() => setIsEditingApproval(!isEditingApproval)}
                   className="h-8 px-2.5 text-xs text-primary border border-primary/30 hover:bg-blue-50 rounded font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <span className="material-symbols-outlined text-[14px]">tune</span>
+                  <SlidersHorizontal size={14} strokeWidth={1.85} />
                   <span>{isEditingApproval ? 'Đóng điều chỉnh' : 'Cập nhật / Quyết toán'}</span>
                 </button>
               </div>
 
               {/* Form duyệt điều chỉnh (nếu mở) */}
               {isEditingApproval && (
-                <div className="p-3 bg-blue-50/50 border-b border-blue-100 space-y-2.5">
+                <div /* allow-badge-border */ className="p-3 bg-blue-50/50 border-b border-blue-100 space-y-2.5">
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block font-semibold text-slate-700 mb-1">Mức được duyệt (VNĐ):</label>
@@ -679,7 +908,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                       onClick={handleSaveApproval}
                       className="px-4 py-1 bg-primary text-white rounded font-bold hover:bg-primary/90 flex items-center gap-1 cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-[15px]">save</span>
+                      <Save size={14} strokeWidth={1.85} />
                       <span>Lưu phiên bản mới</span>
                     </button>
                   </div>
@@ -769,7 +998,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                   {pendingConfirmationAmount > 0 && (
                     <tr className="bg-amber-50/40 hover:bg-amber-50/60">
                       <td className="py-1.5 px-3 font-semibold text-amber-900 pl-6 flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[15px] text-amber-600">hourglass_top</span>
+                        <Hourglass size={14} strokeWidth={1.85} className="text-amber-600 shrink-0" />
                         <span>↳ Tiền đã chuyển – Đang chờ bên nhận ký xác nhận</span>
                       </td>
                       <td className="py-1.5 px-2.5 text-right font-sans tabular-nums font-bold text-amber-800 whitespace-nowrap">
@@ -830,7 +1059,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
               <div className="p-3 bg-white space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-primary text-base">draw</span>
+                    <PenLine size={15} strokeWidth={1.85} className="text-primary" />
                     <span>Tình trạng ký nhận tiền</span>
                   </span>
                   <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
@@ -852,7 +1081,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
               <div className="p-3 rounded-lg border bg-white space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-amber-600 text-base">fact_check</span>
+                    <CheckSquare size={15} strokeWidth={1.85} className="text-amber-600" />
                     <span>Checklist chứng từ bắt buộc</span>
                   </span>
                   <span className="text-slate-500 font-medium">
@@ -862,12 +1091,12 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                 <div className="flex items-center gap-1 text-[11px]">
                   {checklist.some(c => c.isRequired && c.status !== 'HOP_LE' && c.status !== 'DA_TAI_LEN') ? (
                     <span className="text-rose-700 font-bold flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[15px]">warning</span>
+                      <AlertTriangle size={14} strokeWidth={2} className="text-amber-600 shrink-0" />
                       <span>Còn thiếu chứng từ bắt buộc (chưa thể đóng hồ sơ)</span>
                     </span>
                   ) : (
                     <span className="text-emerald-700 font-bold flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[15px]">check_circle</span>
+                      <CheckCircle2 size={14} strokeWidth={2} className="text-emerald-600 shrink-0" />
                       <span>Đã đầy đủ toàn bộ chứng từ bắt buộc</span>
                     </span>
                   )}
@@ -894,16 +1123,16 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                 onClick={() => setIsAddingInstallment(!isAddingInstallment)}
                 className="h-9 px-3.5 bg-primary text-white rounded-lg font-semibold hover:opacity-95 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[16px]">add_card</span>
+                <Plus size={15} strokeWidth={2} />
                 <span>{isAddingInstallment ? 'Đóng tạo' : 'Tạo đợt thanh toán mới'}</span>
               </button>
             </div>
 
             {/* FORM THÊM ĐỢT THANH TOÁN */}
             {isAddingInstallment && (
-              <form onSubmit={handleAddInstallment} className="p-3.5 bg-blue-50/50 border border-blue-200 rounded-lg space-y-3">
+              <form /* allow-badge-border */ onSubmit={handleAddInstallment} className="p-3.5 bg-blue-50/50 border border-blue-200 rounded-lg space-y-3">
                 <div className="font-bold text-blue-900 text-[12px] flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-base">receipt_long</span>
+                  <Receipt size={15} strokeWidth={1.85} />
                   <span>Ghi nhận đợt chuyển tiền / Chi tiền thực tế</span>
                 </div>
 
@@ -1002,7 +1231,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                     type="submit"
                     className="px-4 py-1.5 bg-emerald-600 text-white rounded font-bold hover:bg-emerald-700 flex items-center gap-1 cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[16px]">check</span>
+                    <Check size={15} strokeWidth={2} />
                     <span>Lưu đợt chi tiền</span>
                   </button>
                 </div>
@@ -1012,7 +1241,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
             {/* DANH SÁCH CÁC ĐỢT CHI TIỀN */}
             {installments.length === 0 ? (
               <div className="py-8 text-center text-slate-500 bg-white border border-slate-200 rounded-lg">
-                <span className="material-symbols-outlined text-3xl block mb-1 text-slate-300">credit_card_off</span>
+                <CreditCard size={28} strokeWidth={1.5} className="mx-auto mb-1 text-slate-300" />
                 Chưa có đợt thanh toán nào được ghi nhận. Bấm nút "Tạo đợt thanh toán mới" để nhập.
               </div>
             ) : (
@@ -1049,9 +1278,22 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                               ? 'bg-rose-100 text-rose-800'
                               : 'bg-amber-100 text-amber-800')
                         }`}>
-                          {inst.confirmationStatus === 'DA_XAC_NHAN'
-                            ? '✓ Đã ký nhận'
-                            : (inst.confirmationStatus === 'TU_CHOI' ? '⚠️ Đang đối soát (Từ chối)' : '⏳ Chờ ký xác nhận')}
+                          {inst.confirmationStatus === 'DA_XAC_NHAN' ? (
+                            <span className="inline-flex items-center gap-1">
+                              <Check size={12} strokeWidth={2.2} />
+                              <span>Đã ký nhận</span>
+                            </span>
+                          ) : inst.confirmationStatus === 'TU_CHOI' ? (
+                            <span className="inline-flex items-center gap-1">
+                              <AlertTriangle size={12} strokeWidth={2} className="text-rose-600 shrink-0" />
+                              <span>Đang đối soát (Từ chối)</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1">
+                              <Clock size={12} strokeWidth={2} />
+                              <span>Chờ ký xác nhận</span>
+                            </span>
+                          )}
                         </span>
                       </div>
                     </div>
@@ -1076,6 +1318,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                                 const note = window.prompt('Nhập lý do sai lệch / từ chối ký:');
                                 if (note !== null) handleConfirmInstallment(inst.id, false, note);
                               }}
+                              // allow-badge-border
                               className="px-2.5 py-1 text-rose-700 border border-rose-200 hover:bg-rose-50 rounded font-semibold cursor-pointer"
                             >
                               Báo sai lệch / Từ chối
@@ -1109,7 +1352,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                 Danh mục kiểm soát chứng từ (Checklist)
               </div>
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-white border border-slate-200 text-slate-700">
+                <span className="text-[11px] font-bold text-slate-600 tabular-nums">
                   {checklist.filter(c => c.status === 'HOP_LE' || c.status === 'DA_TAI_LEN').length} / {checklist.length} Đã có
                 </span>
                 <button
@@ -1150,6 +1393,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                         }}
                         className={`px-1.5 py-0.2 rounded text-[11px] font-bold border cursor-pointer ${
                           item.isRequired
+                            // allow-badge-border
                             ? 'bg-rose-50 text-rose-700 border-rose-200'
                             : 'bg-slate-50 text-slate-500 border-slate-200'
                         }`}
@@ -1175,7 +1419,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                           rel="noreferrer"
                           className="text-[11px] text-blue-600 hover:underline font-semibold flex items-center gap-0.5"
                         >
-                          <span className="material-symbols-outlined text-[13px]">attach_file</span>
+                          <Paperclip size={13} strokeWidth={1.85} />
                           Xem file
                         </a>
                       )}
@@ -1205,15 +1449,16 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                             setPreviewFiles(currentFiles);
                             setPreviewFileIndex(currentFiles.length - 1);
                           }}
+                          // allow-badge-border
                           className="px-2.5 py-1 rounded border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                         >
-                          <span className="material-symbols-outlined text-[14px]">visibility</span>
+                          <Eye size={14} strokeWidth={1.85} />
                           Xem file{currentFiles.length > 1 ? ` (${currentFiles.length})` : ''}
                         </button>
                       ) : null;
                     })()}
                     <label className="px-2.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0">
-                      <span className="material-symbols-outlined text-[14px]">upload_file</span>
+                      <Upload size={14} strokeWidth={1.85} />
                       Tải lên
                       <input
                         type="file"
@@ -1249,6 +1494,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                         }
                       }}
                       className={`text-xs px-2.5 py-1 rounded font-bold border ${
+                        // allow-badge-border
                         item.status === 'HOP_LE'
                           ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
                           : (item.status === 'YEU_CAU_BO_SUNG'
@@ -1285,7 +1531,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
 
             {versions.length === 0 ? (
               <div className="py-8 text-center text-slate-500 bg-white border border-slate-200 rounded-lg">
-                <span className="material-symbols-outlined text-3xl block mb-1 text-slate-300">history_toggle_off</span>
+                <History size={28} strokeWidth={1.5} className="mx-auto mb-1 text-slate-300" />
                 Hồ sơ đang ở phiên bản khởi tạo (V1). Mọi thay đổi về phê duyệt, đợt chi sẽ tự động tạo mốc V2, V3...
               </div>
             ) : (
@@ -1384,6 +1630,28 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
         );
       })()}
     </Modal>
+    <DocumentFormModal
+      isOpen={isBatchModalOpen}
+      flow={documentData.flowType || 'output'}
+      documentData={editingBatch}
+      parentDoc={documentData}
+      lockedProject
+      zIndexClass="z-[10050]"
+      onClose={() => {
+        setIsBatchModalOpen(false);
+        setEditingBatch(null);
+      }}
+      onSave={async (data) => {
+        if (editingBatch) {
+          await updateDocumentTrack(editingBatch.id, data);
+          triggerToast?.('Đã cập nhật đợt hồ sơ.', 'success');
+        } else {
+          await addDocumentTrack(data as any);
+          triggerToast?.('Đã thêm đợt hồ sơ mới.', 'success');
+        }
+      }}
+      triggerToast={triggerToast}
+    />
     </>
   );
 };

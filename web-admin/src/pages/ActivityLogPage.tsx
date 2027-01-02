@@ -3,6 +3,7 @@ import React, { useState, useMemo } from 'react';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useNavigate } from 'react-router-dom';
 import * as XLSX from 'xlsx';
+import { InfoText } from '@/components/common/StatusDot';
 import { exportToStyledExcel } from '../utils/excelExportUtils';
 import { ImportExportDropdown } from '../components/common/ImportExportDropdown';
 import { useRealtimeStore } from '../services/realtimeStore';
@@ -264,9 +265,9 @@ export const ActivityLogPage: React.FC = () => {
             <MobileMenuTrigger />
             <h1 className="page-title text-base md:text-lg font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">Nhật ký hoạt động</h1>
           </div>
-          <span className="flex items-center justify-center px-2 py-0.5 rounded-none bg-blue-50 text-primary text-[11px] font-bold border border-blue-100 whitespace-nowrap md:hidden">
+          <InfoText className="md:hidden text-primary font-bold">
             {filteredLogs.length} thao tác
-          </span>
+          </InfoText>
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto justify-end">
@@ -503,9 +504,9 @@ export const ActivityLogPage: React.FC = () => {
                             <div className="flex items-center gap-2">
                               <span className="material-symbols-outlined text-primary/70 text-[18px]">calendar_month</span>
                               <span className="text-xs font-extrabold text-slate-700">{dateLabel}</span>
-                              <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-200 text-[11px] font-bold text-slate-500 shadow-xs">
+                              <InfoText>
                                 {logs.filter(log => log.icon !== 'ATTENDANCE_SESSION').length} thao tác
-                              </span>
+                              </InfoText>
                             </div>
                           </td>
                         </tr>

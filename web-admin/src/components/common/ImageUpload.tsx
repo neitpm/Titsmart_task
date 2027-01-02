@@ -213,7 +213,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({ label, name, value: in
           
           {isUploading && (
             <div className="flex items-center gap-1.5 text-xs text-blue-600 font-bold">
-              <span className="w-3.5 h-3.5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+              <span /* allow-badge-border */ className="w-3.5 h-3.5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
               <span>Đang tải tệp lên...</span>
             </div>
           )}

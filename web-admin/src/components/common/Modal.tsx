@@ -1,6 +1,58 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import ReactDOM from 'react-dom';
-import { HelpCircle, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Bell,
+  CheckSquare,
+  FileText,
+  HelpCircle,
+  Layers,
+  Package,
+  Pencil,
+  Receipt,
+  ShieldCheck,
+  Wallet,
+  X,
+} from 'lucide-react';
+
+const renderModalIcon = (iconName: string) => {
+  const key = iconName.trim().toLowerCase();
+  const baseCls = 'shrink-0';
+  if (key === 'warning' || key === 'report_problem') {
+    return <AlertTriangle size={17} strokeWidth={1.85} className={`text-amber-600 ${baseCls}`} />;
+  }
+  if (key === 'error') {
+    return <AlertTriangle size={17} strokeWidth={1.85} className={`text-rose-600 ${baseCls}`} />;
+  }
+  if (key === 'help_outline' || key === 'help') {
+    return <HelpCircle size={17} strokeWidth={1.85} className={`text-primary ${baseCls}`} />;
+  }
+  if (key === 'add_task' || key === 'fact_check' || key === 'task_alt') {
+    return <CheckSquare size={17} strokeWidth={1.85} className={`text-primary ${baseCls}`} />;
+  }
+  if (key === 'payments' || key === 'account_balance_wallet') {
+    return <Wallet size={17} strokeWidth={1.85} className={`text-primary ${baseCls}`} />;
+  }
+  if (key === 'receipt_long') {
+    return <Receipt size={17} strokeWidth={1.85} className={`text-primary ${baseCls}`} />;
+  }
+  if (key === 'description' || key === 'upload_file' || key === 'download_for_offline') {
+    return <FileText size={17} strokeWidth={1.85} className={`text-primary ${baseCls}`} />;
+  }
+  if (key === 'edit') {
+    return <Pencil size={17} strokeWidth={1.85} className={`text-primary ${baseCls}`} />;
+  }
+  if (key === 'notifications') {
+    return <Bell size={17} strokeWidth={1.85} className={`text-primary ${baseCls}`} />;
+  }
+  if (key === 'verified' || key === 'verified_user') {
+    return <ShieldCheck size={17} strokeWidth={1.85} className={`text-primary ${baseCls}`} />;
+  }
+  if (key === 'shopping_cart' || key === 'inventory_2') {
+    return <Package size={17} strokeWidth={1.85} className={`text-primary ${baseCls}`} />;
+  }
+  return <Layers size={17} strokeWidth={1.85} className={`text-primary ${baseCls}`} />;
+};
 
 export const MODAL_Z_INDEX = {
   BASE: 'z-[10000]',     // Modal chính (cao hơn nút nổi z-[9990] & chuông z-[9999])
@@ -218,7 +270,7 @@ export const Modal: React.FC<ModalProps> = ({
           {/* Modal Header */}
           <div className="px-5 py-3.5 bg-white border-b border-slate-200 flex justify-between items-center gap-3 select-none shrink-0">
             <h3 className="font-sans text-[15px] font-bold text-slate-900 tracking-normal flex items-center gap-2 min-w-0 flex-1 truncate pr-2">
-              {icon && <span className="material-symbols-outlined text-[18px] text-primary shrink-0">{icon}</span>}
+              {icon && renderModalIcon(icon)}
               <span className="truncate">{title}</span>
             </h3>
             {headerContent}

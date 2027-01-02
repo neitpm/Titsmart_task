@@ -336,6 +336,7 @@ export const Header: React.FC = () => {
                 src={userAvatarUrl}
                 alt={user?.name || user?.username || 'Avatar'}
                 onError={() => setAvatarError(true)}
+                // allow-badge-border
                 className="w-6 h-6 rounded-full object-cover border border-[#D4D4D8] shrink-0"
               />
             ) : (
@@ -364,7 +365,8 @@ export const Header: React.FC = () => {
                     src={userAvatarUrl}
                     alt={user?.name || user?.username || 'Avatar'}
                     onError={() => setAvatarError(true)}
-                    className="w-8 h-8 rounded-full object-cover border border-[#D4D4D8] shrink-0"
+                    // allow-badge-border
+                  className="w-8 h-8 rounded-full object-cover border border-[#D4D4D8] shrink-0"
                   />
                 ) : (
                   <div className="w-8 h-8 rounded-full bg-[#932616] text-white text-xs font-bold flex items-center justify-center shrink-0">

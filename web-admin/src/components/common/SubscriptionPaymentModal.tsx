@@ -187,13 +187,13 @@ export const SubscriptionPaymentModal: React.FC<SubscriptionPaymentModalProps> =
           </div>
 
           {error && (
-            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
+            <div /* allow-badge-border */ className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
               {error}
             </div>
           )}
 
           {paidConfirmed && (
-            <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-3">
+            <div /* allow-badge-border */ className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-3">
               <span className="material-symbols-outlined text-2xl text-emerald-600">check_circle</span>
               <div>
                 <div className="font-extrabold text-sm">Thanh toán thành công!</div>
@@ -206,7 +206,7 @@ export const SubscriptionPaymentModal: React.FC<SubscriptionPaymentModalProps> =
 
           {loading ? (
             <div className="py-10 flex flex-col items-center justify-center gap-2 text-slate-500">
-              <div className="w-7 h-7 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+              <div /* allow-badge-border */ className="w-7 h-7 border-2 border-primary border-t-transparent rounded-full animate-spin" />
               <span>Đang tạo mã hóa đơn VietQR...</span>
             </div>
           ) : invoice ? (
@@ -233,7 +233,7 @@ export const SubscriptionPaymentModal: React.FC<SubscriptionPaymentModalProps> =
                   </div>
                 </div>
 
-                <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">
+                <div /* allow-badge-border */ className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">
                   <div>
                     <div className="text-[11px] uppercase font-bold text-amber-800">
                       Nội dung chuyển khoản (Bắt buộc đúng mã)

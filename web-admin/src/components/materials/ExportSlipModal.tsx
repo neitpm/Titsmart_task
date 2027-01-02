@@ -558,6 +558,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                   type="button"
                   onClick={() => updateSerials(serials.filter((_, i) => i !== sIdx))}
                   title="Xóa Serial"
+                  // allow-badge-border
                   className="shrink-0 w-6 h-6 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[14px]">close</span>
@@ -1060,6 +1061,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setSigningRole('receiver')}
+                      // allow-badge-border
                       className="px-2.5 py-1 rounded border border-dashed border-blue-300 bg-blue-50/50 text-[#002060] text-[11px] font-semibold hover:bg-blue-50 print:hidden cursor-pointer"
                     >
                       + Ký tên
@@ -1087,6 +1089,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setSigningRole('keeper')}
+                      // allow-badge-border
                       className="px-2.5 py-1 rounded border border-dashed border-blue-300 bg-blue-50/50 text-[#002060] text-[11px] font-semibold hover:bg-blue-50 print:hidden cursor-pointer"
                     >
                       + Ký tên

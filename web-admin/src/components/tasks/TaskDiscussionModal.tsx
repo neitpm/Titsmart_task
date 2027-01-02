@@ -6,6 +6,7 @@ import { useAuthStore } from '../../services/authStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { Modal } from '../common/Modal';
 import { StatusTransitionPill } from '../common/EnterpriseModalBlocks';
+import { StatusDot, InfoText } from '@/components/common/StatusDot';
 import { useUIStore } from '../../services/uiStore';
 import { deleteStorageFiles, uploadAttachment } from '../../utils/fileUploadHelper';
 import { isUserTaskAssignee, isUserTaskAssigner, isUserTaskFollower, getTaskDiscussionSenderRole, isDiscussionSenderAssignee, canUserApproveTask } from '../../utils/taskPermission';
@@ -302,12 +303,10 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
         <div className="bg-surface-container-low/80 border border-outline-variant/60 rounded-lg p-4 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-sans tabular-nums font-bold text-xs text-primary px-2.5 py-1 bg-white rounded-md border border-blue-200">
+              <InfoText subtleBg className="font-bold text-primary">
                 {task.projectCode || 'DỰ ÁN'}
-              </span>
-              <span className="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                {task.status || 'Chưa làm'}
-              </span>
+              </InfoText>
+              <StatusDot status={task.status || 'Chưa làm'} />
             </div>
 
             <div className="flex items-center gap-3 text-xs text-slate-600">
@@ -354,9 +353,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                 Luồng trao đổi & Hướng dẫn ({discussions.length})
               </label>
               {task.status === 'Có thắc mắc' && (
-                <span className="text-[11px] font-bold text-orange-700 bg-orange-50 px-2 py-0.5 rounded border border-orange-200">
-                  Đang chờ phản hồi giải đáp
-                </span>
+                <StatusDot status="Chờ xử lý" customText="Đang chờ phản hồi giải đáp" tone="warning" />
               )}
             </div>
 
@@ -393,15 +390,9 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                         
                         if (displayRole) {
                           return (
-                            <span className={`text-[11px] font-bold px-2 py-0.5 rounded border ${
-                              displayRole === 'Người theo dõi'
-                                ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                                : displayRole === 'Người giao việc'
-                                  ? 'bg-blue-50 text-blue-700 border-blue-200'
-                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            }`}>
+                            <InfoText subtleBg className="font-semibold text-slate-700">
                               {displayRole}
-                            </span>
+                            </InfoText>
                           );
                         }
 
@@ -428,7 +419,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                       <span className="text-[11px] text-slate-500 font-sans tabular-nums">{formattedTime}</span>
                     </div>
 
-                    <div className={`p-3 rounded-lg max-w-[92%] text-xs leading-relaxed ${
+                    <div /* allow-badge-border */ className={`p-3 rounded-lg max-w-[92%] text-xs leading-relaxed ${
                       isQuestion
                         ? 'bg-orange-50 border border-orange-200 text-orange-950 font-medium'
                         : isReply
@@ -490,7 +481,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
           <div className="space-y-2 pt-2 border-t border-slate-100 relative">
             {/* Thẻ xem trước File đang đính kèm */}
             {selectedFile && (
-              <div className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-lg text-[11px] text-blue-900 border border-blue-100">
+              <div /* allow-badge-border */ className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-lg text-[11px] text-blue-900 border border-blue-100">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="material-symbols-outlined text-[16px] text-blue-700 shrink-0">
                     {selectedFile.type === 'image' ? 'image' : 'attach_file'}
@@ -565,7 +556,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
             </div>
 
             <div className="flex items-start gap-2">
-              <button
+              <button /* allow-badge-border */
                 type="button"
                 onClick={() => setShowAttachMenu(!showAttachMenu)}
                 className={`h-9 w-9 flex items-center justify-center rounded-lg border transition-colors shrink-0 mt-0.5 cursor-pointer ${showAttachMenu ? 'bg-blue-50 border-blue-300 text-primary' : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-600 hover:text-primary'}`}

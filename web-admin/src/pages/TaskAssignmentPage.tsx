@@ -2143,7 +2143,7 @@ export const TaskAssignmentPage: React.FC = () => {
                       {/* Row 3: Progress Bar & Action */}
                       <div className="flex items-center justify-between gap-3 mt-2 pt-1.5 border-t border-slate-100 text-[11px]">
                         <div className="flex items-center gap-2">
-                          <div className="w-24 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
+                          <div /* allow-badge-border */ className="w-24 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
                             <div
                               className="h-full bg-[#002060] rounded-full transition-all"
                               style={{ width: `${t.progress || 0}%` }}
@@ -2460,6 +2460,7 @@ export const TaskAssignmentPage: React.FC = () => {
                                         e.stopPropagation();
                                         setDiscussionTask(t);
                                       }}
+                                      // allow-badge-border
                                       className="mt-1.5 p-1.5 bg-amber-50 hover:bg-amber-100/80 border border-amber-300 rounded text-[11px] text-amber-950 font-medium flex items-center gap-1.5 cursor-pointer shadow-2xs transition-colors"
                                       title="Nhấn để xem chi tiết thắc mắc và phản hồi"
                                     >
@@ -2846,6 +2847,7 @@ export const TaskAssignmentPage: React.FC = () => {
                           return (
                             <span
                               key={fid}
+                              // allow-badge-border
                               className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded-none text-xs font-semibold"
                             >
                               <span>{eng?.name || fid}</span>
@@ -2913,7 +2915,7 @@ export const TaskAssignmentPage: React.FC = () => {
                   </div>
 
                   {directFile && (
-                    <div className="flex items-center justify-between bg-blue-50 px-3 py-1.5 rounded-none text-xs text-blue-900 border border-blue-200">
+                    <div /* allow-badge-border */ className="flex items-center justify-between bg-blue-50 px-3 py-1.5 rounded-none text-xs text-blue-900 border border-blue-200">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span className="material-symbols-outlined text-[16px] text-primary shrink-0">
                           {directFile.type === 'image' ? 'image' : 'attach_file'}
@@ -3002,7 +3004,7 @@ export const TaskAssignmentPage: React.FC = () => {
         }
       >
         <div className="flex flex-col gap-4">
-              <div className="bg-blue-50 text-blue-800 p-3 rounded-none text-sm font-medium border border-blue-100 flex items-center gap-2">
+              <div /* allow-badge-border */ className="bg-blue-50 text-blue-800 p-3 rounded-none text-sm font-medium border border-blue-100 flex items-center gap-2">
                 <span className="material-symbols-outlined text-blue-500">info</span>
                 Bạn đang chọn giao {selectedTaskIds.length} đầu mục công việc.
               </div>
@@ -3120,6 +3122,7 @@ export const TaskAssignmentPage: React.FC = () => {
                       return (
                         <span
                           key={fid}
+                          // allow-badge-border
                           className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded-none text-xs font-semibold"
                         >
                           <span>{eng?.name || fid}</span>
@@ -3179,7 +3182,7 @@ export const TaskAssignmentPage: React.FC = () => {
 
                 {/* Thẻ xem trước File đang đính kèm */}
                 {selectedFile && (
-                  <div className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-none text-[11px] text-blue-900 border border-blue-100">
+                  <div /* allow-badge-border */ className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-none text-[11px] text-blue-900 border border-blue-100">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="material-symbols-outlined text-[16px] text-blue-700 shrink-0">
                         {selectedFile.type === 'image' ? 'image' : 'attach_file'}

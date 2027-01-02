@@ -105,6 +105,7 @@ interface UIStoreState {
   setCompanyAddress: (val: string) => void;
   setCompanyEmail: (val: string) => void;
   setIsApplyingBranding: (val: boolean) => void;
+  resetBranding: () => void;
   fetchBrandingFromCloud: () => Promise<void>;
   saveBrandingToCloud: (branding: { companyName: string; companySlogan: string; companyLogo: string | null; hotline?: string; address?: string; adminEmail?: string; updatedBy?: string }) => Promise<void>;
 }
@@ -171,10 +172,28 @@ export const useUIStore = create<UIStoreState>()(
           companyBlockReason: null,
           companyBlockInfo: null,
         }),
+      resetBranding: () => {
+        try {
+          for (let i = sessionStorage.length - 1; i >= 0; i--) {
+            const k = sessionStorage.key(i);
+            if (k && k.startsWith('titsmart_branding_cache_')) {
+              sessionStorage.removeItem(k);
+            }
+          }
+        } catch {}
+        set({
+          companyName: 'XD SAAs',
+          companySlogan: '',
+          companyLogo: null,
+          companyHotline: '',
+          companyAddress: '',
+          companyEmail: '',
+        });
+      },
       resetTenantUIState: () =>
         set({
-          companyName: 'TITSMART',
-          companySlogan: 'Project Manager',
+          companyName: 'XD SAAs',
+          companySlogan: '',
           companyLogo: null,
           companyHotline: '',
           companyAddress: '',
@@ -297,7 +316,7 @@ export const useUIStore = create<UIStoreState>()(
         }),
       setTablePaginationMode: (val) => set({ tablePaginationMode: val }),
       setTablePageSize: (val) => set({ tablePageSize: val }),
-      setAppViewMode: (val) => set({ appViewMode: val }),
+      setAppViewMode: () => set({ appViewMode: 'table_detailed' }),
       setAllowDirectFundApproval: (val) => set({ allowDirectFundApproval: val }),
       setAllowDualCheckerReviewerRole: (val) => set({ allowDualCheckerReviewerRole: val }),
       setDefaultAccountant: (id, name) => set({ defaultAccountantId: id || '', defaultAccountantName: name || '' }),
@@ -402,6 +421,7 @@ export const useUIStore = create<UIStoreState>()(
         if (!state) return;
         const normalized = normalizeThemeMode(state.appThemeMode);
         state.appThemeMode = normalized;
+        state.appViewMode = 'table_detailed';
         state.dashboardLayoutMode = 'operational';
         state.costOverviewLayoutMode = 'modern';
         state.personalOverviewLayoutMode = 'modern';

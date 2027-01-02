@@ -733,6 +733,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                       {attachedNames.map((fname, fIdx) => (
                         <span
                           key={`${item.id}-file-${fIdx}`}
+                          // allow-badge-border
                           className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-[11px] text-blue-800 max-w-[260px]"
                           title={fname}
                         >
