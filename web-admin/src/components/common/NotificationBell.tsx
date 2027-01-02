@@ -1989,11 +1989,11 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
           title="Thông báo hệ thống (Nhấn giữ & kéo để di chuyển, nhấp đúp để đặt lại vị trí)"
           className={`${
             isOpsErp
-              ? `w-8 h-8 rounded-lg ${showPopover ? 'bg-[#F3F4F6] text-[#932616]' : 'bg-white text-[#52525B] hover:bg-[#F9FAFB] hover:text-[#18181B]'}`
-              : `w-[36px] h-[36px] rounded-none shadow-xs ${showPopover ? 'bg-blue-50 text-primary' : 'bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-800'}`
-          } flex items-center justify-center transition-all relative cursor-grab active:cursor-grabbing touch-none select-none`}
+              ? `w-8 h-8 ${showPopover ? 'text-[#932616]' : 'text-[#52525B] hover:text-[#932616]'}`
+              : `w-[36px] h-[36px] ${showPopover ? 'text-[#002060]' : 'text-slate-600 hover:text-[#002060]'}`
+          } bg-transparent shadow-none outline-none focus:outline-none hover:scale-110 active:scale-95 flex items-center justify-center transition-all relative cursor-grab active:cursor-grabbing touch-none select-none`}
         >
-          <span className="material-symbols-outlined text-[20px] pointer-events-none">notifications</span>
+          <span className="material-symbols-outlined text-[24px] pointer-events-none">notifications</span>
           {unreadCount > 0 && (
             <span className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 ${isOpsErp ? 'bg-[#932616] font-mono tabular-nums font-bold' : 'bg-red-500 font-black'} text-white rounded-full text-[10px] flex items-center justify-center border-2 border-white pointer-events-none shadow-xs`}>
               {unreadCount > 99 ? '99+' : unreadCount}
