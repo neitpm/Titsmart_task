@@ -403,17 +403,6 @@ export const Header: React.FC = () => {
                 }}
                 className="w-full px-3 py-2 text-left text-xs font-semibold text-[#18181B] hover:bg-[#F3F4F6] flex items-center gap-2 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[16px] text-[#932616]">palette</span>
-                <span>Giao diện &amp; hiển thị</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsUserMenuOpen(false);
-                  navigate('/settings');
-                }}
-                className="w-full px-3 py-2 text-left text-xs font-semibold text-[#18181B] hover:bg-[#F3F4F6] flex items-center gap-2 cursor-pointer"
-              >
                 <span className="material-symbols-outlined text-[16px] text-[#2D4A6E]">tune</span>
                 <span>Cài đặt hệ thống</span>
               </button>

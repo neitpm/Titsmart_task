@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useAuthStore, isSystemAdmin, isDirector, hasPermission } from '../services/authStore';
@@ -310,13 +310,22 @@ export const SettingsPage: React.FC = () => {
   const isAdmin = isCompanyAdmin;
   const canViewLogs = isCompanyAdmin;
 
-  const [activeTab, setActiveTabState] = useState<SettingsTab>(() => {
-    const requestedTab = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tab') : null;
+  const location = useLocation();
+  const resolveTabFromSearch = (search: string): SettingsTab => {
+    const requestedTab = new URLSearchParams(search).get('tab');
     if (!requestedTab) return 'account';
     if (requestedTab in LEGACY_TAB_MAP) return LEGACY_TAB_MAP[requestedTab];
-    if (requestedTab in APP_SETTINGS_TITLES) return requestedTab as AppSettingsTab;
+    if (requestedTab in APP_SETTINGS_TITLES || requestedTab === 'account') return requestedTab as SettingsTab;
     return 'account';
-  });
+  };
+
+  const [activeTab, setActiveTabState] = useState<SettingsTab>(() => resolveTabFromSearch(location.search));
+
+  useEffect(() => {
+    const requestedTab = new URLSearchParams(location.search).get('tab');
+    if (!requestedTab) return;
+    setActiveTabState(resolveTabFromSearch(location.search));
+  }, [location.search]);
 
   const setActiveTab = (next: SettingsTab | string) => {
     if (next in LEGACY_TAB_MAP) {
