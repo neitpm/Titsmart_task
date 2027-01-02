@@ -45,19 +45,17 @@ export const CompanyAdminLoginPage: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-12">
             {/* Left Column: Branding */}
             <div className="md:col-span-5 p-6 sm:p-8 md:p-10 bg-slate-50/70 border-b md:border-b-0 md:border-r border-slate-200/80 flex flex-col justify-between">
-              <div>
-                <img src="./logo.png" alt="XD SAAs" className="w-11 h-11 object-contain mb-4" />
-                <h1 className="text-xl font-bold text-slate-900 tracking-tight">XD SAAs</h1>
-                <p className="text-xs font-medium text-slate-500 mt-0.5">Hệ thống Quản lý Dự án &amp; Chi phí</p>
+              <img src="./logo.png" alt="Logo" className="w-11 h-11 object-contain" />
 
-                <h2 className="text-lg font-bold text-slate-900 mt-6">Đăng nhập hệ thống</h2>
-                <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">
-                  Đăng nhập để sử dụng ứng dụng hoặc cấu hình công ty.
+              <div className="my-6 md:my-8">
+                <h1 className="text-xl font-bold text-slate-900 tracking-tight">Đăng nhập hệ thống</h1>
+                <p className="text-[13px] text-slate-500 mt-2 leading-relaxed">
+                  Vui lòng nhập email và mật khẩu được cấp để tiếp tục.
                 </p>
               </div>
 
-              <p className="hidden md:block text-xs font-medium text-slate-400 pt-8">
-                Quản trị vận hành &amp; phân quyền doanh nghiệp
+              <p className="hidden md:block text-xs text-slate-400">
+                Hệ thống Quản lý Công việc &amp; Chi phí Dự án
               </p>
             </div>
 
@@ -148,7 +146,7 @@ export const CompanyAdminLoginPage: React.FC = () => {
         </div>
 
         <p className="mt-6 text-center text-xs text-slate-500">
-          © {new Date().getFullYear()} XD SAAs — Hệ thống Quản lý Dự án &amp; Chi phí.
+          © {new Date().getFullYear()} Hệ thống Quản lý Công việc &amp; Chi phí Dự án.
         </p>
       </div>
     </div>
