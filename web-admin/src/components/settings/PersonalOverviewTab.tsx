@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { KeyRound, LogOut, Pencil } from 'lucide-react';
 import type { AuthUser } from '../../services/authStore';
 import { useDepartmentStore } from '../../services/departmentStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
@@ -133,8 +134,6 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
   const tablePageSize = useUIStore((s) => s.tablePageSize);
   const showNotificationBell = useUIStore((s) => s.showNotificationBell);
   const autoShowNotificationPopup = useUIStore((s) => s.autoShowNotificationPopup);
-
-  const [isAccountActionOpen, setIsAccountActionOpen] = useState(false);
 
   useEffect(() => {
     if (departments.length === 0) {
@@ -991,53 +990,33 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
       <section className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
         {/* 4. Bảo mật & Tài khoản */}
         <div className="p-3.5 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-[11px] font-bold text-[#002060] uppercase tracking-wider">Bảo mật và tài khoản</h3>
-            <div className="relative">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-[11px] font-bold text-primary uppercase tracking-wider">Bảo mật và tài khoản</h3>
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setIsAccountActionOpen((v) => !v)}
-                className="flex items-center gap-1.5 border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-800 hover:bg-slate-50 cursor-pointer"
+                onClick={onEditProfile}
+                className="h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer bg-primary text-white hover:opacity-95 transition-opacity"
               >
-                <span>Thao tác tài khoản</span>
-                <span className="material-symbols-outlined text-[15px] text-slate-500">
-                  {isAccountActionOpen ? 'expand_less' : 'expand_more'}
-                </span>
+                <Pencil size={14} />
+                <span>Chỉnh sửa hồ sơ</span>
               </button>
-              {isAccountActionOpen && (
-                <div className="absolute right-0 z-30 mt-1 w-48 border border-slate-200 bg-white p-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsAccountActionOpen(false);
-                      onEditProfile();
-                    }}
-                    className="block w-full px-2.5 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
-                  >
-                    Chỉnh sửa thông tin
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsAccountActionOpen(false);
-                      onChangePassword();
-                    }}
-                    className="block w-full px-2.5 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
-                  >
-                    Đổi mật khẩu
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsAccountActionOpen(false);
-                      onLogout();
-                    }}
-                    className="block w-full px-2.5 py-1.5 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
-                  >
-                    Đăng xuất
-                  </button>
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={onChangePassword}
+                className="h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
+              >
+                <KeyRound size={14} />
+                <span>Đổi mật khẩu</span>
+              </button>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 transition-colors"
+              >
+                <LogOut size={14} />
+                <span>Đăng xuất</span>
+              </button>
             </div>
           </div>
 
